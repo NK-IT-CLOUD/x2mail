@@ -58,6 +58,43 @@
     </p>
 </div>
 
+<div class="section x2m-section" data-x2m-context-chat="admin" data-saved="<?php p($l->t('Saved')); ?>">
+    <h2><?php p($l->t('Assistant search (Context Chat)')); ?></h2>
+    <p class="settings-hint">
+        <?php p($l->t('Users can make their mails and office attachments available to the Nextcloud Assistant.')); ?>
+        <?php p($l->t('Each user has to switch it on.')); ?>
+        <?php p($l->t('Mails are indexed only while their owner has the mail app open.')); ?>
+        <?php p($l->t('No mailbox credentials are stored.')); ?>
+    </p>
+    <?php if (!$_['context_chat_available']) { ?>
+    <p class="settings-hint"><?php p($l->t('The Context Chat app is not installed or not enabled.')); ?></p>
+    <?php } ?>
+    <p>
+        <input type="checkbox" id="x2m-cc-admin-enabled" class="checkbox x2m-cc-enabled"
+               <?php if ($_['context_chat_enabled']) {
+                    p('checked');
+               } ?>>
+        <label for="x2m-cc-admin-enabled"><?php p($l->t('Allow users to switch it on')); ?></label>
+    </p>
+    <div class="x2m-grid">
+        <label for="x2m-cc-admin-age"><?php p($l->t('Oldest mails users may include')); ?></label>
+        <div class="x2m-field">
+            <select id="x2m-cc-admin-age" class="x2m-cc-age">
+                <?php
+                $ageChoices = $_['context_chat_age_choices'];
+                $ageSelected = $_['context_chat_max_age_days'];
+                $ageNoLimitLabel = $l->t('No limit');
+                require __DIR__ . '/context_chat_age_options.php';
+                ?>
+            </select>
+        </div>
+    </div>
+    <p class="x2m-actions">
+        <button type="button" class="button primary x2m-cc-save"><?php p($l->t('Save')); ?></button>
+        <span class="x2m-cc-status x2m-status" role="status" aria-live="polite"></span>
+    </p>
+</div>
+
 <div class="section x2m-section x2m-section-advanced">
     <h2><?php p($l->t('Advanced')); ?></h2>
     <p class="settings-hint">

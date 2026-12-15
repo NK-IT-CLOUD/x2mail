@@ -17,6 +17,8 @@ JS_FILES := app/x2mail/v/current/static/js/app.js \
             app/x2mail/v/current/app/plugins/nextcloud/js/message.js \
             app/x2mail/v/current/app/plugins/nextcloud/js/composer.js \
             app/x2mail/v/current/app/plugins/nextcloud/js/messagelist.js \
+            app/x2mail/v/current/app/plugins/nextcloud/js/folderlist.js \
+            app/x2mail/v/current/app/plugins/nextcloud/js/avatars.js \
             js/setup-wizard.js \
             js/x2mail.js
 

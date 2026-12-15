@@ -7,6 +7,7 @@
 		"SELECT_FILES": "Выберите файл(ы)",
 		"ATTACH_FILES": "Прикрепить файлы из Nextcloud",
 		"SELECT_CALENDAR": "Выбрать календарь",
+		"CALENDAR": "Календарь",
 		"FILE_ATTACH": "Прикрепить с ПК",
 		"FILE_INTERNAL": "Внутреняя",
 		"FILE_PUBLIC": "Публичная"

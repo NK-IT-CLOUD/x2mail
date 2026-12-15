@@ -18,11 +18,6 @@
 	display: none !important;
 }
 
-/* Hide redundant folder settings icon in sidebar — settings accessible via dropdown menu */
-#x2m-app [data-bind*="configureFolders"] {
-	display: none !important;
-}
-
 #x2m-app select,
 #x2m-app input
 {

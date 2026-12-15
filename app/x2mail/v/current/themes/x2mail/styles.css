@@ -934,6 +934,8 @@ input[type="checkbox"] {
 	padding: 8px 12px;
 	margin: unset;
 	font-size: var(--nc-default-font-size);
+	/* the base style has 16px, less than this font size needs: the caret did not fit its line */
+	line-height: 1.5;
 	color: var(--nc-color-main-text);
 	background-color: unset;
 	outline: none;
@@ -1329,6 +1331,7 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar {
 
 #x2m-app .b-folders .b-toolbar .btn.buttonCompose,
 #x2m-app .b-folders .b-toolbar .btn.buttonContacts,
+#x2m-app .b-folders .b-toolbar .btn.buttonCalendar,
 #x2m-app .b-footer .btn {
 	box-sizing: border-box;
 	padding: 4px 14px;
@@ -1346,13 +1349,27 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar {
 #x2m-app .b-folders .b-toolbar .btn.buttonCompose {
 	min-width: 16px;
 	max-width: 100%;
+	padding-left: 10px;
+	padding-right: 10px;
 	font-weight: bold;
 	box-sizing: content-box !important;
 }
 
-#x2m-app .b-folders .b-toolbar .btn.buttonContacts {
+#x2m-app .b-folders .b-toolbar .btn.buttonContacts,
+#x2m-app .b-folders .b-toolbar .btn.buttonCalendar {
+	width: 38px;
+	min-width: 38px;
+	padding: 4px 0;
+	margin: 3px 2px !important;
+	text-align: center;
+}
+
+/* The icon rail keeps contacts and calendar below the compose button */
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonContacts,
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCalendar {
+	display: block;
 	width: 44px;
-	min-width: 44px;
+	margin: 3px !important;
 }
 
 #x2m-app #V-AdminMenu nav,
@@ -1428,6 +1445,107 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar {
 
 html.x2m-left-panel-disabled #x2m-app .b-folders .b-folders-system a.selectable {
 	text-overflow: clip;
+}
+
+/* Collapsed panel: an icon rail with the system folders */
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-content {
+	opacity: 1;
+	min-width: 0;
+	overflow-x: hidden;
+	padding-left: 6px;
+	padding-right: 6px;
+}
+
+html.x2m-left-panel-disabled #x2m-app #x2m-left .search-input-wrp,
+html.x2m-left-panel-disabled #x2m-app #x2m-left .e-checkbox > span,
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-folders-user:not(.railOpen),
+html.x2m-left-panel-disabled #x2m-app #x2m-left .flag-icon {
+	display: none !important;
+}
+
+/* unread filter and folder tree stay reachable as two icons */
+html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .e-checkbox,
+html.x2m-left-panel-disabled #x2m-app #x2m-left .railFolders {
+	display: block;
+	box-sizing: border-box;
+	width: auto;
+	height: 38px;
+	margin: 2px;
+	padding: 0;
+	border-radius: var(--nc-border-radius-large);
+	color: inherit;
+	font-size: 18px;
+	line-height: 38px;
+	text-align: center;
+	text-decoration: none;
+	cursor: pointer;
+}
+
+html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .e-checkbox:hover,
+html.x2m-left-panel-disabled #x2m-app #x2m-left .railFolders:hover {
+	background-color: var(--nc-color-background-hover);
+}
+
+html.x2m-left-panel-disabled #x2m-app #x2m-left .railFolders.selected {
+	background-color: var(--nc-color-primary-light);
+}
+
+/* the folder tree as a flyout next to the rail */
+html.x2m-left-panel-disabled #x2m-app #x2m-left:has(.b-folders-user.railOpen) {
+	z-index: 100;
+}
+
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-content:has(.b-folders-user.railOpen) {
+	overflow: visible;
+}
+
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-folders-user.railOpen {
+	position: absolute;
+	left: calc(100% + 8px);
+	top: 60px;
+	max-height: calc(100% - 68px);
+	box-sizing: border-box;
+	width: 300px;
+	max-width: calc(100vw - 90px);
+	padding: calc(var(--nc-default-grid-baseline) * 2);
+	overflow-y: auto;
+	border: 1px solid var(--nc-color-border);
+	border-radius: var(--nc-border-radius-large);
+	background-color: var(--nc-color-main-background);
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-folders-system a {
+	font-size: 0;
+	padding: 0;
+	text-align: center;
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-folders-system a::before {
+	font-size: 18px;
+	line-height: 38px;
+	margin: 0;
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-folders-system a[data-unread]::after {
+	top: 1px;
+	right: 1px;
+	transform: none;
+	min-width: 14px;
+	padding: 0 3px;
+	font-size: 10px;
+	line-height: 14px;
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCompose,
+html.x2m-left-panel-disabled #x2m-app .b-folders .b-footer .btn {
+	padding-left: 0;
+	padding-right: 0;
+	text-align: center;
+}
+
+html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn::after {
+	display: none;
 }
 
 #x2m-app .b-folders hr {
@@ -1566,6 +1684,62 @@ html.x2m-left-panel-disabled[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn
 
 #x2m-app #V-MailFolderList .b-footer .btn[data-bind*="toggleLeftPanel"] {
 	width: unset !important;
+}
+
+/* Footer of the folder panel: one row of icon buttons, a column in the collapsed rail.
+   It carries settings, help and logout, so the account menu in the top right is not shown. */
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar {
+	display: flex;
+	flex-flow: row wrap;
+	align-items: center;
+	gap: 2px;
+	padding: 6px;
+}
+
+html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar {
+	flex-direction: column;
+}
+
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group,
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled {
+	display: contents;
+}
+
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn {
+	flex: 0 0 40px;
+	width: 40px !important;
+	min-width: 40px;
+	height: 40px;
+	margin: 0 !important;
+	padding: 0;
+	font-size: 18px;
+	line-height: 40px;
+	text-align: center;
+}
+
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn::after {
+	content: none !important;
+}
+
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:not(:hover) {
+	background-color: transparent;
+}
+
+#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn.toggleLeft {
+	order: 9;
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn.toggleLeft {
+	margin-left: auto !important;
+}
+
+#x2m-app #V-SystemDropDown .btn-group.dropdown {
+	display: none;
+}
+
+#x2m-app #V-SystemDropDown .btn-toolbar {
+	border: none;
+	padding: 0;
 }
 
 /* #endregion */
@@ -1870,21 +2044,6 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 
 #x2m-app .messageView .b-message-view-desc.error {
 	color: var(--nc-color-text-error);
-}
-
-#x2m-app .messageView .messageItemHeader .informationShort meter::-webkit-meter-optimum-value {
-	background-color: var(--nc-color-element-success);
-	border-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .messageView .messageItemHeader .informationShort meter::-webkit-meter-suboptimum-value {
-	background-color: var(--nc-color-element-warning);
-	border-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .messageView .messageItemHeader .informationShort meter::-webkit-meter-even-less-good-value {
-	background-color: var(--nc-color-element-error);
-	border-radius: var(--nc-border-radius-large);
 }
 
 #x2m-app .messageView .messageItemHeader .hasVirus {
@@ -2621,6 +2780,601 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 /*
  * Tablet Layout
  */
+
+/* #region polish: open mail header, list footer, composer */
+
+/* --- open mail: actions above the mail --- */
+#x2m-app #V-MailMessageView .top-toolbar .btn,
+#x2m-app .messageView .message-fixed-button-toolbar .btn,
+#x2m-app .messageView .metaActions .btn {
+	min-width: 34px;
+	height: 34px;
+	min-height: 34px;
+	padding: 0 8px;
+	border-color: transparent !important;
+	border-radius: var(--nc-border-radius-large) !important;
+	background-color: transparent;
+	box-shadow: none;
+	color: var(--nc-color-main-text);
+	font-size: 16px;
+	line-height: 32px;
+	opacity: .8;
+}
+
+#x2m-app #V-MailMessageView .top-toolbar .btn:hover,
+#x2m-app .messageView .message-fixed-button-toolbar .btn:hover,
+#x2m-app .messageView .metaActions .btn:hover,
+#x2m-app .messageView .metaActions .infoParent.selected {
+	background-color: var(--nc-color-background-hover);
+	opacity: 1;
+}
+
+#x2m-app #V-MailMessageView .top-toolbar .btn-group + .btn-group {
+	margin-left: 12px;
+}
+
+/* --- open mail: subject, then reply, reply all, forward and the menu --- */
+#x2m-app .messageView .messageItemHeader {
+	padding: 14px 20px 0;
+	border: 0;
+}
+
+#x2m-app .messageView .message-fixed-button-toolbar {
+	top: 14px;
+	right: 14px;
+}
+
+#x2m-app .messageView .messageItemHeader .subjectParent {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	height: 34px;
+	padding-right: 150px;
+	font-size: inherit;
+}
+
+#x2m-app .messageView .messageItemHeader .subject {
+	flex: 1 1 auto;
+	min-width: 0;
+	height: auto;
+	margin: 0;
+	font-size: 20px;
+	font-weight: 600;
+	line-height: 34px;
+}
+
+#x2m-app .messageView .messageItemHeader .subjectParent .flagParent {
+	flex: 0 0 auto;
+	font-size: 18px;
+	line-height: 34px;
+}
+
+/* --- open mail: sender with avatar, date on the right --- */
+#x2m-app .messageView .messageItemHeader .senderRow {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin-top: 10px;
+}
+
+#x2m-app .senderAvatar {
+	flex: 0 0 36px;
+	height: 36px;
+	border-radius: 50%;
+	background: hsl(var(--avatar-hue, 210) 42% 44%) center / cover no-repeat;
+	color: #fff;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 36px;
+	text-align: center;
+}
+
+/* a profile picture replaces the initials */
+#x2m-app .senderAvatar.hasImage {
+	/* white behind a picture or logo with transparent parts */
+	background-color: #fff;
+	box-shadow: 0 0 0 1px var(--nc-color-border);
+	color: transparent;
+}
+
+/* message list: the avatar follows the checkbox */
+#x2m-app .messageListItem .messageCheckbox {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding-top: 0;
+	padding-bottom: 0;
+}
+
+#x2m-app .messageListItem .senderAvatar {
+	flex-basis: 32px;
+	height: 32px;
+	font-size: 12px;
+	line-height: 32px;
+}
+
+/* Nextcloud has icons of the same class names and would draw its picture behind the glyph */
+#x2m-app .icon-file,
+#x2m-app .icon-file-text,
+#x2m-app .icon-filter {
+	background-image: none;
+}
+
+/* attachment chips: the type icon in the colour of its kind of file */
+#x2m-app .attachmentChips i,
+#x2m-app #messageItem .attachmentListSimple .iconMain {
+	color: var(--file-hue, var(--nc-color-text-maxcontrast));
+	font-size: 15px;
+	line-height: 1;
+}
+
+#x2m-app .fileType-pdf { --file-hue: #d93025; }
+#x2m-app .fileType-word,
+#x2m-app .fileType-text { --file-hue: #2b7cd3; }
+#x2m-app .fileType-spreadsheet { --file-hue: #1e8e3e; }
+#x2m-app .fileType-presentation { --file-hue: #e8710a; }
+#x2m-app .fileType-image { --file-hue: #9334e6; }
+#x2m-app .fileType-audio,
+#x2m-app .fileType-video { --file-hue: #d01884; }
+#x2m-app .fileType-archive { --file-hue: #b06000; }
+#x2m-app .fileType-calendar,
+#x2m-app .fileType-eml { --file-hue: #12a4af; }
+
+/* message list: file names of the attachments as a third line */
+#x2m-app .messageListItem .attachmentChips {
+	display: none;
+}
+
+html.x2m-msgView-side #x2m-app .messageListItem .attachmentChips:not(:empty),
+html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
+	display: flex;
+	flex: 0 0 100%;
+	order: 4;
+	gap: 6px;
+	min-width: 0;
+	padding: 4px 10px 2px 0;
+}
+
+#x2m-app .messageListItem .attachmentChips > span {
+	display: flex;
+	align-items: center;
+	gap: 5px;
+	min-width: 0;
+	padding: 2px 9px;
+	border: 1px solid var(--nc-color-border);
+	border-radius: var(--nc-border-radius-pill, 100px);
+	background-color: var(--nc-color-main-background);
+	font-size: 12px;
+	line-height: 18px;
+}
+
+#x2m-app .messageListItem .attachmentChips > .more {
+	flex: 0 0 auto;
+}
+
+#x2m-app .messageListItem .attachmentChips > .more i {
+	display: none;
+}
+
+#x2m-app .messageListItem .attachmentChips b {
+	overflow: hidden;
+	font-weight: normal;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#x2m-app .messageView .messageItemHeader .senderRow .informationShort {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+	font-size: 14px;
+	white-space: nowrap;
+}
+
+#x2m-app .messageView .messageItemHeader .informationShort .from a {
+	padding: 0;
+	color: inherit;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+#x2m-app .messageView .messageItemHeader .informationShort .from a:hover {
+	text-decoration: underline;
+}
+
+#x2m-app .messageView .messageItemHeader .informationShort .from .fromAddress {
+	margin-left: 4px;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 13px;
+}
+
+#x2m-app .messageView .messageItemHeader .senderRow .date {
+	flex: 0 0 auto;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 13px;
+	white-space: nowrap;
+}
+
+/* --- open mail: recipients or all details, aligned with the sender name --- */
+#x2m-app .messageView #messageItem .messageItemHeader {
+	padding: 0 14px 12px 68px;
+	border-bottom: 1px solid var(--nc-color-border);
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 13px;
+	line-height: 1.6;
+}
+
+#x2m-app .messageView .messageItemHeader .metaRow {
+	display: flex;
+	align-items: flex-start;
+	gap: 12px;
+}
+
+#x2m-app .messageView .messageItemHeader .informationShortWrp,
+#x2m-app .messageView .messageItemHeader .informationFull {
+	flex: 1 1 auto;
+	min-width: 0;
+	padding-top: 6px;
+}
+
+#x2m-app .messageView .messageItemHeader .metaRow .informationShort {
+	margin: 0;
+}
+
+#x2m-app .messageView .messageItemHeader .metaLabel {
+	margin-right: 6px;
+}
+
+#x2m-app .messageView .messageItemHeader .metaLabel + span {
+	margin-left: 0;
+	color: var(--nc-color-main-text);
+}
+
+#x2m-app .messageView .messageItemHeader .informationFull td {
+	padding: 1px 0;
+	color: var(--nc-color-main-text);
+}
+
+#x2m-app .messageView .messageItemHeader .informationFull td:first-child {
+	padding-right: 14px;
+	border: 0;
+	color: var(--nc-color-text-maxcontrast);
+	text-align: start;
+}
+
+#x2m-app .messageView .messageItemHeader .metaActions {
+	display: flex;
+	flex: 0 0 auto;
+	align-items: center;
+	gap: 2px;
+}
+
+#x2m-app .messageView .messageItemHeader .messageTags {
+	align-items: center;
+	gap: 4px;
+}
+
+#x2m-app .messageView .messageItemHeader .messageAssignedTags span {
+	margin-left: 4px;
+	padding: 2px 8px;
+	border-color: var(--nc-color-border-dark);
+	color: var(--nc-color-main-text);
+	font-size: 12px;
+}
+
+/* --- open mail: attachments as chips, notices as slim bars --- */
+#x2m-app #messageItem .bodySubHeader > * {
+	margin: 12px 20px;
+	padding: 0;
+	border: 0;
+	cursor: default;
+}
+
+#x2m-app #messageItem .attachmentsPlace {
+	top: 0;
+	border: 0;
+}
+
+#x2m-app #messageItem .attachmentsPlace summary {
+	margin-bottom: 8px;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: pointer;
+}
+
+#x2m-app #messageItem .attachmentCount {
+	margin-left: 4px;
+	padding: 1px 7px;
+	border-radius: 10px;
+	background-color: var(--nc-color-background-dark);
+	font-size: 12px;
+}
+
+#x2m-app #messageItem .attachmentListSimple {
+	gap: 8px;
+}
+
+#x2m-app #messageItem .attachmentListSimple .attachmentItem {
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 6px 12px;
+	border: 1px solid var(--nc-color-border);
+	border-radius: var(--nc-border-radius-large);
+	background-color: var(--nc-color-main-background);
+	cursor: pointer;
+}
+
+#x2m-app #messageItem .attachmentListSimple .attachmentItem:hover {
+	background-color: var(--nc-color-background-hover);
+}
+
+#x2m-app #messageItem .attachmentListSimple .attachmentItem.pgpKey .iconMain {
+	display: none;
+}
+
+/* the type icon sits in the chip's flow, the base rule lays it over a 48px tile */
+#x2m-app #messageItem .attachmentListSimple .iconMain {
+	position: static;
+	flex: 0 0 auto;
+	width: auto;
+	height: auto;
+	padding: 0;
+	font-size: 16px;
+	line-height: 1;
+	filter: none;
+	mix-blend-mode: normal;
+}
+
+#x2m-app #messageItem .attachmentListSimple .attachmentName {
+	max-width: 240px;
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+#x2m-app #messageItem .attachmentListSimple .attachmentSize {
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 12px;
+	white-space: nowrap;
+}
+
+#x2m-app #messageItem .attachmentListSimple .checkboxAttachment {
+	margin: 0;
+}
+
+#x2m-app #messageItem .attachmentsPlace .controls-handle {
+	top: 0;
+	right: 0;
+	bottom: auto;
+}
+
+#x2m-app #messageItem .attachmentsControls {
+	margin-top: 8px;
+	padding-top: 8px;
+}
+
+#x2m-app #messageItem .readReceipt,
+#x2m-app #messageItem .showImages,
+#x2m-app .messageView .crypto-control {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 12px;
+	border: 0;
+	border-radius: var(--nc-border-radius-large);
+	font-size: 13px;
+}
+
+#x2m-app #messageItem .readReceipt,
+#x2m-app #messageItem .showImages {
+	background-color: var(--nc-color-primary-light);
+}
+
+#x2m-app #messageItem .showImages > .btn,
+#x2m-app #messageItem .showImages > .btn-group {
+	margin: 0;
+}
+
+#x2m-app .messageView .crypto-control {
+	background-color: color-mix(in srgb, currentColor 9%, transparent);
+}
+
+#x2m-app .messageView .crypto-control span {
+	margin: 0;
+}
+
+/* mail text starts on the same edge as the header */
+#x2m-app #messageItem .b-text-part {
+	padding: 8px 20px 20px;
+}
+
+/* --- message list: footer with quota and pages --- */
+#x2m-app .messageList .b-footer {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	height: auto;
+	min-height: 40px;
+	padding: 4px 12px;
+	border-top: 1px solid var(--nc-color-border);
+	box-sizing: border-box;
+}
+
+#x2m-app .messageList .b-footer .e-quota {
+	position: static;
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 12px;
+	line-height: 24px;
+	text-decoration: none;
+	cursor: help;
+}
+
+/* used space as a small bar in front of the percentage */
+#x2m-app .messageList .b-footer .e-quota::before {
+	content: '';
+	width: 72px;
+	height: 6px;
+	border-radius: 3px;
+	background: linear-gradient(to right,
+		var(--nc-color-primary-element) var(--quota, 0%),
+		var(--nc-color-background-darker, var(--nc-color-border)) var(--quota, 0%));
+}
+
+#x2m-app .messageList .b-footer nav.e-paginator {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	margin: 0 0 0 auto;
+	padding: 0;
+	float: none;
+}
+
+#x2m-app .messageList .b-footer nav.e-paginator a {
+	min-width: 28px;
+	height: 28px;
+	padding: 0 6px;
+	border-radius: var(--nc-border-radius-large);
+	box-sizing: border-box;
+	color: var(--nc-color-main-text);
+	font-size: 13px;
+	line-height: 28px;
+	text-align: center;
+	opacity: 1;
+	cursor: pointer;
+}
+
+#x2m-app .messageList .b-footer nav.e-paginator a:hover {
+	background-color: var(--nc-color-background-hover);
+}
+
+#x2m-app .messageList .b-footer nav.e-paginator a.current {
+	background-color: var(--nc-color-primary-light);
+	color: var(--nc-color-primary-element);
+	font-size: 13px;
+	font-weight: 600;
+	cursor: default;
+}
+
+/* --- composer --- */
+#x2m-app #V-PopupsCompose .b-header {
+	padding: 4px 16px 8px;
+}
+
+#x2m-app #V-PopupsCompose .b-header table {
+	width: 100%;
+	border-collapse: collapse;
+}
+
+#x2m-app #V-PopupsCompose .b-header tr {
+	border-bottom: 1px solid var(--nc-color-border);
+}
+
+#x2m-app #V-PopupsCompose .b-header td {
+	padding: 3px 0;
+	vertical-align: middle;
+}
+
+#x2m-app #V-PopupsCompose .b-header td:first-child {
+	width: 1%;
+	padding-right: 12px;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 13px;
+	text-align: left;
+	white-space: nowrap;
+}
+
+#x2m-app #V-PopupsCompose .b-header td input[type="text"],
+#x2m-app #V-PopupsCompose .b-header td .emailaddresses,
+#x2m-app #V-PopupsCompose .b-header td .emailaddresses.emailaddresses-focused {
+	width: 100% !important;
+	min-height: 36px;
+	margin: 0;
+	border: 0 !important;
+	border-radius: 0;
+	outline: 0 !important;
+	background: transparent;
+	box-shadow: none !important;
+}
+
+/* sender: leave room for the identity menu at the end of the row */
+#x2m-app #V-PopupsCompose .b-header td input[data-bind*="textInput: from"] {
+	width: calc(100% - 2.5em) !important;
+}
+
+#x2m-app #V-PopupsCompose .b-header td input[name="subject"] {
+	font-weight: 600;
+}
+
+#x2m-app #V-PopupsCompose .b-header tr:focus-within {
+	border-bottom-color: var(--nc-color-primary-element);
+}
+
+#x2m-app #V-PopupsCompose .b-header tr:focus-within td:first-child {
+	color: var(--nc-color-primary-element);
+}
+
+#x2m-app #V-PopupsCompose .b-header > div {
+	margin-top: 8px;
+	gap: 6px;
+}
+
+/* editor toolbar: flat buttons instead of a row of boxes */
+#x2m-app #V-PopupsCompose .squire-toolbar {
+	height: auto;
+	padding: 4px 12px;
+	border-bottom: 1px solid var(--nc-color-border);
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar button,
+#x2m-app #V-PopupsCompose .squire-toolbar select {
+	height: 32px;
+	min-height: 32px;
+	margin: 0 1px;
+	border: 0 !important;
+	border-radius: var(--nc-border-radius-large) !important;
+	background-color: transparent;
+	box-shadow: none;
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar select {
+	width: auto;
+	padding-right: 2em;
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar button {
+	min-width: 32px;
+	padding: 0 6px;
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar button:hover,
+#x2m-app #V-PopupsCompose .squire-toolbar select:hover {
+	background-color: var(--nc-color-background-hover);
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar .btn-group {
+	margin-right: 6px;
+}
+
+#x2m-app #V-PopupsCompose .squire-wysiwyg,
+#x2m-app #V-PopupsCompose .squire-plain {
+	padding: 14px 18px;
+	border: 0;
+	border-radius: 0;
+}
+
+/* #endregion */
 
 /* #region tablet layout */
 

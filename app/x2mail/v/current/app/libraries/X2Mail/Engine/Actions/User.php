@@ -159,7 +159,6 @@ trait User
 		$this->setSettingsFromParams($oSettings, 'messageNewWindow', 'bool');
 		$this->setSettingsFromParams($oSettings, 'messageReadAuto', 'bool');
 		$this->setSettingsFromParams($oSettings, 'MessageReadDelay', 'int');
-		$this->setSettingsFromParams($oSettings, 'MsgDefaultAction', 'int');
 		$this->setSettingsFromParams($oSettings, 'showNextMessage', 'bool');
 		$this->setSettingsFromParams($oSettings, 'markdown', 'bool');
 
@@ -189,6 +188,63 @@ trait User
 		{
 			throw new ClientException(Notifications::MailServerError->value, $oException);
 		}
+	}
+
+	/**
+	 * Brand logos of sender domains, see \X2Mail\Engine\Bimi
+	 */
+	public function DoSenderLogos() : array
+	{
+		$this->getAccountFromToken();
+
+		$aDomains = $this->GetActionParam('domains', []);
+		$aDomains = \is_array($aDomains) ? \array_filter($aDomains, 'is_string') : [];
+
+		$fTxt = static function (string $sName) : ?array {
+			// warns when the name server does not answer
+			$aValues = @\dns_get_record($sName, \DNS_TXT);
+			return \is_array($aValues) ? \array_column($aValues, 'txt') : null;
+		};
+		$fFetch = static function (string $sUrl) : string {
+			$oHttp = \X2Mail\Engine\HTTP\Request::factory();
+			$oHttp->timeout = 4;
+			$oHttp->max_response_kb = 256;
+			$oHttp->max_redirects = 0;
+			$oHttp->block_private = true;
+			$oResponse = $oHttp->doRequest('GET', $sUrl);
+			if (!$oResponse || 200 !== $oResponse->status) {
+				throw new \RuntimeException('HTTP status ' . ($oResponse ? $oResponse->status : 'none'));
+			}
+			return (string) $oResponse->body;
+		};
+
+		$aResult = [];
+		$oCache = $this->Cacher();
+		// What does not fit in here stays unanswered and is asked again later
+		$iDeadline = \time() + 8;
+		foreach (\array_slice(\array_unique($aDomains), 0, 50) as $sDomain) {
+			$sAscii = \strtolower(\X2Mail\Engine\IDN::toAscii($sDomain));
+			if (!\X2Mail\Engine\Bimi::isDomain($sAscii)) {
+				continue;
+			}
+			$sCacheKey = "bimi-logo-{$sAscii}";
+			$aCached = \json_decode($oCache->Get($sCacheKey) ?: 'null', true);
+			if (\is_array($aCached) && \time() < ($aCached[1] ?? 0)) {
+				$sLogo = (string) $aCached[0];
+			} else if (\time() < $iDeadline) {
+				$aLogo = \X2Mail\Engine\Bimi::logo($sAscii, $fTxt, $fFetch, \time());
+				$sLogo = $aLogo['logo'];
+				$oCache->Set($sCacheKey, \json_encode([$sLogo, \time() + $aLogo['ttl']]));
+				$this->logWrite("BIMI {$sAscii}: " . ($sLogo ? 'logo' : $aLogo['reason']), \LOG_INFO);
+			} else {
+				continue;
+			}
+			if ($sLogo) {
+				$aResult[$sDomain] = $sLogo;
+			}
+		}
+
+		return $this->DefaultResponse($aResult);
 	}
 
 	public function DoSuggestions() : array

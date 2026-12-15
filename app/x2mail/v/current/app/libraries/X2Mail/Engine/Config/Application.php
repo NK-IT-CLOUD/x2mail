@@ -249,7 +249,6 @@ When this value is gethostname, the gethostname() value is used.
                 'mail_use_threads'       => array(false),
 				'allow_draft_autosave'   => array(true),
 				'mail_reply_same_folder' => array(false),
-				'msg_default_action'     => array(1, '1 - reply, 2 - reply all'),
                 'collapse_blockquotes'   => array(true),
                 'allow_spellcheck'       => array(false)
 			),

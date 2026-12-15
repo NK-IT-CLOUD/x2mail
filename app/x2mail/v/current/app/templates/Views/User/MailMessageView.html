@@ -37,9 +37,11 @@
 			<div class="btn-group" style="margin-right: -8px; display: inline;">
 				<span data-bind="visible: canBeRepliedOrForwarded">
 					<a class="btn btn-thin btn-transparent buttonReply fontastic"
-						data-bind="visible: 1 == msgDefaultAction(), command: replyCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY">←</a>
+						data-bind="command: replyCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY">←</a>
 					<a class="btn btn-thin btn-transparent buttonReplyAll fontastic"
-						data-bind="visible: 2 == msgDefaultAction(), command: replyAllCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY_ALL">↞</a>
+						data-bind="command: replyAllCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY_ALL">↞</a>
+					<a class="btn btn-thin btn-transparent buttonForward fontastic"
+						data-bind="command: forwardCommand" data-i18n="[title]MESSAGE/BUTTON_FORWARD">→</a>
 				</span>
 				<div class="btn-group" data-bind="registerBootstrapDropdown: true, initDom: actionsMenu" style="display: inline-block">
 					<a class="btn btn-thin btn-transparent dropdown-toggle fontastic" id="more-view-dropdown-id" href="#" tabindex="-1">☰</a>
@@ -135,95 +137,94 @@
 
 		<div class="messageItemHeader" data-bind="if: message, i18nUpdate: message">
 			<div class="subjectParent">
-				<span class="infoParent g-ui-user-select-none fontastic" data-bind="click: toggleFullInfo">ℹ</span>
-				<span class="flagParent g-ui-user-select-none flagOff fontastic" data-bind="text: message().isFlagged() ? '★' : '☆', css: {flagOn: message().isFlagged(), flagOff: !message().isFlagged()}"></span>
 				<span class="subject" data-bind="text: message().subject"></span>
-				<a href="#" class="close" data-bind="click: closeMessage" style="margin-top: -8px;">×</a>
+				<span class="flagParent g-ui-user-select-none flagOff fontastic" data-bind="text: message().isFlagged() ? '★' : '☆', css: {flagOn: message().isFlagged(), flagOff: !message().isFlagged()}"></span>
 			</div>
-			<div class="informationShort">
-				<span class="from" data-bind="html: viewFromShort, attr:{ title: message().from }"></span>
-				<i class="fontastic" data-bind="text: dkimIcon, css: dkimIconClass, attr:{ title: dkimTitle }"></i>
+			<div class="senderRow">
+				<span class="senderAvatar g-ui-user-select-none" data-bind="text: viewFromInitials, style: { '--avatar-hue': viewFromHue, backgroundImage: viewFromImage }, css: { hasImage: viewFromImage }"></span>
+				<div class="informationShort">
+					<span class="from" data-bind="html: viewFromShort, attr:{ title: message().from }"></span>
+					<i class="fontastic" data-bind="text: dkimIcon, css: dkimIconClass, attr:{ title: dkimTitle }"></i>
+				</div>
+				<time class="date" data-time-format="FULL" data-bind="visible: 0 < message().dateTimestamp(), time: message().dateTimestamp()"></time>
 			</div>
 		</div>
 		<div id="messageItem">
 			<div class="messageItemHeader" data-bind="if: message, i18nUpdate: message">
-				<div data-bind="hidden: showFullInfo">
-					<time class="date" data-time-format="FULL" data-bind="visible: 0 < message().dateTimestamp(), time: message().dateTimestamp()"></time>
-					<div class="informationShortWrp">
+				<div class="metaRow">
+					<div class="informationShortWrp" data-bind="hidden: showFullInfo">
 						<div class="informationShort" data-bind="visible: message().to.length">
-							<span data-i18n="GLOBAL/TO"></span>:
-							<span data-bind="text: message().to"></span>
+							<span class="metaLabel" data-i18n="GLOBAL/TO"></span>
+							<span data-bind="text: message().to.toString(true), attr: { title: message().to }"></span>
 						</div>
 						<div class="informationShort" data-bind="visible: message().cc.length">
-							<span data-i18n="GLOBAL/CC"></span>:
-							<span data-bind="text: message().cc"></span>
+							<span class="metaLabel" data-i18n="GLOBAL/CC"></span>
+							<span data-bind="text: message().cc.toString(true), attr: { title: message().cc }"></span>
 						</div>
 					</div>
-					<div class="informationShort" data-bind="visible: message().spamResult">
-						<span data-i18n="MESSAGE/SPAM_SCORE"></span>:
-						<meter min="0" max="100" optimum="0" low="33" high="66" data-bind="value: message().spamScore, attr:{ title: message().spamStatus() }"></meter>
+					<div class="informationFull" data-bind="visible: showFullInfo, with: message">
+						<table>
+							<tr data-bind="visible: from.length">
+								<td data-i18n="GLOBAL/FROM"></td>
+								<td data-bind="text: from"></td>
+							</tr>
+							<tr data-bind="visible: to.length">
+								<td data-i18n="GLOBAL/TO"></td>
+								<td data-bind="text: to"></td>
+							</tr>
+							<tr data-bind="visible: cc.length">
+								<td data-i18n="GLOBAL/CC"></td>
+								<td data-bind="text: cc"></td>
+							</tr>
+							<tr data-bind="visible: bcc.length">
+								<td data-i18n="GLOBAL/BCC"></td>
+								<td data-bind="text: bcc"></td>
+							</tr>
+							<tr data-bind="visible: replyTo.length">
+								<td data-i18n="GLOBAL/REPLY_TO"></td>
+								<td data-bind="text: replyTo"></td>
+							</tr>
+							<tr data-bind="visible: dateTimestamp">
+								<td data-i18n="MESSAGE/LABEL_DATE"></td>
+								<td>
+									<time data-time-format="FULL" data-bind="time: dateTimestamp"></time>
+									&nbsp;
+									(<time data-time-format="FROMNOW" data-bind="time: dateTimestamp"></time>)
+								</td>
+							</tr>
+							<tr data-bind="visible: spamResult">
+								<td data-i18n="GLOBAL/SPAM"></td>
+								<td data-bind="text: spamStatus()"></td>
+							</tr>
+							<tr data-bind="visible: friendlySize()">
+								<td data-i18n="POPUPS_FILTER/SELECT_FIELD_SIZE"></td>
+								<td class="size" data-bind="text: friendlySize()"></td>
+							</tr>
+						</table>
 					</div>
-				</div>
-				<div class="informationFull" data-bind="visible: showFullInfo, with: message">
-					<table>
-						<tr data-bind="visible: from.length">
-							<td data-i18n="GLOBAL/FROM"></td>
-							<td data-bind="text: from"></td>
-						</tr>
-						<tr data-bind="visible: to.length">
-							<td data-i18n="GLOBAL/TO"></td>
-							<td data-bind="text: to"></td>
-						</tr>
-						<tr data-bind="visible: cc.length">
-							<td data-i18n="GLOBAL/CC"></td>
-							<td data-bind="text: cc"></td>
-						</tr>
-						<tr data-bind="visible: bcc.length">
-							<td data-i18n="GLOBAL/BCC"></td>
-							<td data-bind="text: bcc"></td>
-						</tr>
-						<tr data-bind="visible: replyTo.length">
-							<td data-i18n="GLOBAL/REPLY_TO"></td>
-							<td data-bind="text: replyTo"></td>
-						</tr>
-						<tr data-bind="visible: dateTimestamp">
-							<td data-i18n="MESSAGE/LABEL_DATE"></td>
-							<td>
-								<time data-time-format="FULL" data-bind="time: dateTimestamp"></time>
-								&nbsp;
-								(<time data-time-format="FROMNOW" data-bind="time: dateTimestamp"></time>)
-							</td>
-						</tr>
-						<tr data-bind="visible: spamResult">
-							<td data-i18n="GLOBAL/SPAM"></td>
-							<td data-bind="text: spamStatus()"></td>
-						</tr>
-						<tr data-bind="visible: friendlySize()">
-							<td data-i18n="POPUPS_FILTER/SELECT_FIELD_SIZE"></td>
-							<td class="size" data-bind="text: friendlySize()"></td>
-						</tr>
-					</table>
+					<div class="metaActions g-ui-user-select-none">
+						<!-- ko if: tagsAllowed -->
+						<div class="messageTags">
+							<span class="messageAssignedTags" data-bind="html: tagsToHTML"></span>
+							<div class="btn-group" data-bind="registerBootstrapDropdown: true" style="display: inline-block">
+								<a class="btn btn-thin btn-transparent dropdown-toggle fontastic" id="tags-dropdown-id" href="#" tabindex="-1" data-i18n="[title]MESSAGE/TAGS">🏷</a>
+								<menu class="dropdown-menu right-edge" role="menu" aria-labelledby="tags-dropdown-id">
+									<div data-bind="foreach: message().tagOptions()">
+										<li role="presentation">
+											<a href="#" tabindex="-1" data-icon="☐" data-bind="click: toggle, text: label, attr:{ title: value, class: css, 'data-icon': checked ? '☑' : '☐' }"></a>
+										</li>
+									</div>
+									<li role="presentation" class="dividerbar">
+										<a href="#" tabindex="-1" data-icon="✚" data-bind="click: newTag" data-i18n="MESSAGE/NEW_TAG"></a>
+									</li>
+								</menu>
+							</div>
+						</div>
+						<!-- /ko -->
+						<a class="btn btn-thin btn-transparent infoParent fontastic" tabindex="0" data-bind="click: toggleFullInfo, css: { selected: showFullInfo }" data-i18n="[title]GLOBAL/MORE">ℹ</a>
+					</div>
 				</div>
 				<div class="hasVirus" data-bind="visible: message().hasVirus" data-i18n="MESSAGE/HAS_VIRUS_WARNING"></div>
-				<!-- ko if: tagsAllowed -->
-				<div class="messageTags">
-					<span data-i18n="MESSAGE/TAGS"></span>:
-					<span class="messageAssignedTags" data-bind="html: tagsToHTML"></span>
-					<div class="btn-group" data-bind="registerBootstrapDropdown: true" style="display: inline-block">
-						<a class="btn btn-thin btn-transparent dropdown-toggle fontastic" id="tags-dropdown-id" href="#" tabindex="-1">🏷</a>
-						<menu class="dropdown-menu right-edge" role="menu" aria-labelledby="tags-dropdown-id">
-							<div data-bind="foreach: message().tagOptions()">
-								<li role="presentation">
-									<a href="#" tabindex="-1" data-icon="☐" data-bind="click: toggle, text: label, attr:{ title: value, class: css, 'data-icon': checked ? '☑' : '☐' }"></a>
-								</li>
-							</div>
-							<li role="presentation" class="dividerbar">
-								<a href="#" tabindex="-1" data-icon="✚" data-bind="click: newTag" data-i18n="MESSAGE/NEW_TAG"></a>
-							</li>
-						</menu>
-					</div>
-				</div>
-				<!-- /ko -->
 			</div>
 			<div tabindex="0" data-bind="hasfocus: messageDomFocused">
 
@@ -237,11 +238,11 @@
 						<div class="readReceipt" data-bind="visible: askReadReceipt, click: readReceipt"
 							data-icon="✉" data-i18n="MESSAGE/BUTTON_NOTIFY_READ_RECEIPT"></div>
 						<details class="attachmentsPlace" data-bind="visible: hasAttachments, css: {'selection-mode' : showAttachmentControls}, attr: { open: hasAttachments }">
-							<summary data-i18n="MESSAGE/PRINT_LABEL_ATTACHMENTS"></summary>
+							<summary><span data-i18n="MESSAGE/PRINT_LABEL_ATTACHMENTS"></span><span class="attachmentCount" data-bind="text: listAttachments().length"></span></summary>
 							<!-- ko ifnot: simpleAttachmentsList -->
 							<ul class="attachmentList" data-bind="foreach: listAttachments">
 								<li class="attachmentItem" draggable="true"
-										data-bind="event: { dragstart: eventDragStart }, attr: { title: fileName }, css: {checked: checked}">
+										data-bind="event: { dragstart: eventDragStart }, attr: { title: fileName }, css: {checked: checked, pgpKey: 'application/pgp-keys' == mimeType}">
 									<div class="attachmentIcon" data-bind="css: { hasPreview: hasPreview(), hasPreplay: hasPreplay(), isImage: isImage() }, attr: { style: thumbnailStyle() }">
 										<i class="hidePreview iconMain" data-bind="css: iconClass()"></i>
 										<div class="showPreview">
@@ -262,8 +263,10 @@
 							<!-- /ko -->
 							<!-- ko if: simpleAttachmentsList -->
 							<ul class="attachmentListSimple" data-bind="foreach: listAttachments">
-								<li class="attachmentItem" data-bind="attr: { title: fileName }, css: {checked: checked}">
+								<li class="attachmentItem" data-bind="attr: { title: fileName }, css: {checked: checked, pgpKey: 'application/pgp-keys' == mimeType}">
+									<i class="iconMain" data-bind="css: iconClass()"></i>
 									<span class="attachmentName" data-bind="text: fileName"></span>
+									<span class="attachmentSize" data-bind="text: friendlySize()"></span>
 									<i class="checkboxAttachment fontastic"
 										data-bind="visible: download, text: checked() ? '☑' : '☐', click: toggleChecked"></i>
 								</li>

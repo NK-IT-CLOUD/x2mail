@@ -436,6 +436,9 @@ close() {}
 }
 
 rl.nextcloud = {
+	// Route of another Nextcloud app, undefined while that app is not enabled
+	appUrl: app => OC().appswebroots?.[app] && generateUrl('/apps/' + app),
+
 	selectCalendar: () =>
 		new Promise(resolve => {
 			NextcloudCalendarsPopupView.showModal([

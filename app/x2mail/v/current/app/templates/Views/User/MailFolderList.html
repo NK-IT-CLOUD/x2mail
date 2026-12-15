@@ -11,7 +11,7 @@
 			<li>
 				<a data-bind="dropmessages: $data,
 					css: { 'selected': selected, 'selectable': selectable, 'anim-action-class': actionBlink, 'is-flagged': isFlagged },
-					attr: { 'data-icon': icon, 'data-unread': unreadCount }">
+					attr: { 'data-icon': icon, 'data-unread': unreadCount, title: localName }">
 					<!-- ko text: localName --><!-- /ko -->
 					<!-- ko if: isInbox -->
 					<span class="flag-icon fontastic"></span>
@@ -24,11 +24,12 @@
 			<input type="search" id="folderSearchInput" data-bind="textInput: foldersFilter" data-i18n="[placeholder]GLOBAL/SEARCH">
 			<a data-bind="click: clearFolderSearch, visible: foldersFilter">✕</a>
 		</div>
-		<div class="e-checkbox" tabindex="0" data-bind="toggle: filterUnseen">
+		<div class="e-checkbox" tabindex="0" data-bind="toggle: filterUnseen" data-i18n="[title]SEARCH/UNSEEN">
 			<i role="checkbox" class="fontastic" data-bind="text: filterUnseen() ? '☑' : '☐'"></i>
 			<span data-i18n="SEARCH/UNSEEN"></span>
 		</div>
-		<ul class="b-folders-user" data-bind="css: {unreadOnly: filterUnseen}, template: { name: 'MailFolderListItem', foreach: folderListVisible }"></ul>
+		<a class="railFolders show-on-panel-disabled fontastic" tabindex="0" data-bind="click: toggleRailFolders, css: {selected: railFolders}" data-i18n="[title]SETTINGS_LABELS/FOLDERS">📁</a>
+		<ul class="b-folders-user" data-bind="css: {unreadOnly: filterUnseen, railOpen: railFolders}, template: { name: 'MailFolderListItem', foreach: folderListVisible }"></ul>
 		<div class="move-action-content-wrapper" data-bind="visible: moveAction"></div>
 	</div>
 	<div class="b-footer btn-toolbar">
@@ -37,7 +38,9 @@
 		</div>
 		<div class="btn-group hide-on-panel-disabled">
 			<a class="btn icon-folder-add" data-bind="click: createFolder" data-i18n="[title]POPUPS_CREATE_FOLDER/TITLE_CREATE_FOLDER"></a>
-			<a class="btn fontastic" data-bind="click: configureFolders" data-i18n="[title]SETTINGS_LABELS/FOLDERS">⚙</a>
+			<a class="btn fontastic" data-bind="click: settingsClick" data-i18n="[title]TITLES/SETTINGS">⚙</a>
+			<a class="btn fontastic" data-bind="click: settingsHelp" data-i18n="[title]GLOBAL/HELP">🛈</a>
+			<a class="btn fontastic" data-bind="click: logoutClick" data-i18n="[title]GLOBAL/LOGOUT">⏻</a>
 		</div>
 	</div>
 </div>

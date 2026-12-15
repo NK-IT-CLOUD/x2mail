@@ -51,6 +51,21 @@ return [
             'name' => 'setup#saveAdminSettings',
             'url' => '/setup/admin-settings',
             'verb' => 'POST'
+        ],
+        [
+            'name' => 'context_chat#step',
+            'url' => '/context-chat/step',
+            'verb' => 'POST'
+        ],
+        [
+            'name' => 'context_chat#saveUserSettings',
+            'url' => '/context-chat/settings',
+            'verb' => 'POST'
+        ],
+        [
+            'name' => 'context_chat#saveAdminSettings',
+            'url' => '/context-chat/admin',
+            'verb' => 'POST'
         ]
     ]
 ];

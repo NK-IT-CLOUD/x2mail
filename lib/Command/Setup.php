@@ -259,7 +259,8 @@ class Setup extends Command
 
         $output->writeln('');
 
-        if ($errors > 0 && !$skipChecks) {
+        // Checks only count errors when they run, so a skipped run never gets here with errors.
+        if ($errors > 0) {
             $output->writeln("<error>{$errors} check(s) failed. Fix issues above or use --skip-checks.</error>");
             return 1;
         }

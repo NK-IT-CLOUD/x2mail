@@ -33,6 +33,11 @@ class NextcloudPlugin extends \X2Mail\Engine\Plugins\AbstractPlugin
 
 			$this->addJs('js/messagelist.js');
 
+			$this->addJs('js/folderlist.js');
+
+			$this->addJs('js/avatars.js');
+			$this->addJsonHook('NextcloudAvatars', 'NextcloudAvatars');
+
 			$this->addTemplate('templates/PopupsNextcloudFiles.html');
 			$this->addTemplate('templates/PopupsNextcloudCalendars.html');
 
@@ -100,6 +105,35 @@ class NextcloudPlugin extends \X2Mail\Engine\Plugins\AbstractPlugin
 		}
 		return \OCP\Server::get(\OCP\Files\IRootFolder::class)
 			->getUserFolder($user->getUID());
+	}
+
+	/**
+	 * Profile pictures for mail addresses of local users. Only users the current user may see
+	 * (system address book) and only pictures a user has set, so everyone else keeps initials.
+	 */
+	public function NextcloudAvatars() : array
+	{
+		$aResult = [];
+		$aEmails = $this->jsonParam('emails', []);
+		if (\is_array($aEmails)) {
+			$oContacts = \OCP\Server::get(\OCP\Contacts\IManager::class);
+			$oAvatars = \OCP\Server::get(\OCP\IAvatarManager::class);
+			$oUrl = \OCP\Server::get(\OCP\IURLGenerator::class);
+			foreach (\array_slice(\array_unique(\array_filter($aEmails, 'is_string')), 0, 200) as $sEmail) {
+				foreach ($oContacts->search($sEmail, ['EMAIL'], ['strict_search' => true, 'limit' => 5]) as $aContact) {
+					$sUid = $aContact['UID'] ?? '';
+					if (empty($aContact['isLocalSystemBook']) || !\is_string($sUid) || '' === $sUid
+					 || !\in_array(\strtolower($sEmail), \array_map('strtolower', (array) ($aContact['EMAIL'] ?? [])), true)) {
+						continue;
+					}
+					if ($oAvatars->getAvatar($sUid)->isCustomAvatar()) {
+						$aResult[$sEmail] = $oUrl->linkToRoute('core.avatar.getAvatar', ['userId' => $sUid, 'size' => 64]);
+					}
+					break;
+				}
+			}
+		}
+		return $this->jsonResponse(__FUNCTION__, $aResult);
 	}
 
 	public function NextcloudAttachFile() : array

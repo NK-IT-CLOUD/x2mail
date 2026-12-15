@@ -8,6 +8,50 @@ use X2Mail\Engine\Utils;
 trait Attachments
 {
 	/**
+	 * Hands uploaded compose attachments back to the browser, base64 encoded.
+	 * OpenPGP.js signs and encrypts in the browser, so the attachments have to
+	 * be there to end up inside the protected part of the mail.
+	 */
+	public function DoComposeAttachmentsData() : array
+	{
+		// all files of one mail together
+		$iLimit = 25 * 1024 * 1024;
+
+		$aTempNames = $this->GetActionParam('tempNames', null);
+		$oAccount = $this->getAccountFromToken();
+		$oFilesProvider = $this->FilesProvider();
+		if (!\is_array($aTempNames) || !\count($aTempNames) || !$oAccount || !$oFilesProvider) {
+			return $this->FalseResponse();
+		}
+
+		$aResult = [];
+		$iTotal = 0;
+		foreach ($aTempNames as $sTempName) {
+			$sTempName = (string) $sTempName;
+			$iSize = $oFilesProvider->FileSize($oAccount, $sTempName);
+			if (false === $iSize) {
+				$this->logWrite('ComposeAttachmentsData: file not found');
+				return $this->FalseResponse();
+			}
+			$iTotal += $iSize;
+			if ($iLimit < $iTotal) {
+				$this->logWrite('ComposeAttachmentsData: more than 25 MB');
+				return $this->FalseResponse();
+			}
+			$rResource = $oFilesProvider->GetFile($oAccount, $sTempName);
+			$sData = \is_resource($rResource) ? \stream_get_contents($rResource) : false;
+			if (false === $sData) {
+				$this->logWrite('ComposeAttachmentsData: file not readable');
+				return $this->FalseResponse();
+			}
+			$aResult[$sTempName] = \base64_encode($sData);
+			unset($sData);
+		}
+
+		return $this->DefaultResponse($aResult);
+	}
+
+	/**
 	 * @throws \X2Mail\Mail\RuntimeException
 	 */
 	public function DoAttachmentsActions() : array

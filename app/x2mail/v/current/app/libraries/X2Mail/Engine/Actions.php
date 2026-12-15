@@ -576,7 +576,6 @@ class Actions
 						'markdown' => false,
 						'messageReadAuto' => true, // (bool) $oConfig->Get('webmail', 'message_read_auto', true),
 						'MessageReadDelay' => (int) $oConfig->Get('webmail', 'message_read_delay', 5),
-						'MsgDefaultAction' => (int) $oConfig->Get('defaults', 'msg_default_action', 1),
 						'SoundNotification' => true,
 						'NotificationSound' => 'new-mail',
 						'DesktopNotifications' => true,
@@ -659,7 +658,6 @@ class Actions
 					$aResult['markdown'] = (bool)$oSettings->GetConf('markdown', $aResult['markdown']);
 					$aResult['messageReadAuto'] = (int)$oSettings->GetConf('messageReadAuto', $aResult['messageReadAuto']);
 					$aResult['MessageReadDelay'] = (int)$oSettings->GetConf('MessageReadDelay', $aResult['MessageReadDelay']);
-					$aResult['MsgDefaultAction'] = (int)$oSettings->GetConf('MsgDefaultAction', $aResult['MsgDefaultAction']);
 					$aResult['SoundNotification'] = (bool)$oSettings->GetConf('SoundNotification', $aResult['SoundNotification']);
 					$aResult['NotificationSound'] = (string)$oSettings->GetConf('NotificationSound', $aResult['NotificationSound']);
 					$aResult['DesktopNotifications'] = (bool)$oSettings->GetConf('DesktopNotifications', $aResult['DesktopNotifications']);
@@ -722,7 +720,7 @@ class Actions
 			? 'Plugins/0/' . ($bAdmin ? 'Admin' : 'User') . '/' . $this->etag($this->oPlugins->Hash()) . '/'
 			: '';
 
-		$aResult['StaticLibsJs'] = Utils::WebStaticPath('js/libs.js');
+		$aResult['StaticLibsJs'] = Utils::WebStaticVersionedPath('js/libs.js');
 
 		$this->oPlugins->InitAppData($bAdmin, $aResult, $oAccount);
 

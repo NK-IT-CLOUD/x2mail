@@ -2,6 +2,8 @@
 
 namespace OCA\X2Mail\Settings;
 
+use OCA\X2Mail\ContextChat\IndexService;
+use OCA\X2Mail\ContextChat\Settings as ContextChatSettings;
 use OCA\X2Mail\Util\EngineHelper;
 use OCA\X2Mail\Util\NavigationTitle;
 use OCP\App\IAppManager;
@@ -15,6 +17,8 @@ class AdminSettings implements ISettings
         private IAppConfig $appConfig,
         private IAppManager $appManager,
         private EngineHelper $engineHelper,
+        private IndexService $indexService,
+        private ContextChatSettings $contextChatSettings,
     ) {
     }
 
@@ -61,6 +65,12 @@ class AdminSettings implements ISettings
         $parameters['gnupg'] = (bool) $oConfig->Get('security', 'gnupg', true);
         $parameters['x2mail_version'] = $parameters['x2mail-version'];
 
+        $parameters['context_chat_available'] = $this->indexService->isAvailable();
+        $parameters['context_chat_enabled'] = $this->contextChatSettings->isAllowedByAdmin();
+        $parameters['context_chat_max_age_days'] = $this->contextChatSettings->adminMaxAgeDays();
+        $parameters['context_chat_age_choices'] = ContextChatSettings::AGE_CHOICES;
+
+        \OCP\Util::addScript('x2mail', 'context-chat-settings');
         \OCP\Util::addScript('x2mail', 'setup-wizard');
         \OCP\Util::addStyle('x2mail', 'setup-wizard');
         return new TemplateResponse('x2mail', 'admin-local', $parameters);

@@ -95,10 +95,13 @@ class PageController extends Controller
             ),
         ];
 
+        // Feeds Context Chat while the mailbox is open; stops by itself if the user has it switched off.
+        \OCP\Util::addScript('x2mail', 'context-chat');
+
         \OCP\Util::addHeader('link', [
             'type' => 'text/css',
             'rel' => 'stylesheet',
-            'href' => \X2Mail\Engine\Utils::WebStaticPath('css/app.css'),
+            'href' => \X2Mail\Engine\Utils::WebStaticVersionedPath('css/app.css'),
         ], '');
 
         $response = new TemplateResponse('x2mail', 'index_embed', $params);

@@ -154,7 +154,7 @@
 	</div>
 
 	<div class="tabs">
-		<input type="radio" name="tabs" value="body" id="tab-body" data-bind="checked: viewArea">
+		<input type="radio" name="tabs" value="body" id="tab-body" tabindex="-1" data-bind="checked: viewArea">
 		<label for="tab-body"
 			role="tab"
 			aria-selected="true"
@@ -167,7 +167,7 @@
 			<div class="textAreaParent" data-bind="initDom: editorArea, attr:{spellcheck:allowSpellcheck()?'true':'false'}"></div>
 		</div>
 
-		<input type="radio" name="tabs" value="attachments" id="tab-attachments" data-bind="checked: viewArea">
+		<input type="radio" name="tabs" value="attachments" id="tab-attachments" tabindex="-1" data-bind="checked: viewArea">
 		<label for="tab-attachments"
 			role="tab"
 			aria-selected="false"
@@ -201,7 +201,7 @@
 				data-i18n="COMPOSE/NO_ATTACHMENTS_HERE_DESC"></div>
 		</div>
 
-		<input type="radio" name="tabs" value="mailvelope" id="tab-mailvelope" data-bind="checked: viewArea">
+		<input type="radio" name="tabs" value="mailvelope" id="tab-mailvelope" tabindex="-1" data-bind="checked: viewArea">
 		<label for="tab-mailvelope"
 			role="tab"
 			aria-selected="false"

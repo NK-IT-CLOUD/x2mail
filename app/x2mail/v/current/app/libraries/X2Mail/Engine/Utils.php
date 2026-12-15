@@ -120,6 +120,15 @@ class Utils
 		return self::WebVersionPath() . 'static/' . $path;
 	}
 
+	/**
+	 * Scripts and styles live under the fixed 'current' path and are cached for months:
+	 * the version in the URL makes browsers fetch them again after an update.
+	 */
+	public static function WebStaticVersionedPath(string $path) : string
+	{
+		return self::WebStaticPath($path) . '?v=' . \rawurlencode(APP_VERSION);
+	}
+
 	public static function inOpenBasedir(string $name) : bool
 	{
 		static $open_basedir;

@@ -144,6 +144,7 @@
 			<div class="messageListItem" data-bind="css: lineAsCss(), attr: {title: preview}">
 				<div class="messageCheckbox">
 					<div class="checkboxMessage fontastic" data-bind="text: checked() ? '☑' : '☐'"></div>
+					<span class="senderAvatar" data-bind="text: avatarInitials, style: { '--avatar-hue': avatarHue, backgroundImage: avatarImage }, css: { hasImage: avatarImage }"></span>
 				</div><div>
 					<div class="flagParent fontastic"></div>
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
@@ -152,6 +153,7 @@
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>
 					</div>
+					<div class="attachmentChips" data-bind="foreach: attachmentChips"><span data-bind="attr: {title: title}, css: {more: !icon}"><i data-bind="css: icon"></i><b data-bind="text: name"></b></span></div>
 					<div class="sizeParent" data-bind="text: friendlySize()"></div>
 					<time data-bind="attr:{'data-time-format':$root.timeFormat()}, time: dateTimestamp"></time>
 				</div>
@@ -164,6 +166,7 @@
 			<div class="messageListItem" data-bind="css: lineAsCss(), attr:{title:preview}">
 				<div class="messageCheckbox">
 					<div class="checkboxMessage fontastic" data-bind="text: checked() ? '☑' : '☐'"></div>
+					<span class="senderAvatar" data-bind="text: avatarInitials, style: { '--avatar-hue': avatarHue, backgroundImage: avatarImage }, css: { hasImage: avatarImage }"></span>
 				</div><div data-bind="attr:{style:indent()}, css:{reply:indent()}">
 					<div class="flagParent fontastic"></div>
 					<div class="senderParent" data-bind="attr: {title: senderClearEmailsString}, text: senderEmailsString"></div>
@@ -172,6 +175,7 @@
 					<div class="attachmentParent">
 						<i data-bind="css: attachmentIconClass"></i>
 					</div>
+					<div class="attachmentChips" data-bind="foreach: attachmentChips"><span data-bind="attr: {title: title}, css: {more: !icon}"><i data-bind="css: icon"></i><b data-bind="text: name"></b></span></div>
 					<div class="sizeParent" data-bind="text: friendlySize()"></div>
 					<time data-time-format="AUTO" data-bind="time: dateTimestamp"></time>
 				</div>
@@ -183,7 +187,7 @@
 	</div>
 	<div class="b-footer thm-message-list-bottom-toolbar">
 		<!-- ko if: userUsageProc() -->
-		<span data-bind="attr: { title: quotaTooltip() }" class="e-quota">
+		<span data-bind="attr: { title: quotaTooltip() }, style: { '--quota': userUsageProc() + '%' }" class="e-quota">
 			<!-- ko text: userUsageProc --><!-- /ko -->%
 		</span>
 		<!-- /ko -->

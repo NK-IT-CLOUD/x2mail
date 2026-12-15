@@ -14,6 +14,7 @@
 		"SELECT_FILES": "Datei(en) auswählen",
 		"ATTACH_FILES": "Nextcloud-Dateien anhängen",
 		"SELECT_CALENDAR": "Kalender auswählen",
+		"CALENDAR": "Kalender",
 		"FILE_ATTACH": "anfügen",
 		"FILE_INTERNAL": "intern",
 		"FILE_PUBLIC": "öffentlich",

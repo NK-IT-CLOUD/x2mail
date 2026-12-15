@@ -4,6 +4,38 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.9.0] — 2026-12-15
+
+### Added
+- Assistant search (Context Chat): with the Nextcloud app Context Chat, the Assistant can find and use a user's mails and attachments. Off by default; the admin allows it, each user switches it on and picks how far back mails are included. Every mail is visible only to its owner. Encrypted mails and the folders for spam, trash and drafts are left out
+- OpenPGP in the browser: attachments are signed and encrypted together with the text (25 MB per mail at most). Before, only the text was protected and attachments were sent as they were
+
+### Changed
+- Signed mails: the signature file is no longer listed as an attachment, an attached public key is marked, and the hint about a missing public key is translated and says how to import the key
+- The keywords `$HasAttachment` and `$HasNoAttachment`, which Dovecot sets on delivery, are no longer shown as tags
+- Folder panel: collapsed it is an icon rail with the system folders, the unread filter and a flyout for the folder tree; its footer holds new folder, settings and help, which replaces the account menu in the top right
+- Unread filter of the folder panel also narrows the message list to unread mail
+- Calendar button next to the contacts button opens the Nextcloud calendar; both stay available in the collapsed folder panel
+- Open mail redesigned: subject with reply, reply all, forward and the menu next to it; sender with avatar, verified mark and date; recipients as names with the full details behind the info button; attachments as chips with size; notices as slim bars
+- Message list shows an avatar per sender; Nextcloud users with a profile picture appear with it, in the list and in the open mail
+- Senders with a verified brand logo (BIMI) appear with it: only for mail that passed the sender check (DMARC), and only logos from a mark certificate (VMC/CMC) of an issuer listed by the BIMI Group. The server looks the logo up once a day per sender domain
+- Message list names the attached files of a mail below its subject (side-by-side and mobile layout)
+- Attachment chips show the file icon in the colour of its type (PDF, text, spreadsheet, presentation, picture, archive, audio and video, calendar)
+- Cleaner look of the message list footer (quota and pages) and the composer
+- Editor toolbar: the font and size selects show their name instead of "Default"
+- The setting "Default action" is gone: reply and reply all are both always shown in the open mail
+
+### Fixed
+- Links to a mail in a folder whose name contains a space open the mail
+- Decrypted mails show attachment names with non-ASCII characters readable
+- German texts for the Assistant search settings
+- Folder settings no longer list names the mail server reports as nonexistent next to shared mailboxes
+- After an update the browser loads the new scripts and styles by itself, a forced reload is no longer needed
+- Editor: more line spacing, the text cursor fits its line
+- Composer: Tab leads from the subject straight into the text
+- File icons of documents no longer show dark bars: a Nextcloud icon of the same name was drawn behind them
+- Word, spreadsheet and presentation files (Office and OpenDocument) get their own icon instead of the generic one
+
 ## [0.8.9] — 2026-12-15
 
 ### Security

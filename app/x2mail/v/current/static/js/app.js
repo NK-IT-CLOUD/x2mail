@@ -1002,14 +1002,14 @@
 					|| ['asc', 'pem', 'ppk', 'p7s', 'p7m', 'p12', 'pfx'].includes(ext):
 					result = FileType.Certificate;
 					break;
-				case match(msOffice+'.wordprocessingml') || match(openDoc+'.text') || match('vnd.ms-word')
+				case match(msOffice+'wordprocessingml') || match(openDoc+'text') || match('vnd.ms-word')
 					|| ['rtf', 'msword', 'vnd.msword'].includes(type):
 					result = FileType.Word;
 					break;
-				case match(msOffice+'.spreadsheetml') || match(openDoc+'.spreadsheet') || match('ms-excel'):
+				case match(msOffice+'spreadsheetml') || match(openDoc+'spreadsheet') || match('ms-excel'):
 					result = FileType.Spreadsheet;
 					break;
-				case match(msOffice+'.presentationml') || match(openDoc+'.presentation') || match('ms-powerpoint'):
+				case match(msOffice+'presentationml') || match(openDoc+'presentation') || match('ms-powerpoint'):
 					result = FileType.Presentation;
 					break;
 				// no default
@@ -1307,8 +1307,7 @@
 				layout: 1,
 				editorDefaultType: 'Html',
 				editorWysiwyg: 'Squire',
-				markdown: 0,
-				msgDefaultAction: 1
+				markdown: 0
 			});
 
 			self.init();
@@ -1345,7 +1344,6 @@
 				'editorWysiwyg',
 				'messageNewWindow',
 				'messageReadAuto',
-				'MsgDefaultAction',
 				'ViewHTML',
 				'ViewImages',
 				'ViewImagesWhitelist',
@@ -3379,6 +3377,9 @@
 		// KMail & GMail
 		'$attachment',
 		'$replied',
+		// Dovecot (set on delivery)
+		'$hasattachment',
+		'$hasnoattachment',
 		// Others
 		'$readreceipt',
 		'$notdelivered'
@@ -3980,7 +3981,8 @@
 		 * @returns {string}
 		 */
 		iconClass() {
-			return FileInfo.getTypeIconClass(this.fileType);
+			// the second class lets a theme colour the icon by type
+			return FileInfo.getTypeIconClass(this.fileType) + ' fileType-' + this.fileType;
 		}
 	}
 
@@ -6130,10 +6132,9 @@
 					const keyIds = await OpenPGPUserStore.signingKeyIds(message).catch(() => []);
 					return {
 						success: false,
-						// TODO: translate
-						error: 'No public key for ' + sender
-							+ (keyIds.length ? ' (signed with key ' + keyIds.join(', ') + ')' : '')
-							+ '. Import the sender\'s public key, e.g. from an attached .asc file, then verify again.'
+						error: i18n('CRYPTO/NO_PUBLIC_KEY', {EMAIL: sender})
+							+ (keyIds.length ? ' ' + i18n('CRYPTO/SIGNED_WITH_KEY', {KEY: keyIds.join(', ')}) : '')
+							+ ' ' + i18n('CRYPTO/IMPORT_KEY_HINT')
 					};
 				}
 			}
@@ -6158,6 +6159,19 @@
 				return false;
 			}
 		};
+
+	/**
+	 * File name of a parsed MIME part: RFC 2231 (filename*=UTF-8''...) or RFC 2047 encoded words.
+	 * @param {?Object} cd Content-Disposition header
+	 * @param {?Object} type Content-Type header
+	 */
+	const mimePartFileName = (cd, type) => {
+		const extended = (cd?.params['filename*'] || type?.params['name*'])?.match(/^([^']*)'[^']*'(.*)$/);
+		return extended
+			? decodeText(extended[1] || 'utf-8',
+				extended[2].replace(/%([0-9a-f]{2})/gi, (m, hex) => String.fromCharCode(parseInt(hex, 16)))) ?? extended[2]
+			: decodeEncodedWords(cd?.params.filename || type?.params.name || '');
+	};
 
 	/**
 	 * @param string data
@@ -6194,7 +6208,7 @@
 					// if (cd && 'attachment' === cd.value) {
 					let attachment = new AttachmentModel;
 					attachment.mimeType = type.value;
-					attachment.fileName = type.name || (cd && cd.params.filename) || '';
+					attachment.fileName = mimePartFileName(cd, type);
 					attachment.fileNameExt = attachment.fileName.replace(/^.+(\.[a-z]+)$/, '$1');
 					attachment.fileType = FileInfo.getType('', type.value);
 					attachment.url = part.dataUrl;
@@ -6340,6 +6354,91 @@ body > * {
 				unic[email.email] || localEmails.has(email.email) || localEmails.set(email.email, email)
 			);
 
+	/**
+	 * Avatar of an address: initials and a hue that stays the same for that address.
+	 * @param {EmailModel=} email
+	 */
+	const avatarOf = email => {
+		const words = email?.name ? email.name.replace(/[^\p{L}\p{N}]+/gu, ' ').trim().split(' ') : [email?.email || ''];
+		return {
+			// spread, not [0]: a letter outside the BMP is two UTF-16 units
+			initials: (([...words[0]][0] || '') + (1 < words.length ? [...words.at(-1)][0] : '')).toUpperCase(),
+			hue: [...(email?.email || '')].reduce((hue, char) => (hue * 31 + char.charCodeAt(0)) % 360, 0)
+		};
+	};
+
+	// The first files by name for the message list, the rest as a count.
+	// Signature and public key of a signed mail are no files to look for.
+	const attachmentChipsOf = attachments => {
+		const files = attachments.filter(item => !item.isLinked()
+				&& !['application/pgp-signature', 'application/pgp-keys'].includes(item.mimeType)),
+			chips = files.slice(0, 2).map(item => ({ name: item.fileName, icon: item.iconClass(), title: item.fileName }));
+		2 < files.length && chips.push({
+			name: '+' + (files.length - 2),
+			icon: '',
+			title: files.slice(2).map(item => item.fileName).join('\n')
+		});
+		return chips;
+	};
+
+	// Pictures for addresses. Plugins answer the event by filling the observable with a CSS url().
+	const avatarImages = new Map;
+	/**
+	 * @param {string=} address
+	 * @returns {KnockoutObservable<string>}
+	 */
+	const avatarImage = (address = '', verified = false) => {
+		const email = address.toLowerCase(), key = email + (verified ? ' verified' : '');
+		let image = avatarImages.get(key);
+		if (!image) {
+			image = ko.observable('');
+			avatarImages.set(key, image);
+			email && fireEvent('x2m-avatar', { email, image });
+			verified && askSenderLogo(email.split('@').pop(), image);
+		}
+		return image;
+	};
+
+	// Only mail that passed DMARC shows the logo of its sender domain. A server that reports no
+	// DMARC result of its own still reports DKIM: a valid signature of the sender domain or of a
+	// parent of it is what DMARC asks for. The line has to come from Authentication-Results
+	// ("dkim=pass ..."), other headers with a DKIM result can be written by the sender.
+	const isVerifiedSender = message => {
+		if (1 !== message?.from.length) {
+			return false;
+		}
+		if (message.dmarc.length) {
+			return 'pass' === message.dmarc[0][0];
+		}
+		const domain = message.from[0].email.split('@').pop().toLowerCase();
+		return message.dkim.some(([result, signer, line]) => {
+			signer = ('' + signer).split('@').pop().toLowerCase();
+			return 'pass' === result && /^dkim=pass\b/i.test(line) && signer.includes('.')
+				&& (domain === signer || domain.endsWith('.' + signer));
+		});
+	};
+
+	// Brand logos (BIMI) of sender domains: collected for a moment and asked in one request.
+	// A picture a plugin has set stays.
+	let senderLogosAsked = new Map, senderLogosTimer = 0;
+	const askSenderLogo = (domain, image) => {
+		senderLogosAsked.has(domain) ? senderLogosAsked.get(domain).push(image) : senderLogosAsked.set(domain, [image]);
+		senderLogosTimer = senderLogosTimer || setTimeout(() => {
+			const asked = senderLogosAsked;
+			senderLogosAsked = new Map;
+			senderLogosTimer = 0;
+			// the server answers up to 50 domains per request
+			for (let domains = [...asked.keys()]; domains.length;) {
+				Remote.request('SenderLogos',
+					(iError, data) => iError || forEachObjectEntry(data.Result,
+						(domain, logo) => asked.get(domain)?.forEach(image => image() || image(`url("${logo}")`))
+					),
+					{ domains: domains.splice(0, 50) }
+				);
+			}
+		}, 50);
+	};
+
 	class MessageModel extends AbstractModel {
 		constructor() {
 			super();
@@ -6368,6 +6467,9 @@ body > * {
 				priority: 3, // Normal
 				senderEmailsString: '',
 				senderClearEmailsString: '',
+				avatarInitials: '',
+				avatarHue: 0,
+				avatarImage: avatarImage(),
 				isSpam: false,
 				spamScore: 0,
 				spamResult: '',
@@ -6425,6 +6527,7 @@ body > * {
 			addComputablesTo(this, {
 				attachmentIconClass: () =>
 					this.encrypted() ? 'icon-lock' : FileInfo.getAttachmentsIconClass(this.attachments()),
+				attachmentChips: () => attachmentChipsOf(this.attachments()),
 				threadsLen: () => rl.app.messageList.threadUid() ? 0 : this.threads().length,
 				threadUnseenLen: () => rl.app.messageList.threadUid() ? 0 : this.threadUnseen().length,
 
@@ -6516,6 +6619,10 @@ body > * {
 			];
 			this.senderEmailsString = list.toString(true);
 			this.senderClearEmailsString = list.map(email => email?.email).filter(email => email).join(', ');
+			const avatar = avatarOf(list[0]);
+			this.avatarInitials = avatar.initials;
+			this.avatarHue = avatar.hue;
+			this.avatarImage = avatarImage(list[0]?.email, list === this.from && isVerifiedSender(this));
 		}
 
 		/**
@@ -8158,6 +8265,23 @@ body > * {
 				.catch(e => fCallback && setTimeout(fCallback, 1, false, e));
 		};
 
+
+	/**
+	 * Removes folders the server reports as nonexistent that have nothing below them.
+	 * Dovecot lists such names next to subscribed mailboxes of a shared namespace
+	 * when the owner name contains a dot ("Shared/user@example" for "Shared/user@example.org").
+	 * @param {Array} folders tree of FolderModel, changed in place
+	 */
+	const dropNonexistentLeaves = folders => {
+		const isNonexistentLeaf = folder => {
+			folder.subFolders.remove(isNonexistentLeaf);
+			return !folder.exists && !folder.subFolders().length;
+		};
+		for (let i = folders.length; i--;) {
+			isNonexistentLeaf(folders[i]) && folders.splice(i, 1);
+		}
+	};
+
 	class FolderCollectionModel extends AbstractCollectionModel
 	{
 	/*
@@ -8306,6 +8430,7 @@ body > * {
 				} catch (e) {
 					console.error(e);
 				}
+				dropNonexistentLeaves(result);
 			}
 
 			return result;
@@ -11320,6 +11445,29 @@ body > * {
 		}
 	}
 
+	/**
+	 * A compose attachment as MIME part, to go inside the OpenPGP signed or
+	 * encrypted part. `base64` is the file content as the server returns it.
+	 */
+	const attachmentMimePart = (meta, base64) => {
+		const part = new MimePart,
+			name = String(meta.name || 'attachment').replace(/[\r\n]+/g, ' '),
+			ascii = /^[\x20-\x7E]*$/.test(name),
+			type = /^[\w.+-]+\/[\w.+-]+$/.test(meta.type) ? meta.type : 'application/octet-stream',
+			// one parameter only, as the server writes it: mail filters reject
+			// a part that has both filename and filename* as ambiguous
+			quoted = ascii ? name.replace(/["\\]/g, '\\$&') : '=?UTF-8?B?' + b64Encode(name) + '?=',
+			cId = String(meta.cId || '').replace(/^<|>$/g, '').replace(/[\s<>]+/g, '');
+		part.headers['Content-Type'] = type + '; name="' + quoted + '"';
+		part.headers['Content-Transfer-Encoding'] = 'base64';
+		part.headers['Content-Disposition'] = (meta.inline ? 'inline' : 'attachment') + '; filename="' + quoted + '"';
+		if (cId) {
+			part.headers['Content-ID'] = '<' + cId + '>';
+		}
+		part.body = String(base64).replace(/[^A-Za-z0-9+/=]+/g, '').match(/.{1,76}/g)?.join('\r\n') || '';
+		return part;
+	};
+
 	class ComposePopupView extends AbstractViewPopup {
 		constructor() {
 			super('Compose');
@@ -12204,6 +12352,15 @@ body > * {
 		}
 
 		onBuild(dom) {
+			// Tab leads from the subject straight into the text, not to the tab labels above it
+			dom.querySelector('input[name="subject"]').addEventListener('keydown', event => {
+				if ('Tab' === event.key && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
+				 && 'body' === this.viewArea() && this.oEditor) {
+					event.preventDefault();
+					this.oEditor.focus();
+				}
+			});
+
 			// initUploader
 			const oJua = new Jua({
 					action: serverRequest('Upload'),
@@ -12665,11 +12822,32 @@ body > * {
 					alternative.children.push(data);
 					data = alternative;
 				}
+				// OpenPGP.js works in the browser: attachments have to be part of what it
+				// signs and encrypts, otherwise the server adds them unprotected.
+				// GnuPG and S/MIME handle the attachments on the server.
+				let embedded = false;
+				const embedAttachments = async () => {
+					if (embedded || draft || !hasAttachments) {
+						return;
+					}
+					const tempNames = Object.keys(attachments),
+						contents = (await Remote.post('ComposeAttachmentsData', null, {tempNames}, 120000))?.Result;
+					if (!contents || tempNames.some(name => 'string' !== typeof contents[name])) {
+						throw 'The attachments could not be loaded to sign or encrypt them (25 MB at most)';
+					}
+					const mixed = new MimePart;
+					mixed.headers['Content-Type'] = 'multipart/mixed';
+					mixed.children.push(data);
+					tempNames.forEach(name => mixed.children.push(attachmentMimePart(attachments[name], contents[name])));
+					data = mixed;
+					embedded = true;
+				};
 				let isSigned = false;
 				for (let i = 0; i < signOptions.length; ++i) {
 					if ('OpenPGP' == signOptions[i][0]) {
+						// outside the try: without the attachments the mail must not go out
+						await embedAttachments();
 						try {
-							// Doesn't sign attachments
 							let signed = new MimePart;
 							signed.headers['Content-Type'] =
 								'multipart/signed; micalg="pgp-sha256"; protocol="application/pgp-signature"';
@@ -12737,7 +12915,7 @@ body > * {
 						);
 					for (let i = 0; i < encryptOptions.length; ++i) {
 						if ('OpenPGP' == encryptOptions[i]) {
-							// Doesn't encrypt attachments
+							await embedAttachments();
 							params.encrypted = await OpenPGPUserStore.encrypt(data.toString(), recipients);
 							params.signed = '';
 							autocrypt();
@@ -12764,6 +12942,10 @@ body > * {
 						}
 						// We skip Mailvelope as it has its own window
 					}
+				}
+				// The browser-built part carries the attachments, the server must not add them again
+				if (embedded && (params.signed || params.encrypted)) {
+					params.attachments = {};
 				}
 			}
 
@@ -12795,6 +12977,20 @@ body > * {
 
 			this.filterUnseen = ko.observable(false);
 
+			// collapsed panel: the folder tree opens as a flyout next to the icon rail
+			this.railFolders = ko.observable(false);
+			leftPanelDisabled.subscribe(() => this.railFolders(false));
+			// the filter also narrows the message list to unread mail and follows the search of that list
+			const searchesUnseen = search => search.split('&').includes('unseen');
+			this.filterUnseen.subscribe(value => {
+				if (value !== searchesUnseen(MessagelistUserStore.listSearch())) {
+					const terms = MessagelistUserStore.listSearch().split('&').filter(term => term && 'unseen' !== term);
+					value && terms.push('unseen');
+					MessagelistUserStore.mainSearch(terms.join('&'));
+				}
+			});
+			MessagelistUserStore.listSearch.subscribe(search => this.filterUnseen(searchesUnseen(search)));
+
 			addComputablesTo(this, {
 				foldersFilterVisible: () => 20 < FolderUserStore.folderList().CountRec,
 
@@ -12805,11 +13001,20 @@ body > * {
 			});
 		}
 
+		toggleRailFolders() {
+			this.railFolders(!this.railFolders());
+		}
+
 		onBuild(dom) {
 			const qs = s => dom.querySelector(s),
 				eqs = (ev, s) => ev.target.closestWithin(s, dom);
 
 			this.oContentScrollable = qs('.b-content');
+
+			// a click anywhere else closes the folder flyout of the icon rail
+			doc.addEventListener('click', event =>
+				this.railFolders() && !event.target.closest('.b-folders-user, .railFolders, .e-checkbox') && this.railFolders(false)
+			);
 
 			dom.addEventListener('click', event => {
 				let el = eqs(event, '.e-collapsed-sign');
@@ -12852,13 +13057,15 @@ body > * {
 							let search = '';
 							if (event.target.matches('.flag-icon') && !folder.isFlagged()) {
 								search = 'flagged';
-							} else if (folder.unreadCount() && event.clientX > el.getBoundingClientRect().right - 25) {
+							} else if (this.filterUnseen()
+							 || (folder.unreadCount() && event.clientX > el.getBoundingClientRect().right - 25)) {
 								search = 'unseen';
 							}
 							hasher.setHash(mailBox(folder.fullNameHash, 1, search));
 
 							// in mobile mode hide the panel when a folder is clicked
 							ThemeStore.isMobile() && leftPanelDisabled(true);
+							this.railFolders(false);
 						}
 
 						AppUserStore.focusedState(ScopeMessageList);
@@ -12949,8 +13156,16 @@ body > * {
 			showScreenPopup(FolderCreatePopupView);
 		}
 
-		configureFolders() {
-			hasher.setHash(settings('folders'));
+		settingsClick() {
+			hasher.setHash(settings());
+		}
+
+		settingsHelp() {
+			showScreenPopup(KeyboardShortcutsHelpPopupView);
+		}
+
+		logoutClick() {
+			rl.app.logout();
 		}
 
 		contactsClick() {
@@ -14134,7 +14349,6 @@ body > * {
 						}
 					}, this.messageVisible);
 
-			this.msgDefaultAction = SettingsUserStore.msgDefaultAction;
 			this.simpleAttachmentsList = SettingsUserStore.simpleAttachmentsList;
 
 			addObservablesTo(this, {
@@ -14145,6 +14359,8 @@ body > * {
 				actionsMenu: null,
 				// viewer
 				viewFromShort: '',
+				viewFromInitials: '',
+				viewFromHue: 0,
 				dkimData: ['none', '', ''],
 				nowTracking: false
 			});
@@ -14198,11 +14414,16 @@ body > * {
 					&& !currentMessage()?.flags().includes('$mdnsent')
 					&& !currentMessage()?.flags().includes('\\answered'),
 
+				viewFromImage: () => avatarImage(currentMessage()?.from[0]?.email, isVerifiedSender(currentMessage()))(),
+
+				// The detached OpenPGP signature is shown as the signature bar, not as a file
 				listAttachments: () => currentMessage()?.attachments()
-					.filter(item => SettingsUserStore.listInlineAttachments() || !item.isLinked()),
+					.filter(item => 'application/pgp-signature' != item.mimeType
+						&& (SettingsUserStore.listInlineAttachments() || !item.isLinked())),
 	//			hasAttachments: () => currentMessage()?.attachments()?.length,
 				hasAttachments: () => currentMessage()?.attachments()
-					.some(item => SettingsUserStore.listInlineAttachments() || !item.isLinked()),
+					.some(item => 'application/pgp-signature' != item.mimeType
+						&& (SettingsUserStore.listInlineAttachments() || !item.isLinked())),
 	//			listInline: () => currentMessage()?.attachments().filter(item => item.isLinked()),
 	//			hasInline: () => currentMessage()?.attachments().some(item => item.isLinked()),
 
@@ -14245,7 +14466,14 @@ body > * {
 						}
 						this.viewHash = message.hash;
 						// TODO: make first param a user setting #683
-						this.viewFromShort(message.from.toString(false, true));
+						// name as the mail link, the address next to it in plain sight
+						this.viewFromShort(message.from.map(email => email.name && email.email
+							? email.toLine(true, true) + ' <span class="fromAddress">' + encodeHtml(email.email) + '</span>'
+							: email.toLine(false, true)
+						).join(', '));
+						const avatar = avatarOf(message.from[0]);
+						this.viewFromInitials(avatar.initials);
+						this.viewFromHue(avatar.hue);
 						this.dkimData(message.dkim[0] || ['none', '', '']);
 						this.nowTracking(false);
 					} else {
@@ -14830,7 +15058,8 @@ body > * {
 				MessagelistUserStore.listSearch(search);
 				if (messageUid) {
 					let message = new MessageModel;
-					message.folder = folderHash;
+					// the route carries the folder hash, the server needs the folder name
+					message.folder = folder.fullName;
 					message.uid = messageUid;
 					populateMessageBody(message);
 				} else {
@@ -15114,7 +15343,7 @@ body > * {
 			['useThreads', 'threadAlgorithm',
 			 // These use addSetting()
 			 'layout', 'messageReadDelay', 'messagesPerPage', 'checkMailInterval',
-			 'editorDefaultType', 'editorWysiwyg', 'msgDefaultAction', 'maxBlockquotesLevel',
+			 'editorDefaultType', 'editorWysiwyg', 'maxBlockquotesLevel',
 			 // These are in addSettings()
 			 'requestReadReceipt', 'requestDsn', 'requireTLS', 'pgpSign', 'pgpEncrypt',
 			 'viewHTML', 'viewImages', 'viewImagesWhitelist', 'removeColors', 'allowStyles', 'allowDraftAutosave',
@@ -15149,14 +15378,6 @@ body > * {
 
 				hasWysiwygs: () => 1 < WYSIWYGS().length,
 
-				msgDefaultActions: () => {
-					translateTrigger();
-					return [
-						{ id: 1, name: i18n('MESSAGE/BUTTON_REPLY') }, // ComposeType.Reply,
-						{ id: 2, name: i18n('MESSAGE/BUTTON_REPLY_ALL') } // ComposeType.ReplyAll
-					];
-				},
-
 				layoutTypes: () => {
 					translateTrigger();
 					return [
@@ -15169,7 +15390,6 @@ body > * {
 
 			this.addSetting('EditorDefaultType');
 			this.addSetting('editorWysiwyg');
-			this.addSetting('MsgDefaultAction');
 			this.addSetting('MessageReadDelay');
 			this.addSetting('MessagesPerPage');
 			this.addSetting('CheckMailInterval');

@@ -92,7 +92,32 @@
         "Your single sign-on token may have expired.": "Dein Single-Sign-On-Token ist möglicherweise abgelaufen.",
         "Test Login authenticates as your own admin account.": "Test-Login authentifiziert sich als dein eigenes Admin-Konto.",
         "Without a mailbox of your own it fails even if the config is correct for users.": "Ohne eigenes Postfach schlägt er fehl, auch wenn die Konfiguration für Nutzer korrekt ist.",
-        "Use iframe instead of embedded mode": "iFrame statt eingebettetem Modus verwenden"
+        "Use iframe instead of embedded mode": "iFrame statt eingebettetem Modus verwenden",
+        "Saved": "Gespeichert",
+        "Assistant search (Context Chat)": "Assistenten-Suche (Context Chat)",
+        "Make my mails available to the assistant": "Meine Mails dem Assistenten zur Verfügung stellen",
+        "Include mails of the last": "Mails einbeziehen aus den letzten",
+        "All mails": "Alle Mails",
+        "No limit": "Keine Grenze",
+        "The Context Chat app is not installed or not enabled.": "Die App Context Chat ist nicht installiert oder nicht aktiviert.",
+        "Allow users to switch it on": "Benutzern das Einschalten erlauben",
+        "Oldest mails users may include": "Älteste Mails, die Benutzer einbeziehen dürfen",
+        "_%n year_::_%n years_": [
+            "%n Jahr",
+            "%n Jahre"
+        ],
+        "_%n month_::_%n months_": [
+            "%n Monat",
+            "%n Monate"
+        ],
+        "Mails are added while you have the mail app open.": "Mails werden aufgenommen, während du die Mail-App geöffnet hast.",
+        "Encrypted mails, spam, trash and drafts are left out.": "Verschlüsselte Mails, Spam, Papierkorb und Entwürfe bleiben außen vor.",
+        "Switching it off removes your mails from the assistant search.": "Beim Abschalten werden deine Mails aus der Assistenten-Suche entfernt.",
+        "Each user has to switch it on.": "Jeder Benutzer muss es selbst einschalten.",
+        "The Nextcloud Assistant can find and use your mails and their text and office attachments.": "Der Nextcloud-Assistent kann deine Mails samt Text- und Office-Anhängen finden und verwenden.",
+        "Users can make their mails and office attachments available to the Nextcloud Assistant.": "Benutzer können ihre Mails samt Text- und Office-Anhängen dem Nextcloud-Assistenten zur Verfügung stellen.",
+        "Mails are indexed only while their owner has the mail app open.": "Mails werden nur indexiert, während ihr Besitzer die Mail-App geöffnet hat.",
+        "No mailbox credentials are stored.": "Es werden keine Postfach-Zugangsdaten gespeichert."
     },
     "pluralForm": "nplurals=2; plural=(n != 1);"
 }

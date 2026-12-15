@@ -152,7 +152,7 @@ The tarball is the same app package that the App Store delivers.
 
 ### Admin settings
 
-X2Mail is administered in **Nextcloud Settings > X2Mail**. The page has four sections:
+X2Mail is administered in **Nextcloud Settings > X2Mail**. The page has five sections:
 
 - Setup wizard: IMAP, SMTP and Sieve hosts, ports and TLS modes, the OIDC provider and an
   optional token exchange audience. It includes a connectivity preflight and a *Test Login*
@@ -160,6 +160,8 @@ X2Mail is administered in **Nextcloud Settings > X2Mail**. The page has four sec
   admin's current SSO token.
 - General: app menu title (default **X2Mail**, only in the native Nextcloud menu), attachment
   size limit, attachment thumbnails and the OpenPGP/GnuPG switches.
+- Assistant search (Context Chat): lets users make their mails available to the Nextcloud
+  Assistant and sets the oldest mails they may include. See [Assistant search](#assistant-search-context-chat).
 - Advanced: Nextcloud language enforcement, the engine `app_path`, and debug logging for the
   engine and for X2Mail.
 - Info: the installed X2Mail version and a link to the project.
@@ -294,8 +296,36 @@ of the token store.
 - Automatic token refresh
 - ManageSieve filters
 - Integration with Nextcloud Contacts, Files and Calendar
+- Mails and attachments in the Nextcloud Assistant search (Context Chat), per user opt-in
+- Sender avatars: Nextcloud profile pictures and verified brand logos (BIMI, mark certificates only)
 - Multiple identities, OpenPGP and S/MIME
 - `occ x2mail:setup`, `occ x2mail:status`
+
+## Assistant search (Context Chat)
+
+With the [Context Chat](https://apps.nextcloud.com/apps/context_chat) app installed, the Nextcloud
+Assistant can find and use a user's mails. It is off by default:
+
+1. The admin allows it in **Nextcloud Settings > X2Mail > Assistant search** and may limit how
+   old the included mails can be.
+2. Each user switches it on in **Personal settings > X2Mail** and picks the age limit: 3 months,
+   1 year, 2 years or all mails.
+
+What is indexed:
+
+- Subject, sender, recipients, date and the text of each mail. Every mail is visible only to its owner.
+- Attachments in text formats (`txt`, `md`, `csv`, `tsv`, `log`, `html`) and office formats
+  (`docx`, `xlsx`, `pptx`, `odt`, `ods`, `odp`) up to 10 MB each. PDF, images and the old
+  binary office formats (`doc`, `xls`, `ppt`) are not read.
+- Not indexed: encrypted mails and the folders for spam, trash and drafts.
+
+X2Mail stores no mailbox credentials, so it indexes only while the user has X2Mail open in
+Nextcloud: new mails are added and deleted or moved ones are removed within about a
+quarter of an hour. Mails that arrive while nobody is signed in are picked up at the next visit, and the
+first run of a large mailbox takes several minutes of open X2Mail. When a user switches the
+feature off, their mails are removed from Context Chat.
+
+The standalone webmail has no Context Chat.
 
 ## Standalone webmail (without Nextcloud)
 

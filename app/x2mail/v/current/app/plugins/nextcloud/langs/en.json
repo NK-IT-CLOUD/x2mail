@@ -14,6 +14,7 @@
 		"SELECT_FILES": "Select file(s)",
 		"ATTACH_FILES": "Attach Nextcloud files",
 		"SELECT_CALENDAR": "Select calendar",
+		"CALENDAR": "Calendar",
 		"FILE_ATTACH": "attach",
 		"FILE_INTERNAL": "internal",
 		"FILE_PUBLIC": "public",

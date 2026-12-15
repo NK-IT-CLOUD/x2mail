@@ -6209,7 +6209,7 @@ class SquireUI
 						cmd: s => squire.setStyle({ fontFamily: s.value })
 					},
 					fontSize: {
-						select: [[i18n('GLOBAL/DEFAULT'),''],'11px','13px','16px','20px','24px','30px'],
+						select: [[i18n('EDITOR/FONTSIZE'),''],'11px','13px','16px','20px','24px','30px'],
 						defaultValueIndex: 0,
 						cmd: s => squire.setStyle({ fontSize: s.value })
 						// TODO: maybe consider using https://developer.mozilla.org/en-US/docs/Web/CSS/font-size#values
@@ -6454,7 +6454,8 @@ class SquireUI
 							input.append(option);
 						});
 					} else {
-						input.add(new Option(i18n('GLOBAL/DEFAULT'), ''));
+						// the unset entry names the select, 'Default' twice in a row says nothing
+						input.add(new Option(i18n('EDITOR/' + action.toUpperCase()), ''));
 						Object.entries(cfg.select).forEach(([label, options]) => {
 							let group = createElement('optgroup');
 							group.label = label;

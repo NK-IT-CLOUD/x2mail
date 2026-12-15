@@ -2,24 +2,30 @@
 
 namespace OCA\X2Mail\AppInfo;
 
+use OCA\X2Mail\ContextChat\DbIndexStore;
+use OCA\X2Mail\ContextChat\IndexStore;
+use OCA\X2Mail\ContextChat\MailProvider;
 use OCA\X2Mail\Dashboard\UnreadMailWidget;
 use OCA\X2Mail\Listeners\ImpersonateListener;
 use OCA\X2Mail\Listeners\LoginBridgeListener;
 use OCA\X2Mail\Listeners\LogoutListener;
 use OCA\X2Mail\Listeners\OidcEmailClaimListener;
 use OCA\X2Mail\Listeners\TokenBridgeListener;
+use OCA\X2Mail\Listeners\UserDeletedListener;
 use OCA\X2Mail\Middleware\TokenRefreshMiddleware;
 use OCA\X2Mail\Search\Provider;
 use OCP\AppFramework\App;
 use OCP\AppFramework\Bootstrap\IBootContext;
 use OCP\AppFramework\Bootstrap\IBootstrap;
 use OCP\AppFramework\Bootstrap\IRegistrationContext;
+use OCP\ContextChat\Events\ContentProviderRegisterEvent;
 use OCA\X2Mail\Util\NavigationTitle;
 use OCP\IAppConfig;
 use OCP\IConfig;
 use OCP\INavigationManager;
 use OCP\IURLGenerator;
 use OCP\User\Events\BeforeUserLoggedOutEvent;
+use OCP\User\Events\UserDeletedEvent;
 use OCP\User\Events\UserLoggedInEvent;
 
 class Application extends App implements IBootstrap
@@ -80,6 +86,11 @@ class Application extends App implements IBootstrap
         $context->registerMiddleware(TokenRefreshMiddleware::class);
 
         $context->registerDashboardWidget(UnreadMailWidget::class);
+
+        // Context Chat: mails of users who switched it on are indexed while they use X2Mail
+        $context->registerServiceAlias(IndexStore::class, DbIndexStore::class);
+        $context->registerEventListener(ContentProviderRegisterEvent::class, MailProvider::class);
+        $context->registerEventListener(UserDeletedEvent::class, UserDeletedListener::class);
     }
 
     public function boot(IBootContext $context): void

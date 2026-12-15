@@ -1821,6 +1821,10 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
 	}
 */
 }
+/* a public key: a click opens the import dialog */
+.attachmentItem.pgpKey .attachmentName::before {
+  content: '🔑 ';
+}
 .attachmentItem.waiting {
   opacity: 0.6;
 }
