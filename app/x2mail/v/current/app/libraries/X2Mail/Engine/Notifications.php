@@ -51,9 +51,6 @@ enum Notifications: int
 	case DemoSendMessageError = 750;
 	case DemoAccountError = 751;
 
-	case AccountAlreadyExists = 801;
-	case AccountDoesNotExist = 802;
-	case AccountSwitchFailed = 803;
 	case AccountFilterError = 804;
 
 	case MailServerError = 901;

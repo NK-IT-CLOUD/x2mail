@@ -72,7 +72,7 @@ class AppTest extends TestCase
 
     private function loggedIn(): void
     {
-        $access = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'preferred_username' => 'anna', 'groups' => ['mail']]);
+        $access = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'preferred_username' => 'anna', 'groups' => ['mail']]);
         $this->session->set('x2w.tokens', (new TokenSet($access, 'RT', 'ID', \time() + 300, ['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'preferred_username' => 'anna', 'groups' => ['mail']]))->toArray());
     }
 
@@ -191,8 +191,8 @@ class AppTest extends TestCase
 
         $app->handle('/oidc/login', [], []);
         $pending = $this->session->get('x2w.login');
-        $access = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'preferred_username' => 'anna', 'groups' => ['mail']]);
-        $id = TestKeys::issue(['iss' => self::ISS, 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
+        $access = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'preferred_username' => 'anna', 'groups' => ['mail']]);
+        $id = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
         $token = new Response(200, ['Content-Type' => 'application/json'], (string) \json_encode(['access_token' => $access, 'id_token' => $id, 'refresh_token' => 'RT', 'expires_in' => 300, 'token_type' => 'Bearer']));
 
         $r = $this->app([$token])->handle('/oidc/callback?code=C&state=' . $pending['state'], ['code' => 'C', 'state' => $pending['state']], []);
@@ -220,8 +220,8 @@ class AppTest extends TestCase
     {
         $this->app()->handle('/oidc/login', [], []);
         $pending = $this->session->get('x2w.login');
-        $access = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['mail']]);
-        $id = TestKeys::issue(['iss' => self::ISS, 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
+        $access = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['mail']]);
+        $id = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
         $token = new Response(200, ['Content-Type' => 'application/json'], (string) \json_encode(['access_token' => $access, 'id_token' => $id, 'refresh_token' => 'RT', 'expires_in' => 300, 'token_type' => 'Bearer']));
 
         $r = $this->app([$token])->handle('/oidc/callback?code=C&state=' . $pending['state'] . '&redirect=https://evil.example', ['code' => 'C', 'state' => $pending['state'], 'redirect' => 'https://evil.example'], []);
@@ -284,8 +284,8 @@ class AppTest extends TestCase
 
         $app->handle('/oidc/login', [], []);
         $pending = $this->session->get('x2w.login');
-        $access = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['other']]);
-        $id = TestKeys::issue(['iss' => self::ISS, 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
+        $access = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['other']]);
+        $id = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
         $token = new Response(200, ['Content-Type' => 'application/json'], (string) \json_encode(['access_token' => $access, 'id_token' => $id, 'refresh_token' => 'RT', 'expires_in' => 300, 'token_type' => 'Bearer']));
 
         $oidc2 = new OidcClient($config, $endpoints, new TokenValidator(TestKeys::keySet(), self::ISS), new Client(['handler' => HandlerStack::create(new MockHandler([$token]))]));
@@ -307,8 +307,8 @@ class AppTest extends TestCase
         // Attempt login that will be denied
         $app->handle('/oidc/login', [], []);
         $pending = $this->session->get('x2w.login');
-        $access = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['other']]);
-        $id = TestKeys::issue(['iss' => self::ISS, 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
+        $access = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'exp' => \time() + 300, 'email' => 'anna@kunde-a.at', 'groups' => ['other']]);
+        $id = TestKeys::issue(['iss' => self::ISS, 'sub' => 'u-1', 'aud' => 'webmail', 'exp' => \time() + 300, 'nonce' => $pending['nonce']]);
         $token = new Response(200, ['Content-Type' => 'application/json'], (string) \json_encode(['access_token' => $access, 'id_token' => $id, 'refresh_token' => 'RT', 'expires_in' => 300, 'token_type' => 'Bearer']));
 
         $config = Config::fromArray([

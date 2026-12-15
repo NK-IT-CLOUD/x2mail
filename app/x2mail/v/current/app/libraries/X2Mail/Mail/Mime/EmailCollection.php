@@ -160,7 +160,7 @@ class EmailCollection extends \X2Mail\Mail\Base\Collection
 	#[\ReturnTypeWillChange]
 	public function jsonSerialize()
 	{
-		return \array_slice($this->getArrayCopy(), 0, 100);
+		return $this->getArrayCopy();
 	}
 
 }

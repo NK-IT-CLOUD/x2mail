@@ -61,14 +61,14 @@ class OidcClientTest extends TestCase
         return new OidcClient($this->config(), $endpoints, new TokenValidator(TestKeys::keySet(), self::ISS), new Client(['handler' => $stack]));
     }
 
-    private function accessToken(int $ttl = 300): string
+    private function accessToken(string $sub = 'u-1'): string
     {
-        return TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + $ttl, 'groups' => ['mail'], 'email' => 'a@example.org']);
+        return TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 300, 'sub' => $sub, 'groups' => ['mail'], 'email' => 'a@example.org']);
     }
 
-    private function tokenResponse(string $nonce, ?string $refresh = 'RT-1', bool $withId = true): Response
+    private function tokenResponse(string $nonce, ?string $refresh = 'RT-1', bool $withId = true, string $accessSub = 'u-1'): Response
     {
-        $body = ['access_token' => $this->accessToken(), 'expires_in' => 300, 'token_type' => 'Bearer'];
+        $body = ['access_token' => $this->accessToken($accessSub), 'expires_in' => 300, 'token_type' => 'Bearer'];
         if ($refresh !== null) {
             $body['refresh_token'] = $refresh;
         }
@@ -83,7 +83,7 @@ class OidcClientTest extends TestCase
     {
         $now = \time();
         $body = [
-            'access_token' => $this->accessToken(),
+            'access_token' => $this->accessToken('user-1'),
             'expires_in' => 300,
             'token_type' => 'Bearer',
             'refresh_token' => 'RT-2',
@@ -171,9 +171,29 @@ class OidcClientTest extends TestCase
         $this->client([$this->tokenResponse($pending->nonce, 'RT', false)])->completeLogin('C-1', $pending->state, $pending, \time());
     }
 
+    public function testCompleteLoginRejectsAccessTokenForAnotherSubject(): void
+    {
+        $pending = $this->client([])->beginLogin()['request'];
+        $client = $this->client([$this->tokenResponse($pending->nonce, 'RT-1', true, 'u-2')]);
+
+        $this->expectException(OidcException::class);
+        $this->expectExceptionMessage('subject');
+        $client->completeLogin('C-1', $pending->state, $pending, \time());
+    }
+
+    public function testRefreshRejectsAccessTokenForAnotherSubject(): void
+    {
+        // No rotated ID token: the new access token is the only thing to check.
+        $old = new TokenSet('AT-old', 'RT-1', 'ID-old', \time() + 10, ['sub' => 'u-1']);
+
+        $this->expectException(OidcException::class);
+        $this->expectExceptionMessage('subject');
+        $this->client([$this->tokenResponse('x', null, false, 'u-2')])->refresh($old);
+    }
+
     public function testRefreshKeepsIdTokenAndRefreshTokenWhenNotRotated(): void
     {
-        $old = new TokenSet('AT-old', 'RT-1', 'ID-old', \time() + 10, []);
+        $old = new TokenSet('AT-old', 'RT-1', 'ID-old', \time() + 10, ['sub' => 'u-1']);
         $new = $this->client([$this->tokenResponse('x', null, false)])->refresh($old);
 
         self::assertSame('ID-old', $new->idToken);

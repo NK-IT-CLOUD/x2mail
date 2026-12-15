@@ -44,14 +44,7 @@
 		"TEXT": "Texte",
 		"ATTACHMENTS": "Pièces jointes"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Identifiant",
-		"LABEL_SIGN_ME": "Se souvenir de moi",
-		"BUTTON_SIGN_IN": "Se connecter"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Ajouter un compte"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Recherche avancée",
 		"TEXT": "Texte",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Choisir la langue"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Ajouter un compte",
-		"BUTTON_ADD_ACCOUNT": "Ajouter",
-		"TITLE_UPDATE_ACCOUNT": "Mettre à jour le compte"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Ajouter une identité",
 		"TITLE_UPDATE_IDENTITY": "Mettre à jour l'identité",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Clé privée",
 		"CHANGE_PASS": "Changer la phrase secrète",
 		"CURRENT_PASS": "Phrase secrète actuelle",
-		"NEW_PASS": "Nouvelle phrase secrète",
-		"ASK_CRYPTKEY_PASS": "Votre phrase secrète de connexion a été changé. Veuillez fournir votre ancien mot de passe de connexion pour décrypter les données"
+		"NEW_PASS": "Nouvelle phrase secrète"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importer la clef OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tâches"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Liste des comptes",
 		"LEGEND_IDENTITIES": "Identités",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Comptes et Identités",
-		"BUTTON_ADD_ACCOUNT": "Ajouter un compte",
-		"BUTTON_ADD_IDENTITY": "Ajouter une identité",
-		"LOADING_PROCESS": "Mise à jour de la liste des comptes",
-		"SHOW_UNREAD": "Affiche le compteur de messages non lus"
+		"BUTTON_ADD_IDENTITY": "Ajouter une identité"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Importer la clé",

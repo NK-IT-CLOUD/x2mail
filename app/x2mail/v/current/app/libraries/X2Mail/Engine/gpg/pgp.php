@@ -296,6 +296,8 @@ class PGP extends Base implements \X2Mail\Engine\PGP\PGPInterface
 		 */
 		$result = $this->exec(\array_merge($arguments, [
 			'--quick-gen-key',
+			// the uid comes from the request and must not be read as an option
+			'--',
 			\escapeshellarg($settings->uid()),
 			$settings->algo(),
 			$settings->usage
@@ -439,6 +441,10 @@ class PGP extends Base implements \X2Mail\Engine\PGP\PGPInterface
 			$private ? '--list-secret-keys' : '--list-public-keys'
 		];
 		if ($pattern) {
+			// escapeshellarg() does not stop gpg from reading "--option=value"
+			if (!\preg_match('/^[0-9A-Fa-f]{8,64}$/D', $pattern)) {
+				throw new \InvalidArgumentException('Invalid key id');
+			}
 			$arguments[] = '--utf8-strings';
 			$arguments[] = \escapeshellarg($pattern);
 		}

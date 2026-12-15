@@ -57,10 +57,10 @@ class PageController extends Controller
 
         $this->engineHelper->startApp();
 
-        // SSO-only: if the auto-login could not establish a mail session
-        // (expired/invalid OIDC token), show a clear error instead of the
-        // engine's useless login form (LoginProcess rejects passwords anyway).
-        if (!$this->engineHelper->hasAuthenticatedAccount()) {
+        // SSO-only: without a mail account for this session, or without a
+        // usable OIDC token for the mail server (expired and not refreshed),
+        // show a clear error instead of a mail UI that cannot log in.
+        if (!$this->engineHelper->hasAuthenticatedAccount() || $this->engineHelper->getOidcAccessToken() === null) {
             return new TemplateResponse('x2mail', 'auth_error', [
                 'isOidcLogin' => $this->engineHelper->isOIDCLogin(),
                 'reloadUrl' => $this->urlGenerator->linkToRoute('x2mail.page.index'),
@@ -72,9 +72,6 @@ class PageController extends Controller
         $oHttp = \X2Mail\Mail\Base\Http::SingletonInstance();
         $oServiceActions = new \X2Mail\Engine\ServiceActions($oHttp, $oActions);
         $sLanguage = $oActions->GetLanguage(false);
-
-        $csp = new ContentSecurityPolicy();
-        $sNonce = $csp->getEngineNonce();
 
         $params = [
             'Admin' => 0,
@@ -89,7 +86,6 @@ class PageController extends Controller
             'BaseAppBootScript' => \file_get_contents(
                 APP_VERSION_ROOT_PATH . 'static/js/boot.js'
             ),
-            'BaseAppBootScriptNonce' => $sNonce,
             'BaseLanguage' => $oActions->compileLanguage($sLanguage, false),
             'BaseAppBootCss' => \file_get_contents(APP_VERSION_ROOT_PATH . 'static/css/boot.css'),
             'BaseAppThemeCss' => \preg_replace(
@@ -107,7 +103,7 @@ class PageController extends Controller
 
         $response = new TemplateResponse('x2mail', 'index_embed', $params);
 
-        $response->setContentSecurityPolicy($csp);
+        $response->setContentSecurityPolicy(new ContentSecurityPolicy());
 
         return $response;
     }

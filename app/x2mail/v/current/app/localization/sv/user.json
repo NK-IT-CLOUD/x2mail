@@ -44,14 +44,7 @@
 		"TEXT": "Text",
 		"ATTACHMENTS": "Bilagor"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Användarnamn",
-		"LABEL_SIGN_ME": "Kom ihåg mig",
-		"BUTTON_SIGN_IN": "Logga in"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Lägg till konto"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Avancerad sök",
 		"TEXT": "Text",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Välj språk"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Lägg till konto",
-		"BUTTON_ADD_ACCOUNT": "Lägg till",
-		"TITLE_UPDATE_ACCOUNT": "Uppdatera konto"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Lägg till identitet",
 		"TITLE_UPDATE_IDENTITY": "Uppdatera identitet",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Import av OpenPGP-nyckel",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Uppgifter"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Kontolista",
 		"LEGEND_IDENTITIES": "Indentiteter",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Konton och identiteter",
-		"BUTTON_ADD_ACCOUNT": "Lägg till konto",
-		"BUTTON_ADD_IDENTITY": "Lägg till identitet",
-		"LOADING_PROCESS": "Uppdaterar kontolista",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Lägg till identitet"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Importera nyckel",

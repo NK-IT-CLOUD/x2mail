@@ -128,6 +128,24 @@ class SessionAuthTest extends TestCase
         self::assertSame(['contacts' => true], $id->features);
     }
 
+    public function testNameClaimIsTheIdentityName(): void
+    {
+        $this->login(['mailxyz'], ['name' => ' Anna Muster ']);
+        self::assertSame('Anna Muster', $this->auth()->current(\time())?->name);
+    }
+
+    public function testMissingOrEmptyNameClaimIsNoName(): void
+    {
+        $this->login(['mailxyz']);
+        self::assertNull($this->auth()->current(\time())?->name);
+
+        $this->login(['mailxyz'], ['name' => '  ']);
+        self::assertNull($this->auth()->current(\time())?->name);
+
+        $this->login(['mailxyz'], ['name' => ['Anna']]);
+        self::assertNull($this->auth()->current(\time())?->name);
+    }
+
     public function testFeatureOffWithoutRole(): void
     {
         $this->login(['mailxyz']);

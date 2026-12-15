@@ -15,7 +15,6 @@
 namespace X2Mail\Mail\Smtp;
 
 use X2Mail\Mail\Net\Enumerations\ConnectionSecurityType;
-use X2Mail\Engine\IDN;
 
 /**
 	response codes:
@@ -72,24 +71,37 @@ class SmtpClient extends \X2Mail\Mail\Net\NetClient
 		return $this->iSizeCapaValue;
 	}
 
+	/**
+	 * RFC 5321 4.1.1.1: a domain name or an address literal.
+	 * Values that are neither are skipped, like the "_" of a catch-all vhost.
+	 */
 	public static function EhloHelper() : string
 	{
-		$sEhloHost = empty($_SERVER['SERVER_NAME']) ? '' : \trim($_SERVER['SERVER_NAME']);
-		if (empty($sEhloHost)) {
-			$sEhloHost = empty($_SERVER['HTTP_HOST']) ? '' : \trim($_SERVER['HTTP_HOST']);
+		$aCandidates = \array_filter([
+			$_SERVER['SERVER_NAME'] ?? '',
+			$_SERVER['HTTP_HOST'] ?? '',
+			\gethostname()
+		]);
+		foreach ($aCandidates as $sEhloHost) {
+			$sEhloHost = \trim((string) $sEhloHost);
+			// Host header of an IPv6 address: "[::1]" or "[::1]:8080"
+			if (\preg_match('/^\[([0-9a-f:.]+)\](:\d+)?$/iD', $sEhloHost, $aMatch)) {
+				$sEhloHost = $aMatch[1];
+			}
+			if (\filter_var($sEhloHost, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV6)) {
+				return '[IPv6:'.$sEhloHost.']';
+			}
+			$sEhloHost = \preg_replace('/:\d+$/D', '', $sEhloHost);
+			if (\filter_var($sEhloHost, \FILTER_VALIDATE_IP, \FILTER_FLAG_IPV4)) {
+				return '['.$sEhloHost.']';
+			}
+			// idn_to_ascii('') is an error
+			$sEhloHost = '' === $sEhloHost ? '' : (string) \idn_to_ascii($sEhloHost);
+			if (\preg_match('/^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/iD', $sEhloHost)) {
+				return $sEhloHost;
+			}
 		}
-
-		if (empty($sEhloHost)) {
-			$sEhloHost = \function_exists('gethostname') ? \gethostname() : 'localhost';
-		}
-
-		$sEhloHost = \trim(\preg_replace('/:\d+$/', '', \trim($sEhloHost)));
-
-		if (\preg_match('/^\d+\.\d+\.\d+\.\d+$/', $sEhloHost)) {
-			$sEhloHost = '['.$sEhloHost.']';
-		}
-
-		return empty($sEhloHost) ? 'localhost' : $sEhloHost;
+		return 'localhost';
 	}
 
 	/**
@@ -221,7 +233,10 @@ class SmtpClient extends \X2Mail\Mail\Net\NetClient
 	public function MailFrom(string $sFrom, int $iSizeIfSupported = 0, bool $bDsn = false, bool $bRequireTLS = false) : self
 	{
 //		$sFrom = IDN::emailToAscii($sFrom);
-		$sFrom = \str_replace(["\r", "\n"], '', $sFrom);
+		// an empty reverse path is valid (RFC 5321 4.5.5)
+		if (\preg_match('/[\x00-\x20\x7f<>]/', $sFrom)) {
+			throw new \ValueError('Invalid SMTP reverse path');
+		}
 		$sCmd = "FROM:<{$sFrom}>";
 		// RFC 6531
 		if ($this->hasCapability('SMTPUTF8')) {
@@ -270,7 +285,9 @@ class SmtpClient extends \X2Mail\Mail\Net\NetClient
 		}
 
 //		$sTo = IDN::emailToAscii($sTo);
-		$sTo = \str_replace(["\r", "\n"], '', $sTo);
+		if ('' === $sTo || \preg_match('/[\x00-\x20\x7f<>]/', $sTo)) {
+			throw new \ValueError('Invalid SMTP forward path');
+		}
 
 		$sCmd = 'TO:<'.$sTo.'>';
 
@@ -385,44 +402,6 @@ class SmtpClient extends \X2Mail\Mail\Net\NetClient
 
 		return $this;
 	}
-
-	/**
-	 * VERIFY
-	 * @throws \X2Mail\Mail\RuntimeException
-	 */
-	public function Vrfy(string $sUser) : self
-	{
-		$sUser = \X2Mail\Mail\Base\Utils::Trim($sUser);
-/*
-		// RFC 6531
-		if ($this->hasCapability('SMTPUTF8')) {
-			$this->sendRequestWithCheck('VRFY ' . IDN::emailToUtf8($sUser) . ' SMTPUTF8', [250, 251, 252]);
-		} else {
-*/
-		$this->sendRequestWithCheck('VRFY ' . IDN::emailToAscii($sUser), [250, 251, 252]);
-		return $this;
-	}
-
-	/**
-	 * EXPAND command, the string identifies a mailing list, and the
-	 * successful (i.e., 250) multiline response MAY include the full name
-	 * of the users and MUST give the mailboxes on the mailing list.
-	 *
-	 * @throws \X2Mail\Mail\RuntimeException
-	 */
-/*
-	public function Expn(string $sUser) : self
-	{
-		$sUser = \X2Mail\Mail\Base\Utils::Trim($sUser);
-		// RFC 6531
-		if ($this->hasCapability('SMTPUTF8')) {
-			$this->sendRequestWithCheck('EXPN ' . IDN::emailToUtf8($sUser) . ' SMTPUTF8', [250, 251, 252]);
-		} else {
-			$this->sendRequestWithCheck('EXPN ' . IDN::emailToAscii($sUser), [250, 251, 252]);
-		}
-		return $this;
-	}
-*/
 
 	/**
 	 * @throws \X2Mail\Mail\RuntimeException

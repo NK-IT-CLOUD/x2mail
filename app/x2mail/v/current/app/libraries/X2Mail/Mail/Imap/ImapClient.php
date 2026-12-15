@@ -174,6 +174,12 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 		}
 		catch (Exceptions\NegativeResponseException $oException)
 		{
+			// RFC 5530: the server could not check the login (for example its
+			// token introspection is down), the credentials were not judged.
+			$oLast = $oException->GetLastResponse();
+			if ($oLast && \in_array(\strtoupper((string) ($oLast->OptionalResponse[0] ?? '')), ['UNAVAILABLE', 'INUSE', 'SERVERBUG'], true)) {
+				$this->writeLogException($oException, \LOG_ERR);
+			}
 			$this->writeLogException(new Exceptions\LoginBadCredentialsException($oException->GetResponses(), '', 0, $oException));
 		}
 
@@ -510,10 +516,17 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 		return $this->TAG_PREFIX.$this->iTagCount;
 	}
 
+	/**
+	 * @throws \ValueError
+	 */
 	public function EscapeString(?string $sStringForEscape) : string
 	{
 		if (null === $sStringForEscape) {
 			return 'NIL';
+		}
+		// a quoted string can not hold them and they would start a new command
+		if (\preg_match('/[\r\n\x00]/', $sStringForEscape)) {
+			throw new \ValueError('Disallowed CR, LF or NUL in a string');
 		}
 /*
 		// literal-string
@@ -523,7 +536,6 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 		}
 */
 		// quoted-string
-		$sStringForEscape = \str_replace(["\r", "\n", "\0"], '', $sStringForEscape);
 		return '"' . \addcslashes($sStringForEscape, '\\"') . '"';
 	}
 
@@ -573,9 +585,15 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 		return false;
 	}*/
 
+	/**
+	 * @throws \ValueError
+	 */
 	public function EscapeFolderName(string $sFolderName) : string
 	{
-		return $this->EscapeString($this->UTF8 ? $sFolderName : \X2Mail\Mail\Base\Utils::Utf8ToUtf7Modified($sFolderName));
+		// Checked on the name itself: modified UTF-7 would encode CR, LF and NUL,
+		// and the answer must not depend on the server's UTF8 support.
+		$sEscaped = $this->EscapeString($sFolderName);
+		return $this->UTF8 ? $sEscaped : $this->EscapeString(\X2Mail\Mail\Base\Utils::Utf8ToUtf7Modified($sFolderName));
 	}
 
 	public function toUTF8(string $sText) : string

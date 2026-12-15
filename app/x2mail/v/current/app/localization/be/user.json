@@ -44,14 +44,7 @@
 		"TEXT": "Тэкст",
 		"ATTACHMENTS": "Файлы"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Логін",
-		"LABEL_SIGN_ME": "Запомніць мяне",
-		"BUTTON_SIGN_IN": "Увайсці"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Дадаць яшчэ рахунак"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Пашыраны пошук лістоў",
 		"TEXT": "Тэкст",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Выберыце мову"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Дадаць яшчэ рахунак",
-		"BUTTON_ADD_ACCOUNT": "Дадаць",
-		"TITLE_UPDATE_ACCOUNT": "Абнавіць рахунак"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Дадаць Профіль",
 		"TITLE_UPDATE_IDENTITY": "Абнавіць Профіль",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Прыватны ключ",
 		"CHANGE_PASS": "Змяніць фразу-пароль",
 		"CURRENT_PASS": "Бягучая фраза-пароль",
-		"NEW_PASS": "Новая фраза-пароль",
-		"ASK_CRYPTKEY_PASS": "Ваша парольная фраза зменена. Каб расшыфраваць дадзеныя, увядзіце стары пароль для ўваходу"
+		"NEW_PASS": "Новая фраза-пароль"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Імпарт OpenPGP ключа",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Задачы"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Спіс Рахункаў",
 		"LEGEND_IDENTITIES": "Асобы",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Рахункі і асобы",
-		"BUTTON_ADD_ACCOUNT": "Дадаць рахунак",
-		"BUTTON_ADD_IDENTITY": "Дадаць асобу",
-		"LOADING_PROCESS": "Абнаўленне спісу рахункаў",
-		"SHOW_UNREAD": "Колькасць непрачытаных паведамленняў"
+		"BUTTON_ADD_IDENTITY": "Дадаць асобу"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Імпартаваць ключ",

@@ -251,8 +251,8 @@ class Message implements \JsonSerializable
 						$oMessage->sSpamResult = "{$value[1]} / {$required[1]}";
 					}
 				}
-				else if (\preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $spam, $value)
-				  || \preg_match('@([\\d\\.]+)/([\\d\\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO->value), $value)
+				else if (\preg_match('@(-?[\\d\\.]+)/([\\d\\.]+)@', $spam, $value)
+				  || \preg_match('@(-?[\\d\\.]+)/([\\d\\.]+)@', $oHeaders->ValueByName(MimeHeader::X_SPAM_INFO->value), $value)
 				) {
 					if ($threshold = \floatval($value[2])) {
 						$oMessage->setSpamScore(100 * \floatval($value[1]) / $threshold);

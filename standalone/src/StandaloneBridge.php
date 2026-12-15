@@ -31,6 +31,11 @@ final class StandaloneBridge implements HostBridge
         return $this->identity?->uid;
     }
 
+    public function ssoName(): ?string
+    {
+        return $this->identity?->name;
+    }
+
     public function sessionSeed(): ?string
     {
         return $this->sessionId !== '' ? $this->sessionId : null;

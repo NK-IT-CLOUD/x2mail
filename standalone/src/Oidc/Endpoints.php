@@ -11,7 +11,7 @@ final class Endpoints
         public readonly string $token,
         public readonly string $userinfo,
         public readonly string $jwksUri,
-        public readonly ?string $endSession,
+        public readonly string $endSession,
     ) {
     }
 }

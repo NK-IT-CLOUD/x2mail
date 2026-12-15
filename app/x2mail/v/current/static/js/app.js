@@ -86,9 +86,6 @@
 		DemoSendMessageError: 750,
 		DemoAccountError: 751,
 
-		AccountAlreadyExists: 801,
-		AccountDoesNotExist: 802,
-		AccountSwitchFailed: 803,
 
 		MailServerError: 901,
 		ClientViewError: 902,
@@ -1137,7 +1134,6 @@
 	ClientSideKeyNameExpandedFolders = 3,
 	ClientSideKeyNameFolderListSize = 4,
 	ClientSideKeyNameMessageListSize = 5,
-	ClientSideKeyNameLastSignMe = 7,
 	ClientSideKeyNameMessageHeaderFullInfo = 9,
 	ClientSideKeyNameMessageAttachmentControls = 10,
 
@@ -1298,7 +1294,6 @@
 				unhideKolabFolders: 0,
 				autoLogout: 0,
 				keyPassForget: 15,
-				showUnreadCount: 0,
 				messageNewWindow: 0,
 				messageReadAuto: 0,
 
@@ -1333,7 +1328,7 @@
 			let iAutoLogoutTimer;
 			self.delayLogout = (() => {
 				clearTimeout(iAutoLogoutTimer);
-				if (0 < self.autoLogout() && !SettingsGet('accountSignMe')) {
+				if (0 < self.autoLogout()) {
 					iAutoLogoutTimer = setTimeout(
 						rl.app.logout,
 						self.autoLogout() * 60000
@@ -1369,7 +1364,6 @@
 				'ReplySameFolder',
 				'HideUnsubscribed',
 				'HideDeleted',
-				'ShowUnreadCount',
 				'UnhideKolabFolders',
 				'requestReadReceipt',
 				'requestDsn',
@@ -2402,9 +2396,17 @@
 				.replace(/&/g, '&amp;')
 				.replace(/>/g, '&gt;')
 				.replace(/</g, '&lt;')
-				.replace(urlRegExp, (...m) => {
-					m[0] = stripTracking(m[0]);
-					return `<a href="${m[0]}" target="_blank">${m[0]}</a>`;
+				.replace(urlRegExp, url => {
+					// Unmatched closing brackets wrap the URL, they are not part of it ('>' is '&gt;' by now)
+					let tail = '';
+					for (const [open, close] of [['(', ')'], ['[', ']'], ['&lt;', '&gt;']]) {
+						while (url.endsWith(close) && url.split(open).length < url.split(close).length) {
+							url = url.slice(0, -close.length);
+							tail = close + tail;
+						}
+					}
+					url = stripTracking(url);
+					return `<a href="${url}" target="_blank">${url}</a>${tail}`;
 				})
 				.replace(email, '$1<a href="mailto:$2">$2</a>')
 				.replace(tel, '<a href="$1">$1</a>')
@@ -2611,7 +2613,7 @@
 					result = toLink();
 				}
 			}
-			return result || name;
+			return result || (wrapWithLink ? encodeHtml(name) : name);
 		}
 	}
 
@@ -3028,6 +3030,9 @@
 							.map(item => (item.toLine ? [item.toLine(), item] : [item, null]));
 
 				if (values.length) {
+					// Render once at the end: _renderTags() rebuilds every chip
+					let added = false;
+
 					values.forEach(a => {
 						var v = a[0].trim(),
 							exists = false,
@@ -3059,14 +3064,16 @@
 							}
 
 							self._lastEdit = '';
-							self._renderTags();
+							added = true;
 						}
 					});
 
 					if (1 === values.length && '' === values[0] && '' !== self._lastEdit) {
 						self._lastEdit = '';
-						self._renderTags();
+						added = true;
 					}
+
+					added && self._renderTags();
 
 					self._setValue(self._buildValue());
 
@@ -3550,7 +3557,7 @@
 		play = (url, name) => {
 			if (player) {
 				player.src = url;
-				player.play();
+				player.play().catch(console.error);
 				name = name.trim();
 				fireEvent('audio.start', name.replace(/\.([a-z0-9]{3})$/, '') || 'audio');
 			}
@@ -3656,11 +3663,12 @@
 					notificator = notificator || createNewObject();
 					if (notificator) {
 	//					SettingsGet('NotificationSound').startsWith('custom@')
+						// X2Mail: Ogg first, the Nextcloud web server config serves no .mp3 as a static file
 						notificator.src = staticLink('sounds/'
 							+ SettingsGet('NotificationSound')
-							+ (this.supportedMp3 ? '.mp3' : '.ogg'));
+							+ (this.supportedOgg ? '.ogg' : '.mp3'));
 						notificator.volume = silent ? 0.01 : 1;
-						notificator.play();
+						notificator.play().catch(console.error);
 					}
 				} else {
 					console.log('No audio: ' + audioCtx.state);
@@ -4509,10 +4517,6 @@
 						}
 					}
 
-					if (111 === iError && rl.app.ask && await rl.app.ask.cryptkey()) {
-						return this.request(sAction, fCallback, params, iTimeout, sGetAdd);
-					}
-
 					fCallback && fCallback(
 						iError,
 						data,
@@ -4557,9 +4561,6 @@
 						return Promise.reject(new FetchError(Notifications.JsonParse));
 					}
 
-					if (111 === data?.code && rl.app.ask && await rl.app.ask.cryptkey()) {
-						return this.post(action, fTrigger, params, timeOut);
-					}
 	/*
 					let isCached = false, type = '';
 					if (data?.epoch) {
@@ -5004,32 +5005,6 @@
 				this[prop] || (this[prop] = ko.observable(SettingsGet(name)));
 				this[prop].subscribe(value => rl.app.Remote.saveSetting(name, value));
 			});
-		}
-	}
-
-	class AbstractViewLogin extends AbstractView {
-		constructor(templateID) {
-			super(templateID, 'content');
-			this.formError = ko.observable(false).extend({ falseTimeout: 500 });
-		}
-
-		onBuild(dom) {
-			dom.classList.add('LoginView');
-		}
-
-		onShow() {
-			elementById('x2m-left').hidden = true;
-			elementById('x2m-right').hidden = true;
-			rl.route.off();
-		}
-
-		onHide() {
-			elementById('x2m-left').hidden = false;
-			elementById('x2m-right').hidden = false;
-		}
-
-		submitForm() {
-	//		return false;
 		}
 	}
 
@@ -5706,14 +5681,14 @@
 			keyPair.publicKey
 			keyPair.revocationCertificate
 		 */
-		storeKeyPair(keyPair) {
+		storeKeyPair({publicKey, privateKey}) {
 			if (loaded()) {
-				openpgp.readKey({armoredKey:keyPair.publicKey}).then(key => {
-					this.publicKeys.push(new OpenPgpKeyModel(keyPair.publicKey, key));
+				openpgp.readKey({armoredKey:publicKey}).then(key => {
+					this.publicKeys.push(new OpenPgpKeyModel(publicKey, key));
 					storeOpenPgpKeys(this.publicKeys, publicKeysItem);
 				});
-				openpgp.readKey({armoredKey:keyPair.privateKey}).then(key => {
-					this.privateKeys.push(new OpenPgpKeyModel(keyPair.privateKey, key));
+				openpgp.readKey({armoredKey:privateKey}).then(key => {
+					this.privateKeys.push(new OpenPgpKeyModel(privateKey, key));
 					storeOpenPgpKeys(this.privateKeys, privateKeysItem);
 				});
 			}
@@ -6243,7 +6218,7 @@
 					} else {
 						message.attachments.push(attachment);
 					}
-				} else if ('multipart/signed' === type.value) {
+				} else if ('multipart/signed' === type?.value) {
 					let protocol = type.params.protocol;
 					if ('application/pgp-signature' === protocol) {
 						message.pgpSigned({
@@ -6259,7 +6234,7 @@
 							detached: true
 						});
 					}
-				} else if ('application/pkcs7-mime' === type.value /*&& 'signed-data' === type.params['smime-type']=*/) {
+				} else if ('application/pkcs7-mime' === type?.value /*&& 'signed-data' === type.params['smime-type']=*/) {
 					message.smimeSigned({
 						micAlg: type.micalg,
 						bodyPart: part,
@@ -6753,7 +6728,7 @@ body > * {
 				prop = property => style.getPropertyValue(property);
 			let attachments = '';
 			this.attachments.forEach(attachment => {
-				attachments += `<a href="${attachment.linkDownload()}">${attachment.fileName}</a>`;
+				attachments += `<a href="${attachment.linkDownload()}">${encodeHtml(attachment.fileName)}</a>`;
 			});
 			sdoc.write(PreviewHTML
 				.replace('<title>', '<title>'+subject)
@@ -8861,7 +8836,7 @@ body > * {
 		 * @param {boolean=} canBeDelete = true
 		 * @param {number=} count = 0
 		 */
-		constructor(email, name, isAdditional = true) {
+		constructor(email, name) {
 			super();
 
 			this.name = name;
@@ -8869,50 +8844,11 @@ body > * {
 
 			this.displayName = name ? name + ' <' + email + '>' : email;
 
-			addObservablesTo(this, {
-				unreadEmails: null,
-				askDelete: false,
-				isAdditional: isAdditional
-			});
-
-			// Load at random between 3 and 30 seconds
-			SettingsUserStore.showUnreadCount() && isAdditional
-			&& setTimeout(()=>this.fetchUnread(), (Math.ceil(Math.random() * 10)) * 3000);
 		}
 
 		label() {
 			return this.name || IDN.toUnicode(this.email);
 		}
-
-		/**
-		 * Get INBOX unread messages
-		 */
-		fetchUnread() {
-			Remote.request('AccountUnread', (iError, oData) => {
-				iError || this.unreadEmails(oData?.Result?.unreadEmails || null);
-			}, {
-				email: this.email
-			});
-		}
-
-		/**
-		 * Imports all mail to main account
-		 *//*
-		importAll(account) {
-			Remote.streamPerLine(line => {
-				try {
-					line = JSON.parse(line);
-					console.dir(line);
-				} catch (e) {
-					// OOPS
-				}
-			}, 'AccountImport', {
-				Action: 'AccountImport',
-				email: account.email
-			});
-		}
-		*/
-
 	}
 
 	class IdentityModel extends AbstractModel {
@@ -9124,14 +9060,9 @@ body > * {
 			IdentityUserStore.loading(false);
 
 			if (!iError) {
-				let items = oData.Result.Accounts;
-				AccountUserStore(isArray(items)
-					? items.map(oValue => new AccountModel(oValue.email, oValue.name))
-					: []
-				);
-				AccountUserStore.unshift(new AccountModel(SettingsGet('mainEmail'), '', false));
+				AccountUserStore([new AccountModel(SettingsGet('mainEmail'), '')]);
 
-				items = oData.Result.Identities;
+				const items = oData.Result.Identities;
 				IdentityUserStore(isArray(items)
 					? items.map(identityData => IdentityModel.reviveFromJson(identityData))
 					: []
@@ -9545,164 +9476,6 @@ body > * {
 		}
 	}
 
-	const
-		SignMeOff = 0,
-		SignMeOn = 1,
-		SignMeUnused = 2;
-
-	class LoginUserView extends AbstractViewLogin {
-		constructor() {
-			super();
-
-			addObservablesTo(this, {
-				loadingDesc: SettingsGet('loadingDescription'),
-
-				email: SettingsGet('DevEmail'),
-				password: SettingsGet('DevPassword'),
-				signMe: false,
-
-				emailError: false,
-				passwordError: false,
-
-				submitRequest: false,
-				submitError: '',
-				submitErrorAdditional: '',
-
-				langRequest: false,
-
-				signMeType: SignMeUnused
-			});
-
-			this.allowLanguagesOnLogin = !!SettingsGet('allowLanguagesOnLogin');
-
-			this.language = LanguageStore.language;
-			this.languages = LanguageStore.languages;
-
-			this.bSendLanguage = false;
-
-			addComputablesTo(this, {
-
-				languageFullName: () => convertLangName(this.language()),
-
-				signMeVisibility: () => SignMeUnused !== this.signMeType()
-			});
-
-			addSubscribablesTo(this, {
-				email: () => this.emailError(false),
-
-				password: () => this.passwordError(false),
-
-				submitError: value => value || this.submitErrorAdditional(''),
-
-				signMeType: iValue => this.signMe(SignMeOn === iValue),
-
-				language: value => {
-					this.langRequest(true);
-					translatorReload(value).then(
-						() => {
-							this.langRequest(false);
-							this.bSendLanguage = true;
-						},
-						() => this.langRequest(false)
-					);
-				}
-			});
-
-			if (SettingsGet('AdditionalLoginError') && !this.submitError()) {
-				this.submitError(SettingsGet('AdditionalLoginError'));
-			}
-
-			decorateKoCommands(this, {
-				submitCommand: self => !self.submitRequest()
-			});
-		}
-
-		hideError() {
-			this.submitError('');
-		}
-
-		submitCommand(self, event) {
-			const email = this.email().trim();
-			this.email(email);
-
-			let form = event.target.form,
-				data = new FormData(form),
-				valid = form.reportValidity() && fireEvent('x2m-user-login', data, 1);
-
-			this.emailError(!email);
-			this.passwordError(!this.password());
-			this.formError(!valid);
-
-			if (valid) {
-				this.submitRequest(true);
-				data.set('language', this.bSendLanguage ? this.language() : '');
-				data.set('signMe', this.signMe() ? 1 : 0);
-				Remote.request('Login',
-					(iError, oData) => {
-						fireEvent('x2m-user-login-response', {
-							error: iError,
-							data: oData
-						});
-						if (iError) {
-							this.submitRequest(false);
-							if (Notifications.InvalidInputArgument == iError) {
-								iError = Notifications.AuthError;
-							}
-							this.submitError(getNotification(iError, oData?.message,
-								Notifications.UnknownError));
-							this.submitErrorAdditional(oData?.messageAdditional || oData?.message);
-						} else {
-							rl.setData(oData.Result);
-						}
-					},
-					data
-				);
-
-				set(ClientSideKeyNameLastSignMe, this.signMe() ? '-1-' : '-0-');
-			}
-
-			return valid;
-		}
-
-		onBuild(dom) {
-			super.onBuild(dom);
-
-			let signMe = SettingsGet('signMe');
-			switch (signMe) {
-				case SignMeOff:
-				case SignMeOn:
-					switch (get(ClientSideKeyNameLastSignMe)) {
-						case '-1-':
-							signMe = SignMeOn;
-							break;
-						case '-0-':
-							signMe = SignMeOff;
-							break;
-						// no default
-					}
-					this.signMeType(signMe);
-					break;
-				default:
-					this.signMeType(SignMeUnused);
-					break;
-			}
-		}
-
-		selectLanguage() {
-			showScreenPopup(LanguagesPopupView, [this.language, this.languages(), LanguageStore.userLanguage()]);
-		}
-	}
-
-	class LoginUserScreen extends AbstractScreen {
-		constructor() {
-			super('login', [LoginUserView]);
-		}
-
-		onShow() {
-			rl.setTitle();
-		}
-	}
-
 	class KeyboardShortcutsHelpPopupView extends AbstractViewPopup {
 		constructor() {
 			super('KeyboardShortcutsHelp');
@@ -9731,61 +9504,6 @@ body > * {
 					return false;
 				}
 			);
-		}
-	}
-
-	class AccountPopupView extends AbstractViewPopup {
-		constructor() {
-			super('Account');
-
-			addObservablesTo(this, {
-				isNew: true,
-
-				name: '',
-				email: '',
-				password: '',
-
-				submitRequest: false,
-				submitError: '',
-				submitErrorAdditional: ''
-			});
-		}
-
-		hideError() {
-			this.submitError('');
-		}
-
-		submitForm(form) {
-			if (!this.submitRequest() && form.reportValidity()) {
-				const data = new FormData(form);
-				data.set('new', this.isNew() ? 1 : 0);
-				this.submitRequest(true);
-				Remote.request('AccountSetup', (iError, data) => {
-						this.submitRequest(false);
-						if (iError) {
-							this.submitError(getNotification(iError));
-							this.submitErrorAdditional(data?.messageAdditional);
-						} else {
-							loadAccountsAndIdentities();
-							this.close();
-						}
-					}, data
-				);
-			}
-		}
-
-		onHide() {
-			this.password('');
-			this.submitRequest(false);
-			this.submitError('');
-			this.submitErrorAdditional('');
-		}
-
-		onShow(account) {
-			let edit = account?.isAdditional();
-			this.isNew(!edit);
-			this.name(edit ? account.name : '');
-			this.email(edit ? account.email : '');
 		}
 	}
 
@@ -10255,7 +9973,8 @@ body > * {
 			this.field = jCardProp[0].toLowerCase();
 			this.params = jCardProp[1];
 			this.type = jCardProp[2];
-			this.value = jCardProp[3];
+			// RFC 7095: several values follow as separate elements, a structured value is one array
+			this.value = 4 < jCardProp.length ? jCardProp.slice(3) : jCardProp[3];
 		}
 
 		addParam(key, value)
@@ -11185,16 +10904,9 @@ body > * {
 		constructor() {
 			super();
 
-			this.allowAccounts = SettingsCapa('AdditionalAccounts');
-
 			this.accountEmail = AccountUserStore.email;
 
-			this.accounts = AccountUserStore;
 			this.accountsLoading = AccountUserStore.loading;
-	/*
-			this.accountsUnreadCount = : koComputable(() => 0);
-			this.accountsUnreadCount = : koComputable(() => AccountUserStore().reduce((result, item) => result + item.count(), 0));
-	*/
 
 			addObservablesTo(this, {
 				currentAudio: '',
@@ -11212,42 +10924,6 @@ body > * {
 			fireEvent('audio.api.stop');
 		}
 
-		accountClick(account, event) {
-			let email = account?.email;
-			if (email && 0 === event.button && AccountUserStore.email() != email) {
-				AccountUserStore.loading(true);
-				stopEvent(event);
-				Remote.request('AccountSwitch',
-					(iError/*, oData*/) => {
-						if (iError) {
-							AccountUserStore.loading(false);
-							alert('Account error: ' + getNotification(iError).replace('%EMAIL%', email));
-							if (account.isAdditional()) {
-								showScreenPopup(AccountPopupView, [account]);
-							}
-						} else {
-	/*						// Not working yet
-							forEachObjectEntry(oData.Result, (key, value) => rl.settings.set(key, value));
-	//						MessageUserStore.message();
-	//						MessageUserStore.purgeCache();
-							MessagelistUserStore([]);
-	//						FolderUserStore.folderList([]);
-							loadFolders(value => {
-								if (value) {
-	//								4. Change to INBOX = reload MessageList
-	//								MessagelistUserStore.setMessageList();
-								}
-							});
-							AccountUserStore.loading(false);
-	*/
-							rl.route.reload();
-						}
-					}, {Email:email}
-				);
-			}
-			return true;
-		}
-
 		accountName() {
 			const email = AccountUserStore.email();
 			return AccountUserStore.find(account => account.email == email)?.label() || IDN.toUnicode(email);
@@ -11259,10 +10935,6 @@ body > * {
 
 		settingsHelp() {
 			showScreenPopup(KeyboardShortcutsHelpPopupView);
-		}
-
-		addAccountClick() {
-			this.allowAccounts && showScreenPopup(AccountPopupView);
 		}
 
 		contactsClick() {
@@ -11975,19 +11647,6 @@ body > * {
 								(iError, data) => {
 									this.sending(false);
 									if (iError) {
-	/*
-										if (Notifications.AuthError === iError && !params.auth) {
-											AskPopupView.password('SMTP login', 'retry', 3).then(result => {
-												if (result) {
-													this.sending(true);
-													params.auth = result;
-													sendMessage(params);
-												} else {
-													sendFailed(iError, data);
-												}
-											});
-										} else
-	*/
 										if (Notifications.CantSaveMessage === iError) {
 											this.sendSuccessButSaveError(true);
 											let msg = i18n('COMPOSE/SAVED_ERROR_ON_SEND');
@@ -13314,7 +12973,7 @@ body > * {
 				dangerDescHtml: () => {
 	//				const folder = this.folder();
 	//				return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', { FOLDER: folder.fullName.replace(folder.delimiter, ' / ') });
-					return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', { FOLDER: this.folder()?.localName() });
+					return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', { FOLDER: encodeHtml(this.folder()?.localName()) });
 				}
 			});
 
@@ -14085,7 +13744,7 @@ body > * {
 					}
 				},
 				dblclick: event => {
-					let msg = ko.dataFor(eqs(event, '.messageListItem'));
+					let msg = eqs(event, '.checkboxMessage') ? null : ko.dataFor(eqs(event, '.messageListItem'));
 					if (msg) {
 						msg.threadsLen() ? this.gotoThread(msg) : toggleFullscreen();
 					}
@@ -14529,7 +14188,8 @@ body > * {
 
 				tagsToHTML: () => currentMessage()?.flags().map(value =>
 						isAllowedKeyword(value)
-						? '<span class="focused msgflag-'+value+'">' + i18n('MESSAGE_TAGS/'+value,0,value) + '</span>'
+						? '<span class="focused msgflag-'+encodeHtml(value)+'">'
+							+ encodeHtml(i18n('MESSAGE_TAGS/'+value,0,value)) + '</span>'
 						: ''
 					).join(' '),
 
@@ -15189,12 +14849,6 @@ body > * {
 
 			addEventListener('mailbox.inbox-unread-count', e => {
 				FolderUserStore.foldersInboxUnreadCount(e.detail);
-	/*			// Disabled in SystemDropDown.html
-				const email = AccountUserStore.email();
-				AccountUserStore.forEach(item =>
-					email === item?.email && item?.count(e.detail)
-				);
-	*/
 				this.updateWindowTitle();
 			});
 		}
@@ -15226,7 +14880,7 @@ body > * {
 				}],
 				// Message: {folder}/m{uid}(/{search})?
 				[/^([a-zA-Z0-9.~_-]+)\/m([1-9][0-9]*)(?:\/(.+))?$/, { normalize_: (request, vals) =>
-					[folder(request, vals), 1, pString(vals[2]), pString(vals[1])]
+					[folder(request, vals), 1, decodeURIComponent(pString(vals[2])), pString(vals[1])]
 				}],
 				// Page: {folder}/p{int}(/{search})?
 				[/^([a-zA-Z0-9.~_-]+)\/p([1-9][0-9]*)(?:\/(.+))?$/, { normalize_: fNormS }]
@@ -15608,31 +15262,11 @@ body > * {
 
 	class UserSettingsAccounts /*extends AbstractViewSettings*/ {
 		constructor() {
-			this.allowAdditionalAccount = SettingsCapa('AdditionalAccounts');
 			this.allowIdentities = SettingsCapa('Identities');
 
-			this.accounts = AccountUserStore;
-			this.loading = AccountUserStore.loading;
 			this.identities = IdentityUserStore;
-			this.mainEmail = SettingsGet('mainEmail');
 
-			this.accountForDeletion = ko.observable(null).askDeleteHelper();
 			this.identityForDeletion = ko.observable(null).askDeleteHelper();
-
-			this.showUnread = SettingsUserStore.showUnreadCount;
-			SettingsUserStore.showUnreadCount.subscribe(value => Remote.saveSetting('ShowUnreadCount', value));
-
-	//		this.additionalAccounts = koComputable(() => AccountUserStore.filter(account => account.isAdditional()));
-		}
-
-		addNewAccount() {
-			showScreenPopup(AccountPopupView);
-		}
-
-		editAccount(account) {
-			if (account?.isAdditional()) {
-				showScreenPopup(AccountPopupView, [account]);
-			}
 		}
 
 		addNewIdentity() {
@@ -15641,28 +15275,6 @@ body > * {
 
 		editIdentity(identity) {
 			editIdentity(identity);
-		}
-
-		/**
-		 * @param {AccountModel} accountToRemove
-		 * @returns {void}
-		 */
-		deleteAccount(accountToRemove) {
-			if (accountToRemove?.askDelete()) {
-				this.accountForDeletion(null);
-				this.accounts.remove(account => accountToRemove === account);
-
-				Remote.request('AccountDelete', (iError, data) => {
-					if (!iError && data.Reload) {
-						rl.route.root();
-						setTimeout(() => location.reload(), 1);
-					} else {
-						loadAccountsAndIdentities();
-					}
-				}, {
-					emailToDelete: accountToRemove.email
-				});
-			}
 		}
 
 		/**
@@ -15681,17 +15293,13 @@ body > * {
 
 		accountsAndIdentitiesAfterMove() {
 			Remote.request('AccountsAndIdentitiesSortOrder', null, {
-				Accounts: AccountUserStore.filter(item => item.isAdditional()).map(item => item.email),
 				Identities: IdentityUserStore.map(item => (item ? item.id() : ""))
 			});
 		}
 
 		onBuild(oDom) {
 			oDom.addEventListener('click', event => {
-				let el = event.target.closestWithin('.accounts-list .e-action', oDom);
-				el && ko.dataFor(el) && this.editAccount(ko.dataFor(el));
-
-				el = event.target.closestWithin('.identities-list .e-action', oDom);
+				const el = event.target.closestWithin('.identities-list .e-action', oDom);
 				el && ko.dataFor(el) && this.editIdentity(ko.dataFor(el));
 			});
 		}
@@ -16319,7 +15927,7 @@ body > * {
 				views.push(UserSettingsContacts);
 			}
 
-			if (SettingsCapa('AdditionalAccounts') || SettingsCapa('Identities')) {
+			if (SettingsCapa('Identities')) {
 				views.push(UserSettingsAccounts);
 			}
 
@@ -16339,8 +15947,7 @@ body > * {
 
 			views.forEach((item, index) =>
 				settingsAddViewModel(item, item.name.replace('User', ''),
-					(item === UserSettingsAccounts && !SettingsCapa('AdditionalAccounts'))
-						? 'SETTINGS_ACCOUNTS/LEGEND_IDENTITIES' : 0,
+					item === UserSettingsAccounts ? 'SETTINGS_ACCOUNTS/LEGEND_IDENTITIES' : 0,
 					0, 0 === index)
 			);
 
@@ -16649,7 +16256,13 @@ body > * {
 					}
 				});
 			} else {
-				startScreens([LoginUserScreen]);
+				// X2Mail: there is no login form. A page loaded with a query string
+				// goes to the start page, where the host shows what is wrong.
+				if (location.search) {
+					location.replace(location.pathname);
+				} else {
+					doc.body.textContent = getNotification(Notifications.AuthError);
+				}
 			}
 		}
 
@@ -16675,36 +16288,6 @@ body > * {
 			]);
 		});
 	};
-
-	AskPopupView.cryptkey = () => new Promise(resolve => {
-		const fn = () => AskPopupView.showModal([
-			i18n('CRYPTO/ASK_CRYPTKEY_PASS'),
-			view => {
-				let pass = view.passphrase();
-				if (pass) {
-					Remote.post('ResealCryptKey', null, {
-						passphrase: pass
-					}).then(response => {
-						resolve(response?.Result);
-					}).catch(e => {
-						if (111 === e.code) {
-							fn();
-						} else {
-							console.error(e);
-							resolve(null);
-						}
-					});
-				} else {
-					resolve(null);
-				}
-			},
-			() => resolve(null),
-			true,
-			1,
-			i18n('CRYPTO/DECRYPT')
-		]);
-		fn();
-	});
 
 	bootstrap(new AppUser);
 

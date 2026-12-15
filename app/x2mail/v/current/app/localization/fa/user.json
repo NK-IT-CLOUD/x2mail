@@ -44,14 +44,7 @@
 		"TEXT": "متن",
 		"ATTACHMENTS": "پیوست‌ها"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "ورود",
-		"LABEL_SIGN_ME": "مرا به خاطر بسپار",
-		"BUTTON_SIGN_IN": "ورود"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "ساخت کاربر"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "جستجوی پیشرفته",
 		"TEXT": "متن",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "زبان خود را انتخاب کنید"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "اضافه کردن کاربر",
-		"BUTTON_ADD_ACCOUNT": "اضافه کردن",
-		"TITLE_UPDATE_ACCOUNT": "بروزرسانی کاربر"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "اضافه کردن هویت",
 		"TITLE_UPDATE_IDENTITY": "بروزرسانی هویت",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "واردکردن کلید OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "حساب‌های کاربری",
 		"LEGEND_IDENTITIES": "شناسه‌ها",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "حساب‌های کاربری و شناسه‌ها",
-		"BUTTON_ADD_ACCOUNT": "اضافه کردن یک حساب کاربری",
-		"BUTTON_ADD_IDENTITY": "اضافه کردن یک شناسه",
-		"LOADING_PROCESS": "بروزرسانی...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "اضافه کردن یک شناسه"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "وارد کردن کلید",

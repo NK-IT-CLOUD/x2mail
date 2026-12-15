@@ -72,9 +72,10 @@ final class OidcClient
         if (!\is_string($idToken) || $idToken === '') {
             throw new OidcException('token response without id_token');
         }
-        $this->validator->validateIdToken($idToken, $this->config->oidc->clientId, $pending->nonce);
+        $idClaims = $this->validator->validateIdToken($idToken, $this->config->oidc->clientId, $pending->nonce);
+        $sub = \is_string($idClaims['sub'] ?? null) ? $idClaims['sub'] : '';
 
-        return $this->tokenSet($token, $idToken, null);
+        return $this->tokenSet($token, $idToken, null, $sub);
     }
 
     public function refresh(TokenSet $current): TokenSet
@@ -84,25 +85,22 @@ final class OidcClient
         }
         $token = $this->request('refresh_token', ['refresh_token' => $current->refreshToken]);
         $idToken = $token->getValues()['id_token'] ?? null;
+        $sub = \is_string($current->claims['sub'] ?? null) ? $current->claims['sub'] : '';
         if (\is_string($idToken) && $idToken !== '') {
-            $sub = \is_string($current->claims['sub'] ?? null) ? $current->claims['sub'] : '';
             $this->validator->validateRefreshedIdToken($idToken, $this->config->oidc->clientId, $sub);
         } else {
             $idToken = $current->idToken;
         }
-        return $this->tokenSet($token, $idToken, $current->refreshToken);
+        return $this->tokenSet($token, $idToken, $current->refreshToken, $sub);
     }
 
-    public function logoutUrl(TokenSet $tokens): ?string
+    public function logoutUrl(TokenSet $tokens): string
     {
         return $this->logoutUrlForHint($tokens->idToken);
     }
 
-    public function logoutUrlForHint(?string $idTokenHint): ?string
+    public function logoutUrlForHint(?string $idTokenHint): string
     {
-        if ($this->endpoints->endSession === null) {
-            return null;
-        }
         $params = [
             'post_logout_redirect_uri' => $this->config->baseUrl . '/',
             'client_id' => $this->config->oidc->clientId,
@@ -127,9 +125,9 @@ final class OidcClient
         }
     }
 
-    private function tokenSet(AccessTokenInterface $token, string $idToken, ?string $previousRefresh): TokenSet
+    private function tokenSet(AccessTokenInterface $token, string $idToken, ?string $previousRefresh, string $sub): TokenSet
     {
-        $claims = $this->validator->validateAccessToken($token->getToken());
+        $claims = $this->validator->validateAccessToken($token->getToken(), $sub);
         return new TokenSet(
             $token->getToken(),
             $token->getRefreshToken() ?? $previousRefresh,

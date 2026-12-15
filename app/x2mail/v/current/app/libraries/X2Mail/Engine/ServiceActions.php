@@ -109,16 +109,16 @@ class ServiceActions
 			if ('Logout' !== $sAction) {
 				$token = Utils::GetCsrfToken();
 				if (isset($_SERVER['HTTP_X_SM_TOKEN'])) {
-					if ($_SERVER['HTTP_X_SM_TOKEN'] !== $token) {
+					if (!\hash_equals($token, (string) $_SERVER['HTTP_X_SM_TOKEN'])) {
 						$oAccount = $this->oActions->getAccountFromToken(false);
 						$sEmail = $oAccount ? $oAccount->Email() : 'guest';
-						$this->oActions->logWrite("{$_SERVER['HTTP_X_SM_TOKEN']} !== {$token} for {$sEmail}", \LOG_ERR, 'Token');
+						$this->oActions->logWrite("HTTP token mismatch for {$sEmail}", \LOG_ERR, 'Token');
 						throw new Exceptions\ClientException(Notifications::InvalidToken->value, null, 'HTTP Token mismatch');
 					}
-				} else if (empty($_POST['XToken']) || $_POST['XToken'] !== $token) {
+				} else if (empty($_POST['XToken']) || !\is_string($_POST['XToken']) || !\hash_equals($token, $_POST['XToken'])) {
 					$oAccount = $this->oActions->getAccountFromToken(false);
 					$sEmail = $oAccount ? $oAccount->Email() : 'guest';
-					$this->oActions->logWrite(($_POST['XToken'] ?? '') . " !== {$token} for {$sEmail}", \LOG_ERR, 'XToken');
+					$this->oActions->logWrite("XToken mismatch for {$sEmail}", \LOG_ERR, 'XToken');
 					throw new Exceptions\ClientException(Notifications::InvalidToken->value, null, 'XToken mismatch');
 				}
 			}
@@ -215,7 +215,7 @@ class ServiceActions
 		try
 		{
 			$sToken = $_SERVER['HTTP_X_SM_TOKEN'] ?? $_POST['XToken'] ?? '';
-			if (!\is_string($sToken) || $sToken !== Utils::GetCsrfToken()) {
+			if (!\is_string($sToken) || !\hash_equals(Utils::GetCsrfToken(), $sToken)) {
 				throw new Exceptions\ClientException(Notifications::InvalidToken->value, null, 'Upload token mismatch');
 			}
 
@@ -309,34 +309,31 @@ class ServiceActions
 			$this->oActions->verifyCacheByKey($sData);
 			$sUrl = \X2Mail\Mail\Base\Utils::UrlSafeBase64Decode($sData);
 			if (!empty($sUrl)) {
-				\header('X-Content-Location: '.$sUrl);
-				$tmp = \tmpfile();
-				$HTTP = \X2Mail\Engine\HTTP\Request::factory();
-				$HTTP->max_redirects = 2;
-				$HTTP->block_private = true; // SSRF guard for user-supplied image URLs (S3)
-				$HTTP->streamBodyTo($tmp);
-				$oResponse = $HTTP->doRequest('GET', $sUrl);
-				if ($oResponse) {
-					$sContentType = \X2Mail\Engine\File\MimeType::fromStream($tmp) ?: $oResponse->getHeader('content-type');
-					$sImageType = static::proxyImageType((string) $sContentType);
-					if (200 === $oResponse->status && $sImageType) {
-						try {
+				// Every failure ends in the same 404 below, so the answer does
+				// not tell whether the target exists or resolves internally.
+				try {
+					$tmp = \tmpfile();
+					$HTTP = \X2Mail\Engine\HTTP\Request::factory();
+					$HTTP->max_redirects = 2;
+					$HTTP->block_private = true; // SSRF guard for user-supplied image URLs (S3)
+					$HTTP->streamBodyTo($tmp);
+					$oResponse = $HTTP->doRequest('GET', $sUrl);
+					if ($oResponse) {
+						$sContentType = \X2Mail\Engine\File\MimeType::fromStream($tmp) ?: $oResponse->getHeader('content-type');
+						$sImageType = static::proxyImageType((string) $sContentType);
+						if (200 === $oResponse->status && $sImageType) {
 							$this->oActions->cacheByKey($sData);
 							\header('Content-Type: ' . $sImageType);
 							\header('Content-Security-Policy: ' . self::RAW_CSP);
 							\header('Cache-Control: public');
 							\header('Expires: '.\gmdate('D, j M Y H:i:s', 2592000 + \time()).' UTC');
-							\header('X-Content-Redirect-Location: '.$oResponse->final_uri);
 							\rewind($tmp);
 							\fpassthru($tmp);
 							exit;
-						} catch (\Throwable $e) {
-							\header("X-Content-Error: {$e->getMessage()}");
-							\X2Mail\Engine\Log::error('Proxy', \get_class($HTTP) . ': ' . $e->getMessage());
 						}
-					} else {
-						\header("X-Content-Error: {$oResponse->status} {$sContentType}");
 					}
+				} catch (\Throwable $e) {
+					\X2Mail\Engine\Log::error('Proxy', $e->getMessage());
 				}
 			}
 		}
@@ -548,71 +545,6 @@ class ServiceActions
 		\header('Content-Type: text/plain; charset=utf-8');
 		$this->oActions->logWrite('Pong', \LOG_INFO, 'PING');
 		return 'Pong';
-	}
-
-	/**
-	 * Login with the \X2Mail\Engine\API::CreateUserSsoHash() generated hash
-	 */
-	public function ServiceSso() : string
-	{
-		$this->oHttp->ServerNoCache();
-
-		$oException = null;
-		$oAccount = null;
-
-		$sSsoHash = $_REQUEST['hash'] ?? '';
-		if (!empty($sSsoHash)) {
-			$mData = null;
-
-			$sSsoSubData = $this->Cacher()->Get(KeyPathHelper::SsoCacherKey($sSsoHash));
-			if (!empty($sSsoSubData)) {
-				$aData = \X2Mail\Engine\Crypt::DecryptFromJSON($sSsoSubData, $sSsoHash);
-
-				$this->Cacher()->Delete(KeyPathHelper::SsoCacherKey($sSsoHash));
-
-				if (\is_array($aData) && !empty($aData['Email']) && isset($aData['Password'], $aData['Time']) &&
-					(\time() - 10 < $aData['Time']))
-				{
-					$aAdditionalOptions = (isset($aData['AdditionalOptions']) && \is_array($aData['AdditionalOptions']))
-						? $aData['AdditionalOptions'] : [];
-					try
-					{
-						$oAccount = $this->oActions->LoginProcess(
-							\trim($aData['Email']),
-							new \X2Mail\Engine\SensitiveString($aData['Password'])
-						);
-						if ($aAdditionalOptions) {
-							$bSaveSettings = false;
-
-							$oSettings = $this->SettingsProvider()->Load($oAccount);
-							if ($oSettings) {
-								$sLanguage = isset($aAdditionalOptions['language']) ?
-									$aAdditionalOptions['language'] : '';
-
-								if ($sLanguage) {
-									$sLanguage = $this->oActions->ValidateLanguage($sLanguage);
-									if ($sLanguage !== $oSettings->GetConf('language', '')) {
-										$bSaveSettings = true;
-										$oSettings->SetConf('language', $sLanguage);
-									}
-								}
-							}
-
-							if ($bSaveSettings) {
-								$oSettings->save();
-							}
-						}
-					}
-					catch (\Throwable $oException)
-					{
-						$this->oActions->logException($oException);
-					}
-				}
-			}
-		}
-
-		\X2Mail\Mail\Base\Http::Location('./');
-		return '';
 	}
 
 	public function ErrorTemplates(string $sTitle, string $sDesc, bool $bShowBackLink = true) : string

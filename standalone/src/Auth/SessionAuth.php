@@ -173,9 +173,9 @@ final class SessionAuth
         $hint = \is_string($hintRaw) && $hintRaw !== '' ? $hintRaw : null;
         $this->session->destroy();
         if ($tokens !== null) {
-            return $this->oidc()->logoutUrl($tokens) ?? $this->config->baseUrl . '/';
+            return $this->oidc()->logoutUrl($tokens);
         }
-        return $this->oidc()->logoutUrlForHint($hint) ?? $this->config->baseUrl . '/';
+        return $this->oidc()->logoutUrlForHint($hint);
     }
 
     /** @param array<string, mixed> $claims */
@@ -222,12 +222,14 @@ final class SessionAuth
             $sub = Claims::at($claims, 'sub');
             $uid = \is_string($sub) && $sub !== '' ? $sub : '';
         }
+        $name = Claims::at($claims, 'name');
         return new Identity(
             (string) $claims['email'],
             $uid,
             $tenant->tenant,
             $tokens->accessToken,
             $features,
+            \is_string($name) && \trim($name) !== '' ? \trim($name) : null,
         );
     }
 }

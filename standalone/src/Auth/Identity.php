@@ -14,6 +14,7 @@ final class Identity
         public readonly ?string $tenant,
         public readonly string $accessToken,
         public readonly array $features,
+        public readonly ?string $name = null,
     ) {
     }
 }

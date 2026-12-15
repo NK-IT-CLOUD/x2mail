@@ -52,7 +52,6 @@ class ProvisionerTest extends TestCase
             // Engine warnings (refused logins, proxy blocks, mail auth errors) go to the container log.
             self::assertTrue((bool) $oConfig->Get('logs', 'enable'));
             self::assertSame('stderr', $oConfig->Get('logs', 'filename'));
-            self::assertTrue((bool) $oConfig->Get('logs', 'hide_passwords'));
             // Written by the CLI provisioner, whose upload_max_filesize (2M) must not cap it.
             self::assertSame(25, (int) $oConfig->Get('webmail', 'attachment_size_limit'));
             // Same defaults as the Nextcloud app.

@@ -18,6 +18,9 @@ interface HostBridge
 	/** Stable user id of the SSO user, null when unknown. */
 	public function ssoUid() : ?string;
 
+	/** Display name of the SSO user for the default sender identity, null when unknown. */
+	public function ssoName() : ?string;
+
 	/** Per-session secret for the connection/CSRF token, null when no session exists. */
 	public function sessionSeed() : ?string;
 }

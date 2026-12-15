@@ -44,14 +44,7 @@
 		"TEXT": "Κείμενο",
 		"ATTACHMENTS": "Συνημμένα"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Είσοδος",
-		"LABEL_SIGN_ME": "Μείνετε συνδεδεμένοι",
-		"BUTTON_SIGN_IN": "Σύνδεση"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Προσθήκη λογαριασμού"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Προχωρημένη αναζήτηση",
 		"TEXT": "Κείμενο",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Επιλέξτε τη γλώσσα σας"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Προσθήκη λογαριασμού",
-		"BUTTON_ADD_ACCOUNT": "Προσθήκη",
-		"TITLE_UPDATE_ACCOUNT": "Ενημέρωση λογαριασμού"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Προσθήκη ταυτότητας",
 		"TITLE_UPDATE_IDENTITY": "Ενημέρωση ταυτότητας",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Εισαγωγή κλειδιού OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Λογαρισμοί",
 		"LEGEND_IDENTITIES": "Ταυτότητες",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Accounts and Identities",
-		"BUTTON_ADD_ACCOUNT": "Add an Account",
-		"BUTTON_ADD_IDENTITY": "Add an Identity",
-		"LOADING_PROCESS": "Updating...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Add an Identity"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Import Key",

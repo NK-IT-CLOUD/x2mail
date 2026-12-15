@@ -44,14 +44,7 @@
 		"TEXT": "Messaggio",
 		"ATTACHMENTS": "Allegati"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Login",
-		"LABEL_SIGN_ME": "Ricordami",
-		"BUTTON_SIGN_IN": "Accedi"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Aggiungi account"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Ricerca avanzata",
 		"TEXT": "Messaggio",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Seleziona lingua"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Aggiungo un account",
-		"BUTTON_ADD_ACCOUNT": "Aggiungi",
-		"TITLE_UPDATE_ACCOUNT": "Aggiorno account"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Aggiungo un'identità",
 		"TITLE_UPDATE_IDENTITY": "Aggiorno identità",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importa chiave OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Task"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Lista degli account",
 		"LEGEND_IDENTITIES": "Identità",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Account ed identità",
-		"BUTTON_ADD_ACCOUNT": "Aggiungi account",
-		"BUTTON_ADD_IDENTITY": "Aggiungi identità",
-		"LOADING_PROCESS": "Aggiornamento della lista degli account...",
-		"SHOW_UNREAD": "Visualizza il numero di messaggi non letti dei account"
+		"BUTTON_ADD_IDENTITY": "Aggiungi identità"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Importa chiave",

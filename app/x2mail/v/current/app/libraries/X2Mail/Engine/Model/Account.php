@@ -19,8 +19,6 @@ abstract class Account implements \JsonSerializable
 
 	private string $sSmtpUser = '';
 
-	private ?SensitiveString $oSmtpPass = null;
-
 	private ?Domain $oDomain = null;
 
 	public function Email() : string
@@ -79,11 +77,6 @@ abstract class Account implements \JsonSerializable
 		$this->sSmtpUser = $sSmtpUser;
 	}
 
-	public function setSmtpPass(SensitiveString $oPassword) : void
-	{
-		$this->oSmtpPass = $oPassword;
-	}
-
 	#[\ReturnTypeWillChange]
 	public function jsonSerialize()
 	{
@@ -97,9 +90,6 @@ abstract class Account implements \JsonSerializable
 		if ($this->sSmtpUser) {
 			$result['smtp']['user'] = $this->sSmtpUser;
 		}
-		if ($this->oSmtpPass) {
-			$result['smtp']['pass'] = $this->oSmtpPass->getValue();
-		}
 		return $result;
 	}
 
@@ -108,15 +98,13 @@ abstract class Account implements \JsonSerializable
 		string $sEmail,
 		string $sImapUser,
 		SensitiveString $oImapPass,
-		string $sSmtpUser = '',
-		?SensitiveString $oSmtpPass = null
+		string $sSmtpUser = ''
 	) {
 		$this->sEmail = $sEmail;
 		$this->oDomain = $oDomain;
 		$this->sImapUser = $sImapUser;
 		$this->oImapPass = $oImapPass;
 		$this->sSmtpUser = $sSmtpUser;
-		$this->oSmtpPass = $oSmtpPass;
 	}
 
 	/**
@@ -181,15 +169,14 @@ abstract class Account implements \JsonSerializable
 				if (isset($aAccountHash['smtp']['user'])) {
 					$oAccount->sSmtpUser = $aAccountHash['smtp']['user'];
 				}
-				if (isset($aAccountHash['smtp']['pass'])) {
-					$oAccount->setSmtpPass(new SensitiveString($aAccountHash['smtp']['pass']));
-				}
 			}
 		} catch (\Throwable $e) {
 			\X2Mail\Engine\Log::debug('ACCOUNT', $e->getMessage());
 			if ($bThrowExceptionOnFalse) {
 				throw $e;
 			}
+			// may be an account a filter.account hook refused
+			$oAccount = null;
 		}
 		return $oAccount;
 	}
@@ -230,12 +217,7 @@ abstract class Account implements \JsonSerializable
 		$oPlugins->RunHook('smtp.before-connect', array($this, $oSmtpClient, $oSettings));
 		$oSmtpClient->Connect($oSettings);
 		$oPlugins->RunHook('smtp.after-connect', array($this, $oSmtpClient, $oSettings));
-/*
-		if ($this->oDomain->OutAskCredentials() && !($this->oSmtpPass && $this->sSmtpUser)) {
-			throw new RequireCredentialsException
-		}
-*/
-		$oSettings->passphrase = $this->oSmtpPass ?: $this->oImapPass;
+		$oSettings->passphrase = $this->oImapPass;
 		return $this->netClientLogin($oSmtpClient, $oPlugins);
 	}
 
@@ -270,36 +252,14 @@ abstract class Account implements \JsonSerializable
 		$client_name = \strtolower($oClient->getLogName());
 
 		$oPlugins->RunHook("{$client_name}.before-login", array($this, $oClient, $oSettings));
+		// The hook swaps the placeholder for the access token. No swap, no login:
+		// the placeholder must not reach a mail server as a bearer token.
+		if ($oSettings->useAuth && \str_starts_with($oSettings->passphrase, 'oidc_login|')) {
+			throw new ClientException(Notifications::AuthError->value, null, 'No access token for the mail server login');
+		}
 		$bResult = !$oSettings->useAuth || $oClient->Login($oSettings);
 		$oPlugins->RunHook("{$client_name}.after-login", array($this, $oClient, $bResult, $oSettings));
 		return $bResult;
 	}
 
-/*
-	// Stores settings in AdditionalAccount else MainAccount
-	public function settingsLocal() : \X2Mail\Engine\Settings
-	{
-		return \X2Mail\Engine\Api::Actions()->SettingsProvider(true)->Load($this);
-	}
-*/
-
-	/**
-	 * @deprecated since v2.36.1
-	 */
-	public function IncLogin() : string
-	{
-		return $this->ImapUser();
-	}
-	public function IncPassword() : string
-	{
-		return $this->ImapPass();
-	}
-	public function OutLogin() : string
-	{
-		return $this->SmtpUser();
-	}
-	public function SetPassword(SensitiveString $oPassword) : void
-	{
-		$this->oImapPass = $oPassword;
-	}
 }

@@ -78,7 +78,6 @@ class SetupController extends Controller
 
         // OIDC status
         $userOidcInstalled = $this->appManager->isEnabledForUser('user_oidc');
-        $oidcAutoLogin = $this->appConfig->getValueString(self::APP_ID, 'autologin-oidc', '0');
         $oidcProvider = $userOidcInstalled ? 'user_oidc' : 'none';
 
         // Suggest domain from admin's email (part after @)
@@ -97,7 +96,6 @@ class SetupController extends Controller
             'single_domain_mode' => true,
             'domain_count' => \count($domainConfigs),
             'oidc' => [
-                'enabled' => $oidcAutoLogin === '1',
                 'provider' => $oidcProvider,
                 'user_oidc' => $userOidcInstalled,
             ],
@@ -205,7 +203,7 @@ class SetupController extends Controller
         ];
 
         if ($resolvedProvider === 'user_oidc') {
-            $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0');
+            $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0', lazy: true);
             $oidcResult['store_login_token'] = $storeToken === '1';
 
             // Check if at least one OIDC provider is configured
@@ -393,37 +391,30 @@ class SetupController extends Controller
                 }
             }
 
-            // Set app config for OIDC auto-login
-            $this->appConfig->setValueString(self::APP_ID, 'autologin', '1');
-            $this->appConfig->setValueString(self::APP_ID, 'autologin-oidc', '1');
             $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $resolvedProvider);
             $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', \trim($oidc_audience));
             $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', $oidc_scopes);
 
             // Ensure store_login_token is set for user_oidc
-            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1');
+            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
 
             // Set engine config for this auth mode
-            try {
-                $this->engineHelper->loadApp();
-                $oConfig = \X2Mail\Engine\Api::Config();
-                $oConfig->Set('login', 'default_domain', $domain);
-                $oConfig->Set('webmail', 'allow_additional_identities', true);
-                $oConfig->Set('imap', 'show_login_alert', false);
-                $oConfig->Set('defaults', 'autologout', 0);
-                $oConfig->Set('defaults', 'contacts_autosave', false);
-                $oConfig->Set('webmail', 'allow_additional_accounts', false);
-                $oConfig->Save();
-
-                // Invalidate stale auth: engine session + stored credentials
-                \X2Mail\Engine\Api::Actions()->Logout(true);
-
-                // Clean up any stored per-user plain credentials
-                $this->userConfig->deleteKey('x2mail', 'passphrase');
-                $this->userConfig->deleteKey('x2mail', 'email');
-            } catch (\Throwable $e) {
-                // Non-fatal
+            $this->engineHelper->loadApp();
+            $oConfig = \X2Mail\Engine\Api::Config();
+            $oConfig->Set('login', 'default_domain', $domain);
+            $oConfig->Set('webmail', 'allow_additional_identities', true);
+            $oConfig->Set('imap', 'show_login_alert', false);
+            $oConfig->Set('defaults', 'autologout', 0);
+            $oConfig->Set('defaults', 'contacts_autosave', false);
+            if (!$oConfig->Save()) {
+                throw new \RuntimeException('the engine config could not be written');
             }
+
+            // Invalidate stale auth: engine session + stored credentials
+            \X2Mail\Engine\Api::Actions()->Logout(true);
+
+            // Clean up any stored per-user plain credentials
+            $this->userConfig->deleteKey('x2mail', 'passphrase');
 
             return new JSONResponse([
                 'status' => 'success',
@@ -516,11 +507,12 @@ class SetupController extends Controller
         $tokenInfo['scopes_requested'] = $scopes;
         $tokenInfo['exchanged'] = $audience !== '';
 
-        // Resolve the user email for OAUTHBEARER (n,a=<email>,...)
-        $user = $this->userSession->getUser();
-        $email = $user?->getEMailAddress() ?? '';
-        if ($email === '' && $user !== null) {
-            $email = $this->userConfig->getValueString($user->getUID(), 'settings', 'email');
+        // Same identity as the real login for OAUTHBEARER (n,a=<email>,...)
+        $email = $this->engineHelper->getSsoEmail();
+        if ($email === null) {
+            return new JSONResponse([
+                'error' => 'No mail identity for this SSO session (see the Nextcloud log) — log in via SSO again',
+            ], 400);
         }
 
         $results = [];

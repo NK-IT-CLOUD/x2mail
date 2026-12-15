@@ -71,52 +71,17 @@ class MessageListParams
 		]));
 	}
 
-/*
-	public function sortValid($oImapClient) : bool
+	/**
+	 * One or more sort criteria of RFC 5256 and RFC 5957, each optionally
+	 * prefixed with REVERSE.
+	 */
+	public function sortValid() : bool
 	{
-		if (!$this->sSort) {
-			return true;
-		}
-		/(REVERSE\s+)?(ARRIVAL|CC|DATE|FROM|SIZE|SUBJECT|TO|DISPLAYFROM|DISPLAYTO)/
-			ARRIVAL
-				Internal date and time of the message.  This differs from the
-				ON criteria in SEARCH, which uses just the internal date.
-
-			CC
-				[IMAP] addr-mailbox of the first "cc" address.
-
-			DATE
-				Sent date and time, as described in section 2.2.
-
-			FROM
-				[IMAP] addr-mailbox of the first "From" address.
-
-			REVERSE
-				Followed by another sort criterion, has the effect of that
-				criterion but in reverse (descending) order.
-				Note: REVERSE only reverses a single criterion, and does not
-				affect the implicit "sequence number" sort criterion if all
-				other criteria are identical.  Consequently, a sort of
-				REVERSE SUBJECT is not the same as a reverse ordering of a
-				SUBJECT sort.  This can be avoided by use of additional
-				criteria, e.g., SUBJECT DATE vs. REVERSE SUBJECT REVERSE
-				DATE.  In general, however, it's better (and faster, if the
-				client has a "reverse current ordering" command) to reverse
-				the results in the client instead of issuing a new SORT.
-
-			SIZE
-				Size of the message in octets.
-
-			SUBJECT
-				Base subject text.
-
-			TO
-				[IMAP] addr-mailbox of the first "To" address.
-
-			RFC 5957:
-				$oImapClient->hasCapability('SORT=DISPLAY')
-				DISPLAYFROM, DISPLAYTO
+		return '' === $this->sSort || 1 === \preg_match(
+			'/^(REVERSE )?(ARRIVAL|CC|DATE|FROM|SIZE|SUBJECT|TO|DISPLAYFROM|DISPLAYTO)'
+			. '( (REVERSE )?(ARRIVAL|CC|DATE|FROM|SIZE|SUBJECT|TO|DISPLAYFROM|DISPLAYTO))*$/D',
+			$this->sSort
+		);
 	}
-*/
 
 }

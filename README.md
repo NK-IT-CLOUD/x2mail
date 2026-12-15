@@ -311,9 +311,9 @@ The mail server requirements above apply unchanged.
 
 ## Troubleshooting
 
-### Login form appears instead of mailbox
+### Sign-in-again page appears instead of mailbox
 
-- Run `occ x2mail:status` and check autologin, OIDC and domain.
+- Run `occ x2mail:status` and check OIDC and domain.
 - `occ config:app:get user_oidc store_login_token` must return `1`.
 - The user must have logged in via SSO, not with a local Nextcloud password.
 - The configured domain must match the mailbox domain (`user@example.com` needs `example.com`).

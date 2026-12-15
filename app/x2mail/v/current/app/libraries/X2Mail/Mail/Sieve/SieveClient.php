@@ -223,9 +223,7 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 */
 	public function GetScript(string $sScriptName) : string
 	{
-		$sScriptName = \str_replace(["\r", "\n"], '', $sScriptName);
-		$sScriptName = \addcslashes($sScriptName, '"\\');
-		$this->sendRequest('GETSCRIPT "'.$sScriptName.'"');
+		$this->sendRequest('GETSCRIPT '.self::quoteName($sScriptName));
 		$aResponse = $this->parseResponse();
 
 		$sScript = '';
@@ -249,10 +247,8 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 */
 	public function PutScript(string $sScriptName, string $sScriptSource) : self
 	{
-		$sScriptName = \str_replace(["\r", "\n"], '', $sScriptName);
-		$sScriptName = \addcslashes($sScriptName, '"\\');
 		$sScriptSource = \preg_replace('/\r?\n/', "\r\n", $sScriptSource);
-		$this->sendRequest('PUTSCRIPT "'.$sScriptName.'" {'.\strlen($sScriptSource).'+}');
+		$this->sendRequest('PUTSCRIPT '.self::quoteName($sScriptName).' {'.\strlen($sScriptSource).'+}');
 		$this->sendRequestWithCheck($sScriptSource);
 
 		return $this;
@@ -275,9 +271,7 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 */
 	public function SetActiveScript(string $sScriptName) : self
 	{
-		$sScriptName = \str_replace(["\r", "\n"], '', $sScriptName);
-		$sScriptName = \addcslashes($sScriptName, '"\\');
-		$this->sendRequestWithCheck('SETACTIVE "'.$sScriptName.'"');
+		$this->sendRequestWithCheck('SETACTIVE '.self::quoteName($sScriptName));
 
 		return $this;
 	}
@@ -287,9 +281,7 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 */
 	public function DeleteScript(string $sScriptName) : self
 	{
-		$sScriptName = \str_replace(["\r", "\n"], '', $sScriptName);
-		$sScriptName = \addcslashes($sScriptName, '"\\');
-		$this->sendRequestWithCheck('DELETESCRIPT "'.$sScriptName.'"');
+		$this->sendRequestWithCheck('DELETESCRIPT '.self::quoteName($sScriptName));
 
 		return $this;
 	}
@@ -299,13 +291,26 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 */
 	public function RenameScript(string $sOldName, string $sNewName) : self
 	{
-		$sOldName = \str_replace(["\r", "\n"], '', $sOldName);
-		$sNewName = \str_replace(["\r", "\n"], '', $sNewName);
-		$sOldName = \addcslashes($sOldName, '"\\');
-		$sNewName = \addcslashes($sNewName, '"\\');
-		$this->sendRequestWithCheck('RENAMESCRIPT "'.$sOldName.'" "'.$sNewName.'"');
+		$this->sendRequestWithCheck('RENAMESCRIPT '.self::quoteName($sOldName).' '.self::quoteName($sNewName));
 
 		return $this;
+	}
+
+	/**
+	 * RFC 5804 1.6: sieve-name = string, quoted = DQUOTE *1024QUOTED-CHAR DQUOTE,
+	 * UTF-8 without CR, LF and NUL.
+	 *
+	 * @throws \ValueError
+	 */
+	private static function quoteName(string $sScriptName) : string
+	{
+		if (1024 < \strlen($sScriptName)
+		 || !\X2Mail\Mail\Base\Utils::IsUtf8($sScriptName)
+		 || \preg_match('/[\r\n\x00]/', $sScriptName)
+		) {
+			throw new \ValueError('Invalid sieve script name');
+		}
+		return '"' . \addcslashes($sScriptName, '"\\') . '"';
 	}
 
 	private function parseLine(string $sLine) : ?array

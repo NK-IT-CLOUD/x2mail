@@ -7,6 +7,8 @@ namespace X2Mail\Engine\HTTP;
 
 class CSP implements \Stringable
 {
+	private const REPORT_MAX_LENGTH = 8192;
+
 	public
 		$report = false,
 		$report_to = [],
@@ -93,12 +95,25 @@ class CSP implements \Stringable
 	public static function logReport() : void
 	{
 		\http_response_code(204);
-		$json = \file_get_contents('php://input');
+		// one byte more than allowed tells an oversized report from a full one
+		static::logReportBody((string) \file_get_contents('php://input', false, null, 0, self::REPORT_MAX_LENGTH + 1));
+		exit;
+	}
+
+	/**
+	 * The endpoint takes a POST from anyone: log only while reporting is on,
+	 * bounded in size and re-encoded, so that a report is always one line.
+	 */
+	public static function logReportBody(string $json) : void
+	{
+		if (!\X2Mail\Engine\Api::Config()->Get('security', 'csp_report', false)
+		 || self::REPORT_MAX_LENGTH < \strlen($json)) {
+			return;
+		}
 		$report = \json_decode($json, true);
 		// Useless to log 'moz-extension' as there's no clue which extension violates
-		if ($json && $report && 'moz-extension' !== $report['csp-report']['source-file']) {
-			\X2Mail\Engine\Log::error('CSP', $json);
+		if (\is_array($report) && 'moz-extension' !== ($report['csp-report']['source-file'] ?? '')) {
+			\X2Mail\Engine\Log::error('CSP', \json_encode($report, \JSON_UNESCAPED_SLASHES));
 		}
-		exit;
 	}
 }

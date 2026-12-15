@@ -44,14 +44,7 @@
 		"TEXT": "Testua",
 		"ATTACHMENTS": "Eranskinak"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Login",
-		"LABEL_SIGN_ME": "Gogora nazazu",
-		"BUTTON_SIGN_IN": "Sartu"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Gehitu kontua"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Bilaketa aurreratua",
 		"TEXT": "Testua",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Aukeratu zure hizkuntza"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Kontua gehitu",
-		"BUTTON_ADD_ACCOUNT": "Gehitu",
-		"TITLE_UPDATE_ACCOUNT": "Kontua eguneratu"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Nortasuna gehitu",
 		"TITLE_UPDATE_IDENTITY": "Nortasuna eguneratu",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login password to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Inportatu OpenPGP gakoa",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Atazak"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Kontuak",
 		"LEGEND_IDENTITIES": "Nortasunak",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Kontuak eta Nortasunak",
-		"BUTTON_ADD_ACCOUNT": "Gehitu kontu bat",
-		"BUTTON_ADD_IDENTITY": "Gehitu identitate bat",
-		"LOADING_PROCESS": "Eguneratzen...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Gehitu identitate bat"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Inportatu Gakoa",

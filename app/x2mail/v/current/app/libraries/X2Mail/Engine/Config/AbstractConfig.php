@@ -6,25 +6,17 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 {
 	private string $sFile;
 
-	private string $sAdditionalFile = '';
-
 	private array $aData;
 
 	private bool $bUseApcCache;
 
 	private string $sFileHeader;
 
-	public function __construct(string $sFileName, string $sFileHeader = '', string $sAdditionalFileName = '')
+	private bool $bReadFailed = false;
+
+	public function __construct(string $sFileName, string $sFileHeader = '')
 	{
 		$this->sFile = \APP_PRIVATE_DATA.'configs/'.\trim($sFileName);
-
-		$sAdditionalFileName = \trim($sAdditionalFileName);
-		if ($sAdditionalFileName) {
-			$sAdditionalFileName = \APP_PRIVATE_DATA.'configs/'.$sAdditionalFileName;
-			if (\file_exists($this->sAdditionalFile)) {
-				$this->sAdditionalFile = $sAdditionalFileName;
-			}
-		}
 
 		$this->sFileHeader = $sFileHeader;
 		$this->aData = $this->defaultValues();
@@ -129,7 +121,7 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 
 	private function cacheKey() : string
 	{
-		return 'config:'.\sha1($this->sFile).':'.\sha1($this->sAdditionalFile).':';
+		return 'config:'.\sha1($this->sFile).':';
 	}
 
 	private function loadDataFromCache() : bool
@@ -138,14 +130,11 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 			$iMTime = \filemtime($this->sFile);
 			$iMTime = \is_int($iMTime) && 0 < $iMTime ? $iMTime : 0;
 
-			$iATime = $this->sAdditionalFile ? \filemtime($this->sAdditionalFile) : 0;
-			$iATime = \is_int($iATime) && 0 < $iATime ? $iATime : 0;
-
 			if (0 < $iMTime) {
 				$sKey = $this->cacheKey();
 
 				$sTimeHash = \apcu_fetch($sKey.'time');
-				if ($sTimeHash && $sTimeHash === \md5($iMTime.'/'.$iATime)) {
+				if ($sTimeHash && $sTimeHash === \md5((string) $iMTime)) {
 					$aFetchData = \apcu_fetch($sKey.'data');
 					if (\is_array($aFetchData)) {
 						$this->aData = $aFetchData;
@@ -164,13 +153,10 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 			$iMTime = \filemtime($this->sFile);
 			$iMTime = \is_int($iMTime) && 0 < $iMTime ? $iMTime : 0;
 
-			$iATime = $this->sAdditionalFile ? \filemtime($this->sAdditionalFile) : 0;
-			$iATime = \is_int($iATime) && 0 < $iATime ? $iATime : 0;
-
 			if (0 < $iMTime) {
 				$sKey = $this->cacheKey();
 
-				\apcu_store($sKey.'time', \md5($iMTime.'/'.$iATime));
+				\apcu_store($sKey.'time', \md5((string) $iMTime));
 				\apcu_store($sKey.'data', $this->aData);
 
 				return true;
@@ -202,15 +188,12 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 		}
 		if (\file_exists($sFile) && \is_readable($sFile)) {
 			if ($this->loadDataFromCache()) {
+				$this->bReadFailed = false;
 				return true;
 			}
 
-			if (\str_ends_with($sFile, '.json')) {
-				$aData = \json_decode(\file_get_contents($sFile), true);
-			} else {
-				$aData = \parse_ini_file($sFile, true);
-			}
-			if ($aData && \count($aData)) {
+			$aData = $this->loadFile($sFile);
+			if (null !== $aData) {
 				foreach ($aData as $sSectionKey => $aSectionValue) {
 					if (\is_array($aSectionValue)) {
 						foreach ($aSectionValue as $sParamKey => $mParamValue) {
@@ -221,37 +204,48 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 
 				unset($aData);
 
-				if (\file_exists($this->sAdditionalFile) && \is_readable($this->sAdditionalFile)) {
-					if (\str_ends_with($this->sAdditionalFile, '.json')) {
-						$aData = \json_decode(\file_get_contents($this->sAdditionalFile), true);
-					} else {
-						$aData = \parse_ini_file($this->sAdditionalFile, true);
-					}
-					if ($aData && \count($aData)) {
-						foreach ($aData as $sSectionKey => $aSectionValue) {
-							if (\is_array($aSectionValue)) {
-								foreach ($aSectionValue as $sParamKey => $mParamValue) {
-									$this->Set($sSectionKey, $sParamKey, $mParamValue);
-								}
-							}
-						}
-					}
-
-					unset($aData);
-				}
-
 				$this->storeDataToCache();
 
+				$this->bReadFailed = false;
 				return true;
 			}
+		}
+
+		// The file is there but could not be read or parsed, most likely because
+		// another request is writing it right now. Saving the defaults over it
+		// would lose every setting, so fail and keep Save() from doing so later.
+		if (\file_exists($sFile)) {
+			$this->bReadFailed = true;
+			\error_log("X2Mail config failed loading {$sFile}");
+			return false;
 		}
 
 		return $this->Save();
 	}
 
+	/**
+	 * Saving is not atomic: an empty or cut off file can be a write in progress
+	 * by another request, so read again a few times before giving up.
+	 */
+	private function loadFile(string $sFile) : ?array
+	{
+		$bJson = \str_ends_with($sFile, '.json');
+		for ($i = 0; $i < 5; ++$i) {
+			$i && \usleep(20000);
+			$sData = @\file_get_contents($sFile);
+			if (false !== $sData && \strlen($sData)) {
+				$aData = $bJson ? \json_decode($sData, true) : @\parse_ini_string($sData, true);
+				if (\is_array($aData)) {
+					return $aData;
+				}
+			}
+		}
+		return null;
+	}
+
 	public function Save() : bool
 	{
-		if (\file_exists($this->sFile) && !\is_writable($this->sFile)) {
+		if ($this->bReadFailed || (\file_exists($this->sFile) && !\is_writable($this->sFile))) {
 			return false;
 		}
 

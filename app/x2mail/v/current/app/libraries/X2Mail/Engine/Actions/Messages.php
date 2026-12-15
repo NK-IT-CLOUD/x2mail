@@ -157,18 +157,6 @@ trait Messages
 	public function DoSendMessage() : array
 	{
 		$oAccount = $this->initMailClientConnection();
-/*
-		$aAuth = $this->GetActionParam('auth', null);
-		if ($aAuth) {
-			$oAccount->setSmtpUser($aAuth['username']);
-			$oAccount->setSmtpPass(new \X2Mail\Engine\SensitiveString($aAuth['password']));
-//			if ($oAccount instanceof AdditionalAccount && !empty($aAuth['remember'])) {
-//				$oMainAccount = $this->getMainAccountFromToken();
-//				$aAccounts = $this->GetAccounts($oMainAccount);
-//				$this->SetAccounts($oMainAccount, $aAccounts);
-//			}
-		}
-*/
 		$oConfig = $this->Config();
 
 		$sSaveFolder = $this->GetActionParam('saveFolder', '');

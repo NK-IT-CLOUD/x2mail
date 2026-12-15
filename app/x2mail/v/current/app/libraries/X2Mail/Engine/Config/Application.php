@@ -10,13 +10,16 @@ class Application extends \X2Mail\Engine\Config\AbstractConfig
 	{
 		parent::__construct('application.ini',
 			'; X2Mail configuration file
-; Please don\'t add custom parameters here, those will be overwritten',
-			APP_CONFIGURATION_NAME);
+; Please don\'t add custom parameters here, those will be overwritten');
 	}
 
 	public function Load() : bool
 	{
 		$bResult = parent::Load();
+
+		if (!$bResult) {
+			return $bResult;
+		}
 
 		$max = \floatval($this->Get('security', 'max_sys_getloadavg', 0));
 		if ($max && \is_callable('sys_getloadavg')) {
@@ -105,10 +108,6 @@ class Application extends \X2Mail\Engine\Config\AbstractConfig
 				$sSectionKey = 'imap';
 				$sParamKey = 'fetch_new_messages';
 			}
-			if ('login_fault_delay' === $sParamKey) {
-				$sSectionKey = 'login';
-				$sParamKey = 'fault_delay';
-			}
 			if ('log_ajax_response_write_limit' === $sParamKey) {
 				$sSectionKey = 'logs';
 				$sParamKey = 'json_response_write_limit';
@@ -155,7 +154,6 @@ class Application extends \X2Mail\Engine\Config\AbstractConfig
 				'language'                    => array('en', 'Language used by default'),
 				'allow_languages_on_settings' => array(false, 'Allow language selection on settings screen'),
 
-				'allow_additional_accounts'   => array(false),
 				'allow_additional_identities' => array(false),
 				'popup_identity' => array(true, 'When identity is not set yet, open identity popup after login'),
 
@@ -227,8 +225,6 @@ When this value is HTTP_HOST, the $_SERVER["HTTP_HOST"] value is used.
 When this value is SERVER_NAME, the $_SERVER["SERVER_NAME"] value is used.
 When this value is gethostname, the gethostname() value is used.
 '),
-
-				'fault_delay' => array(5, 'When login fails, wait N seconds before responding'),
 			),
 
 			'plugins' => array(
@@ -274,8 +270,6 @@ When this value is gethostname, the gethostname() value is used.
 6 = Informational
 7 = Debug'),
 
-				'hide_passwords' => array(true, 'Required for development purposes only.
-Disabling this option is not recommended.'),
 
 				'time_zone' => array('UTC'),
 

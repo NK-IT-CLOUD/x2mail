@@ -3,9 +3,9 @@
 /** @var array $_ */
 \OCP\Util::addStyle('x2mail', 'embed');
 ?>
-<div id="app-content"
+<div id="x2m-notice"
      style="display:flex;align-items:center;justify-content:center;
-            height:100%;text-align:center;padding:2em;">
+            text-align:center;padding:2em;">
     <div>
         <h2 style="margin-bottom:0.5em;">X2Mail</h2>
         <?php if ($_['isOidcLogin']) { ?>

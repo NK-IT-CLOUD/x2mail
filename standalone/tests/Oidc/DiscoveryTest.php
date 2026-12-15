@@ -82,11 +82,16 @@ class DiscoveryTest extends TestCase
         $this->discovery(new MockHandler([new Response(503)]))->load(self::ISS);
     }
 
-    public function testEndSessionOptional(): void
+    public function testMissingEndSessionEndpointIsRejected(): void
     {
+        // Without it a logout would only end the local session and the next
+        // request would sign the user in again through the IdP session.
         $doc = $this->doc();
         unset($doc['end_session_endpoint']);
-        self::assertNull($this->discovery(new MockHandler([new Response(200, [], (string) \json_encode($doc))]))->load(self::ISS)->endSession);
+
+        $this->expectException(OidcException::class);
+        $this->expectExceptionMessage('end_session_endpoint');
+        $this->discovery(new MockHandler([new Response(200, [], (string) \json_encode($doc))]))->load(self::ISS);
     }
 
     public function testStaleCacheFallsBackWhenFetchFails(): void

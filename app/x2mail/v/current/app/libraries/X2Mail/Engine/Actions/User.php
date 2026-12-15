@@ -30,41 +30,9 @@ trait User
 		return $this->oSuggestionsProvider;
 	}
 
-	/**
-	 * @throws \X2Mail\Mail\RuntimeException
-	 */
-	public function DoLogin() : array
-	{
-		try {
-			$oAccount = $this->LoginProcess(
-				\X2Mail\Mail\Base\Utils::Trim($this->GetActionParam('Email', '')),
-				new \X2Mail\Engine\SensitiveString($this->GetActionParam('Password', ''))
-			);
-		} catch (\Throwable $oException) {
-			$this->loginErrorDelay();
-			throw $oException;
-		}
-
-		$sLanguage = $this->GetActionParam('language', '');
-		if ($oAccount && $sLanguage) {
-			$oSettings = $this->SettingsProvider()->Load($oAccount);
-			if ($oSettings) {
-				$sLanguage = $this->ValidateLanguage($sLanguage);
-				$sCurrentLanguage = $oSettings->GetConf('language', '');
-
-				if ($sCurrentLanguage !== $sLanguage) {
-					$oSettings->SetConf('language', $sLanguage);
-					$oSettings->save();
-				}
-			}
-		}
-
-		return $this->DefaultResponse($this->AppData(false));
-	}
-
 	public function DoLogout() : array
 	{
-		$bMain = true; // empty($_COOKIE[self::AUTH_ADDITIONAL_TOKEN_KEY]);
+		$bMain = true;
 		$this->Logout($bMain);
 		return $this->TrueResponse();
 	}
@@ -205,7 +173,6 @@ trait User
 		$this->setSettingsFromParams($oSettingsLocal, 'HideUnsubscribed', 'bool');
 		$this->setSettingsFromParams($oSettingsLocal, 'HideDeleted', 'bool');
 		$this->setSettingsFromParams($oSettingsLocal, 'UnhideKolabFolders', 'bool');
-		$this->setSettingsFromParams($oSettingsLocal, 'ShowUnreadCount', 'bool');
 		$this->setSettingsFromParams($oSettingsLocal, 'CheckMailInterval', 'int');
 
 		return $this->DefaultResponse($oSettings->save() && $oSettingsLocal->save());

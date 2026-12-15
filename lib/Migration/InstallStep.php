@@ -36,22 +36,15 @@ class InstallStep implements IRepairStep
 
     public function run(IOutput $output): void
     {
-        // Migrate legacy snappymail-* appconfig keys to new names (v0.6.0)
-        $keyMap = [
-            'snappymail-autologin-oidc' => 'autologin-oidc',
-            'snappymail-autologin' => 'autologin',
-            'snappymail-autologin-with-email' => 'autologin-with-email',
-        ];
-        foreach ($keyMap as $oldKey => $newKey) {
-            $oldVal = $this->appConfig->getValueString('x2mail', $oldKey, '');
-            if ($oldVal !== '') {
-                $newVal = $this->appConfig->getValueString('x2mail', $newKey, '');
-                if ($newVal === '') {
-                    $this->appConfig->setValueString('x2mail', $newKey, $oldVal);
-                    $output->info("Migrated appconfig key: {$oldKey} → {$newKey}");
-                }
-                $this->appConfig->deleteKey('x2mail', $oldKey);
-            }
+        // The mail login always comes from the single sign-on session; the
+        // switches of the password era have no reader any more.
+        foreach (
+            [
+                'autologin', 'autologin-oidc', 'autologin-with-email',
+                'snappymail-autologin', 'snappymail-autologin-oidc', 'snappymail-autologin-with-email',
+            ] as $key
+        ) {
+            $this->appConfig->deleteKey('x2mail', $key);
         }
 
         $output->info('clearstatcache');
@@ -143,9 +136,7 @@ class InstallStep implements IRepairStep
             \unlink($passfile);
         }
 
-        $oConfig->Save()
-            ? $output->info('Config saved')
-            : $output->info('Config failed');
+        $this->saveConfig($oConfig, $output);
 
         // Check for custom initial config file
         try {
@@ -178,6 +169,20 @@ class InstallStep implements IRepairStep
         } catch (\Throwable $e) {
             // Non-fatal — users will re-authenticate
         }
+    }
+
+    /**
+     * A config that was not written fails the repair step: the settings above
+     * (plugin, app_path, release defaults) would otherwise be missing unnoticed.
+     */
+    private function saveConfig(object $config, IOutput $output): void
+    {
+        /** @var \X2Mail\Engine\Config\Application $config */
+        if (!$config->Save()) {
+            $this->logger->error('X2Mail repair step: the engine config could not be written');
+            throw new \RuntimeException('X2Mail engine config could not be written');
+        }
+        $output->info('Config saved');
     }
 
     /**

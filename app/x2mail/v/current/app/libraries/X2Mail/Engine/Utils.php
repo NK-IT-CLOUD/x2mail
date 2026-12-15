@@ -64,11 +64,7 @@ class Utils
 	{
 		$oActions = \X2Mail\Engine\Api::Actions();
 		$oAccount = $oActions->getAccountFromToken(false);
-//		$oAccount = $oActions->getMainAccountFromToken(false);
 		if ($oAccount) {
-			if ($oAccount instanceof \X2Mail\Engine\Model\AdditionalAccount) {
-				return '2-' . \sha1(APP_SALT.$oAccount->Hash());
-			}
 			return '1-' . \sha1(APP_SALT.$oAccount->Hash());
 		}
 		// Guest/pre-auth branch: derive the per-session secret from the host session
@@ -145,9 +141,7 @@ class Utils
 	public static function saveFile(string $filename, string $data) : void
 	{
 		$dir = \dirname($filename);
-		if (!\is_dir($dir) && !\mkdir($dir, 0700, true)) {
-			throw new \RuntimeException('Failed to create directory "'.$dir.'"');
-		}
+		\X2Mail\Mail\Base\Utils::mkdir($dir);
 		if (false === \file_put_contents($filename, $data)) {
 			throw new \RuntimeException('Failed to save file "'.$filename.'"');
 		}

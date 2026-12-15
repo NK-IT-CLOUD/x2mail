@@ -44,7 +44,16 @@ abstract class IDN
 	{
 //		if ($toAscii && \preg_match('/[^\x20-\x7E]/', $domain)) {
 //		if (!$toAscii && \preg_match('/(^|\\.)xn--/i', $domain)) {
-		return $toAscii ? \strtolower(\idn_to_ascii($domain)) : \idn_to_utf8($domain);
+		// Drafts hold whatever was typed: idn_to_ascii('') throws a ValueError
+		// as of PHP 8.4, and what the converter rejects comes back as false.
+		if ('' === $domain) {
+			return $domain;
+		}
+		$converted = $toAscii ? \idn_to_ascii($domain) : \idn_to_utf8($domain);
+		if (false === $converted) {
+			$converted = $domain;
+		}
+		return $toAscii ? \strtolower($converted) : $converted;
 /*
 		$domain = \explode('.', $domain);
 		foreach ($domain as $k => $v) {

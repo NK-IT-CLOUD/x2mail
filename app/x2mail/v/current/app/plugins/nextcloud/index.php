@@ -224,28 +224,6 @@ class NextcloudPlugin extends \X2Mail\Engine\Plugins\AbstractPlugin
 				'CalDAV' => $this->Config()->Get('plugin', 'calendar', false)
 //				'WebDAV_files' => $sWebDAV . '/files/' . $sUID
 			];
-			if (empty($aResult['Auth'])) {
-				$appConfig = \OCP\Server::get(\OCP\IAppConfig::class);
-				$userConfig = \OCP\Server::get(\OCP\Config\IUserConfig::class);
-				$sEmail = '';
-				if ($appConfig->getValueString('x2mail', 'autologin', '')
-					|| $appConfig->getValueString('x2mail', 'autologin-with-email', '')) {
-					// Always use NC profile email, never bare UID
-					$sEmail = $userConfig->getValueString($sUID, 'settings', 'email', '')
-						?: $ocUser->getEMailAddress()
-						?: $sUID;
-				} else {
-					\X2Mail\Engine\Log::debug('Nextcloud', 'autologin is off');
-				}
-				$sCustomEmail = $userConfig->getValueString($sUID, 'x2mail', 'email', '');
-				if ($sCustomEmail) {
-					$sEmail = $sCustomEmail;
-				}
-				if (!$sEmail) {
-					$sEmail = $ocUser->getEMailAddress();
-				}
-				$aResult['DevEmail'] = $sEmail ?: '';
-			}
 		}
 	}
 

@@ -4,6 +4,38 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.8.9] — 2026-12-15
+
+### Security
+- Input that reaches the mail server is validated and refused when invalid, instead of being cleaned: folder names, search and sort values, message ranges, Sieve script names, sender and recipient addresses
+- GnuPG: key ids are accepted as hex only, and the name of a new key can no longer be read as a command option
+- Folder names, message tags, sender names without an address and attachment names in the print window are shown as text, never as HTML
+- External image proxy: IPv4 addresses embedded in IPv6 (NAT64, 6to4) are checked like IPv4, and failures answer without details
+- The request token is compared in constant time and never written to the log
+- An expired or missing sign-in token leads to the sign-in-again page; no outdated token is sent to the mail server
+- Standalone webmail: the access token must belong to the signed-in user, and the HTTP library is updated (guzzle 8.7.0)
+
+### Added
+- A user who never saved an identity gets the name from single sign-on as sender name, and the identity dialog no longer opens at every start
+
+### Changed
+- A mail server or connection failure is no longer reported as a failed login
+- Standalone webmail: the identity provider must offer a logout endpoint (`end_session_endpoint`)
+
+### Fixed
+- Folders that were never subscribed can be deleted
+- New-mail sound in Nextcloud
+- Links in plain-text mails no longer include a closing bracket
+- Thread view in large folders; search hits with encoded characters open the result list
+- Editor: first Enter in a reply, list shortcut, faster link detection
+- Recipient lists with more than 100 addresses, contacts with multi-value fields, storing a generated OpenPGP private key, mail parts without a content type
+- The setup wizard keeps admin overrides and reports when the configuration could not be written
+- Settings are not overwritten with defaults after a failed read
+
+### Removed
+- Password login: the login form, additional accounts, account switching and the password prompts for stored keys. X2Mail signs in through single sign-on only
+- The options `autologin`, `autologin-oidc`, `autologin-with-email`, `allow_additional_accounts` and `login_fault_delay`, and the log option to show secrets
+
 ## [0.8.8] — 2026-11-09
 
 ### Security

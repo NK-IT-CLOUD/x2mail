@@ -131,13 +131,8 @@ class FileStorage implements \X2Mail\Engine\Providers\Files\IFiles
 
 	private function generateFullFileName(\X2Mail\Engine\Model\Account $oAccount, string $sKey, bool $bMkDir = false) : string
 	{
-		if ($oAccount instanceof \X2Mail\Engine\Model\AdditionalAccount) {
-			$sEmail = $oAccount->ParentEmail();
-			$sSubEmail = $oAccount->Email();
-		} else {
-			$sEmail = $oAccount->Email();
-			$sSubEmail = '';
-		}
+		$sEmail = $oAccount->Email();
+		$sSubEmail = '';
 
 		$aEmail = \explode('@', $sEmail ?: 'nobody@unknown.tld');
 		$sDomain = \trim(1 < \count($aEmail) ? \array_pop($aEmail) : '');

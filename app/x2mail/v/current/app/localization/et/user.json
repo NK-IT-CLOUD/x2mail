@@ -44,14 +44,7 @@
 		"TEXT": "Tekst",
 		"ATTACHMENTS": "Manused"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Logi sisse",
-		"LABEL_SIGN_ME": "Pea mind meeles",
-		"BUTTON_SIGN_IN": "Sisene"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Lisa konto"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Täpsem otsing",
 		"TEXT": "Tekst",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Vali oma keel"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Lisan konto",
-		"BUTTON_ADD_ACCOUNT": "Lisa",
-		"TITLE_UPDATE_ACCOUNT": "Muudan kontot"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Lisan identiteedi",
 		"TITLE_UPDATE_IDENTITY": "Muudan identiteeti",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Impordi OpenPGP võti",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Kontod",
 		"LEGEND_IDENTITIES": "Identiteedid",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Kontod ja identiteedid",
-		"BUTTON_ADD_ACCOUNT": "Lisa konto",
-		"BUTTON_ADD_IDENTITY": "Lisa identiteet",
-		"LOADING_PROCESS": "Värskendan...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Lisa identiteet"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Impordi võti",

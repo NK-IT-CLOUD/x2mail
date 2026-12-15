@@ -159,6 +159,23 @@ class EngineHelper
     }
 
     /**
+     * Display name of the SSO user, the default sender name until the user
+     * saves an identity. user_oidc keeps it in step with the display name
+     * claim at every login. Null when Nextcloud has no name of its own for the
+     * user (getDisplayName() then answers with the uid).
+     */
+    public function getSsoName(): ?string
+    {
+        $uid = $this->getSsoUid();
+        $user = $this->userSession->getUser();
+        if ($uid === null || $user === null || $user->getUID() !== $uid) {
+            return null;
+        }
+        $name = \trim($user->getDisplayName());
+        return $name === '' || $name === $uid ? null : $name;
+    }
+
+    /**
      * Returns the current Nextcloud session id, or null if unavailable.
      *
      * Stable per session (changes only on NC session regeneration), it is the
@@ -297,28 +314,29 @@ class EngineHelper
 
     public function isOIDCLogin(): bool
     {
-        if ($this->appConfig->getValueString('x2mail', 'autologin-oidc', '0') !== '0') {
-            if ($this->appManager->isEnabledForUser('user_oidc')) {
-                if ($this->session->get('is_oidc')) {
-                    if ($this->session->get('oidc_access_token')) {
-                        return true;
-                    }
-                    \X2Mail\Engine\Log::debug('Nextcloud', 'OIDC access_token missing');
-                } else {
-                    \X2Mail\Engine\Log::debug('Nextcloud', 'No OIDC login');
+        if ($this->appManager->isEnabledForUser('user_oidc')) {
+            if ($this->session->get('is_oidc')) {
+                if ($this->session->get('oidc_access_token')) {
+                    return true;
                 }
+                \X2Mail\Engine\Log::debug('Nextcloud', 'OIDC access_token missing');
             } else {
-                \X2Mail\Engine\Log::debug('Nextcloud', 'OIDC login disabled');
+                \X2Mail\Engine\Log::debug('Nextcloud', 'No OIDC login');
             }
+        } else {
+            \X2Mail\Engine\Log::debug('Nextcloud', 'user_oidc is not enabled');
         }
         return false;
     }
 
     /**
      * Single source for the OIDC access token used for IMAP/SMTP OAUTHBEARER.
-     * With an audience configured only the exchanged token is used (null if the
-     * exchange fails). Without one: fresh login token via user_oidc public
-     * event -> cached session value (last resort).
+     * With an audience configured only the exchanged token is used; without
+     * one the login token user_oidc stores and refreshes (public event). Null,
+     * with an error in the log, if user_oidc yields no token or one that is
+     * expired: user_oidc hands back the stored token unchanged when it cannot
+     * refresh it. The copy of the login token in the session
+     * ('oidc_access_token') is never sent; its lifetime is unknown.
      *
      * Pass $audienceOverride / $scopesOverride (e.g. from the setup wizard
      * Test Login) to use the typed values instead of the stored ones; null
@@ -350,12 +368,13 @@ class EngineHelper
         }
 
         $fresh = $this->dispatchTokenEvent('OCA\\UserOIDC\\Event\\ExternalTokenRequestedEvent', null);
-        if ($fresh !== null) {
-            return $fresh;
+        if ($fresh === null) {
+            $this->logger->error(
+                'user_oidc yielded no valid login token; mail login refused (sign in again via SSO; '
+                . 'user_oidc must store the login token: store_login_token=1)'
+            );
         }
-
-        $sessionToken = $this->session->get('oidc_access_token');
-        return \is_string($sessionToken) && $sessionToken !== '' ? $sessionToken : null;
+        return $fresh;
     }
 
     /** @param list<string> $extraScopes */
@@ -385,6 +404,14 @@ class EngineHelper
             }
             $access = $token->getAccessToken();
             if (!\is_string($access) || $access === '') {
+                return null;
+            }
+            if (!\method_exists($token, 'isExpired')) {
+                $this->logger->warning('OIDC token (' . $eventClass . ') has no expiry information; not used');
+                return null;
+            }
+            if ($token->isExpired()) {
+                $this->logger->warning('OIDC token (' . $eventClass . ') is expired and was not refreshed; not used');
                 return null;
             }
             if (\method_exists($token, 'getExpiresInFromNow')) {

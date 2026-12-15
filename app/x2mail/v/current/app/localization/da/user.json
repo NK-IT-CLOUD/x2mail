@@ -44,14 +44,7 @@
 		"TEXT": "Tekst",
 		"ATTACHMENTS": "Vedhæftninger"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Brugernavn",
-		"LABEL_SIGN_ME": "Husk mig",
-		"BUTTON_SIGN_IN": "Log ind"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Tilføj konto"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Avanceret søgning",
 		"TEXT": "Tekst",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Vælg sprog"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Tilføj konto",
-		"BUTTON_ADD_ACCOUNT": "Tilføj",
-		"TITLE_UPDATE_ACCOUNT": "Opdater konto"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Tilføj identitet",
 		"TITLE_UPDATE_IDENTITY": "Opdater identitet",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importer OpenPGP nøgle",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Kontoer",
 		"LEGEND_IDENTITIES": "Identiteter",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Kontoer og identiteter",
-		"BUTTON_ADD_ACCOUNT": "Tilføj konto",
-		"BUTTON_ADD_IDENTITY": "Tilføj identitet?",
-		"LOADING_PROCESS": "Opdaterer...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Tilføj identitet?"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Importer nøgle",

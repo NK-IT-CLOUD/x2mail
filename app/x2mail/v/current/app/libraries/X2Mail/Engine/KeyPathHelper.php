@@ -4,11 +4,6 @@ namespace X2Mail\Engine;
 
 class KeyPathHelper
 {
-	static public function SsoCacherKey(string $sSsoHash) : string
-	{
-		return '/Sso/Data/'.$sSsoHash.'/Login/';
-	}
-
 	static public function ReadReceiptCache(string $sEmail, string $sFolderFullName, int $iUid) : string
 	{
 		return '/ReadReceipt/'.$sEmail.'/'.$sFolderFullName.'/'.$iUid;

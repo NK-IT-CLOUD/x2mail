@@ -178,7 +178,7 @@ class SearchCriterias
 				}
 			} else {
 				if (isset($aLines['IN']) && $oImapClient->hasCapability('MULTISEARCH') && \in_array($aLines['IN'], ['subtree','subtree-one','mailboxes'])) {
-					$aCriteriasResult[] = "IN ({$aLines['IN']} \"{$sFolderName}\")";
+					$aCriteriasResult[] = "IN ({$aLines['IN']} {$oImapClient->EscapeFolderName($sFolderName)})";
 				}
 
 				if (isset($aLines['EMAIL'])) {
@@ -210,10 +210,12 @@ class SearchCriterias
 							break;
 						case 'KEYWORD':
 							$aCriteriasResult[] = $sName;
-							$aCriteriasResult[] = static::escapeSearchString(
-								$oImapClient,
-								\X2Mail\Mail\Base\Utils::Utf8ToUtf7Modified($sRawValue)
-							);
+							// RFC 3501: flag-keyword = atom. Strict servers refuse a quoted keyword,
+							// so a plain keyword is sent as it is and only an odd one is quoted
+							$sKeyword = \X2Mail\Mail\Base\Utils::Utf8ToUtf7Modified($sRawValue);
+							$aCriteriasResult[] = \preg_match('/^[A-Za-z0-9_$.\-]+$/D', $sKeyword)
+								? $sKeyword
+								: static::escapeSearchString($oImapClient, $sKeyword);
 							break;
 
 						case 'TO':
@@ -366,13 +368,22 @@ class SearchCriterias
 		return $search;
 	}
 
+	/**
+	 * @throws \ValueError
+	 */
 	public static function escapeSearchString(\X2Mail\Mail\Imap\ImapClient $oImapClient, string $sSearch) : string
 	{
 //		return $oImapClient->EscapeString($sSearch);
 //		return \X2Mail\Mail\Base\Utils::IsAscii($sSearch) || $oImapClient->hasCapability('QQMail'))
-		return (\X2Mail\Mail\Base\Utils::IsAscii($sSearch) || !$oImapClient->hasCapability('LITERAL+'))
-			? $oImapClient->EscapeString($sSearch)
-			: '{'.\strlen($sSearch).'}'."\r\n{$sSearch}";
+		if (\X2Mail\Mail\Base\Utils::IsAscii($sSearch) || !$oImapClient->hasCapability('LITERAL+')) {
+			return $oImapClient->EscapeString($sSearch);
+		}
+		// The literal is sent without waiting for the server: if the server
+		// refuses it, the rest of the value is read as commands.
+		if (\preg_match('/[\r\n\x00]/', $sSearch)) {
+			throw new \ValueError('Disallowed CR, LF or NUL in search string');
+		}
+		return '{'.\strlen($sSearch).'}'."\r\n{$sSearch}";
 	}
 
 	private static function parseSearchDate(string $sDate) : int

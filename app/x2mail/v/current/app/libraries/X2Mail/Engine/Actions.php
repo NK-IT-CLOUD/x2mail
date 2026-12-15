@@ -23,12 +23,6 @@ class Actions
 	 */
 	const AUTH_SPEC_TOKEN_KEY = 'x2maccount';
 
-	/**
-	 * This session cookie optionally contains a \X2Mail\Engine\Model\AdditionalAccount
-	 * Value is Base64 EncryptToJSON
-	 */
-	const AUTH_ADDITIONAL_TOKEN_KEY = 'x2madditional';
-
 	const APP_DUMMY = '********';
 
 	/**
@@ -400,7 +394,6 @@ class Actions
 		return $this->MailClient()->ImapClient();
 	}
 
-	// Stores data in AdditionalAccount else MainAccount
 	public function LocalStorageProvider(): Providers\Storage
 	{
 		if (!$this->oLocalStorageProvider) {
@@ -597,7 +590,6 @@ class Actions
 						'AllowDraftAutosave' => (bool) $oConfig->Get('defaults', 'allow_draft_autosave', true),
 						'ContactsAutosave' => (bool) $oConfig->Get('defaults', 'contacts_autosave', true)
 					],
-					// MainAccount or AdditionalAccount
 					$this->getAccountData($oAccount)
 				);
 
@@ -737,17 +729,6 @@ class Actions
 		return $aResult;
 	}
 
-	protected function loginErrorDelay(): void
-	{
-		$iDelay = (int) $this->oConfig->Get('login', 'fault_delay', 0);
-		if (0 < $iDelay) {
-			$seconds = $iDelay - (\microtime(true) - $_SERVER['REQUEST_TIME_FLOAT']);
-			if (0 < $seconds) {
-				\usleep(\intval($seconds * 1000000));
-			}
-		}
-	}
-
 	public function DoPing(): array
 	{
 		return $this->DefaultResponse('Pong');
@@ -806,7 +787,6 @@ class Actions
 		if (!$aResult) {
 			$oConfig = $this->oConfig;
 			$aResult = array(
-				Capa::ADDITIONAL_ACCOUNTS->value   => (bool) $oConfig->Get('webmail', 'allow_additional_accounts', false),
 				Capa::ATTACHMENT_THUMBNAILS->value => (bool) $oConfig->Get('interface', 'show_attachment_thumbnail', true)
 					&& ($bAdmin
 						|| \extension_loaded('gd')
@@ -872,8 +852,16 @@ class Actions
 		if ($oAccount && !$this->ImapClient()->IsLoggined()) {
 			try {
 				$oAccount->ImapConnectAndLogin($this->oPlugins, $this->ImapClient(), $this->oConfig);
-			} catch (\X2Mail\Mail\Net\Exceptions\ConnectionException $oException) {
+			} catch (\X2Mail\Mail\Net\Exceptions\ConnectionException
+				| \X2Mail\Mail\Net\Exceptions\SocketReadException
+				| \X2Mail\Mail\Net\Exceptions\SocketReadTimeoutException
+				| \X2Mail\Mail\Net\Exceptions\SocketWriteException $oException) {
 				throw new Exceptions\ClientException(Notifications::ConnectionError->value, $oException);
+			} catch (\X2Mail\Mail\Imap\Exceptions\LoginBadCredentialsException $oException) {
+				throw new Exceptions\ClientException(Notifications::AuthError->value, $oException);
+			} catch (\X2Mail\Mail\Imap\Exceptions\NegativeResponseException $oException) {
+				// The server answered, but did not judge the login (RFC 5530 UNAVAILABLE and the like)
+				throw new Exceptions\ClientException(Notifications::MailServerError->value, $oException);
 			} catch (\Throwable $oException) {
 				throw new Exceptions\ClientException(Notifications::AuthError->value, $oException);
 			}

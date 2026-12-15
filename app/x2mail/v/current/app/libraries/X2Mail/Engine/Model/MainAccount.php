@@ -22,31 +22,11 @@ class MainAccount extends Account
 		return $oAccount instanceof MainAccount ? $oAccount : null;
 	}
 
-	public function resealCryptKey(SensitiveString $oOldPass) : bool
-	{
-		$oStorage = \X2Mail\Engine\Api::Actions()->StorageProvider();
-		$sKey = $oStorage->Get($this, StorageType::ROOT->value, '.cryptkey');
-		if ($sKey) {
-			$sKey = \X2Mail\Engine\Crypt::DecryptFromJSON($sKey, $oOldPass);
-			if (!$sKey) {
-				throw new ClientException(Notifications::CryptKeyError->value);
-			}
-			$sKey = \X2Mail\Engine\Crypt::EncryptToJSON($sKey, $this->ImapPass());
-			if ($sKey) {
-				$this->sCryptKey = null;
-				if (\X2Mail\Engine\Api::Actions()->StorageProvider()->Put($this, StorageType::ROOT->value, '.cryptkey', $sKey)) {
-					return true;
-				}
-			}
-		}
-		return false;
-	}
-
 	public function CryptKey() : string
 	{
 		if (!$this->sCryptKey) {
-			// Seal the cryptkey so that people who change their login password
-			// can use the old password to re-seal the cryptkey
+			// X2Mail: the key is sealed with the SSO placeholder of the account
+			// ('oidc_login|<uid>'); there is no password it could be re-sealed from.
 			$oStorage = \X2Mail\Engine\Api::Actions()->StorageProvider();
 			$sKey = $oStorage->Get($this, StorageType::ROOT->value, '.cryptkey');
 			if (!$sKey) {

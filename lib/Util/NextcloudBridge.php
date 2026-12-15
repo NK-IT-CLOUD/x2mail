@@ -32,6 +32,11 @@ final class NextcloudBridge implements HostBridge
         return $this->helper->getSsoUid();
     }
 
+    public function ssoName(): ?string
+    {
+        return $this->helper->getSsoName();
+    }
+
     public function sessionSeed(): ?string
     {
         return $this->helper->getNcSessionId();

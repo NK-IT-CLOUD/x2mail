@@ -44,14 +44,7 @@
 		"TEXT": "Nội dung trong mail",
 		"ATTACHMENTS": "Phần đính kèm"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Đăng nhập",
-		"LABEL_SIGN_ME": "Nhớ tên tôi",
-		"BUTTON_SIGN_IN": "Đăng nhập"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Thêm tài khoản"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Tìm kiếm nâng cao",
 		"TEXT": "Nội dung trong mail",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Chọn ngôn ngữ"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Thêm tài khoản",
-		"BUTTON_ADD_ACCOUNT": "Thêm vào",
-		"TITLE_UPDATE_ACCOUNT": "Cập nhật tài khoản"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Thêm tên gọi mới",
 		"TITLE_UPDATE_IDENTITY": "Cập nhật tên gọi",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Nhập mật mã OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tác vụ nhỏ"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Tài khoản",
 		"LEGEND_IDENTITIES": "Tên gọi",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Tài khoản và Tên gọi",
-		"BUTTON_ADD_ACCOUNT": "Thêm một tài khoản",
-		"BUTTON_ADD_IDENTITY": "Thêm một tên gọi",
-		"LOADING_PROCESS": "Đang cập nhật...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Thêm một tên gọi"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Nhập mật mã",

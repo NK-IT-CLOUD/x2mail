@@ -44,14 +44,7 @@
 		"TEXT": "キーワード",
 		"ATTACHMENTS": "添付ファイル"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "ログイン",
-		"LABEL_SIGN_ME": "サインイン状態を保持する",
-		"BUTTON_SIGN_IN": "サインイン"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "アカウントを追加"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "高度な検索",
 		"TEXT": "キーワード",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "言語を選択"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "アカウントを追加しますか",
-		"BUTTON_ADD_ACCOUNT": "追加",
-		"TITLE_UPDATE_ACCOUNT": "アカウント更新しますか"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "メールの表示名を追加しますか",
 		"TITLE_UPDATE_IDENTITY": "メールの表示名を更新しますか",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "OpenPGPキーをインポート",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "アカウント一覧",
 		"LEGEND_IDENTITIES": "表示名",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "アカウトと表示名",
-		"BUTTON_ADD_ACCOUNT": "アカウントを追加",
-		"BUTTON_ADD_IDENTITY": "表示名を追加",
-		"LOADING_PROCESS": "更新中",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "表示名を追加"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "キーをインポート",

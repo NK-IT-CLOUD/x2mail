@@ -483,8 +483,7 @@
 }
 
 #x2m-app .btn.btn-success,
-#x2m-app button.btn-success,
-#x2m-app button.btn.buttonLogin {
+#x2m-app button.btn-success {
 	color: var(--nc-color-primary-element-text) !important;
 	background-color: var(--nc-color-primary-element) !important;
 	border-color: var(--nc-color-primary-element) !important;
@@ -493,17 +492,14 @@
 #x2m-app .btn.btn-success:hover,
 #x2m-app .btn.btn-success:focus,
 #x2m-app button.btn-success:hover,
-#x2m-app button.btn-success:focus,
-#x2m-app button.btn.buttonLogin:hover,
-#x2m-app button.btn.buttonLogin:focus {
+#x2m-app button.btn-success:focus {
 	color: var(--nc-color-primary-element-text) !important;
 	background-color: var(--nc-color-primary-element-hover) !important;
 	border-color: var(--nc-color-primary-element-hover) !important;
 }
 
 #x2m-app .btn.btn-success:active,
-#x2m-app button.btn-success:active,
-#x2m-app button.btn.buttonLogin:active {
+#x2m-app button.btn-success:active {
 	color: var(--nc-color-primary-element-text-dark) !important;
 	background-color: var(--nc-color-primary-element-hover) !important;
 	border-color: var(--nc-color-primary-element-hover) !important;
@@ -1297,47 +1293,8 @@ html.x2m-mobile.x2m-left-panel-disabled #x2m-app #x2m-left {
 	height: 100%;
 }
 
-#x2m-app .LoginView .descWrapper {
-	color: var(--nc-color-main-text);
-}
-
-#x2m-app .LoginView .alert {
-	position: unset;
-}
-
-#x2m-app .LoginView form {
-	min-width: 250px;
-	max-width: 500px;
-	width: 90%;
-
-	background-color: var(--nc-color-main-background);
-	border: unset;
-	border-radius: var(--nc-border-radius-large);
-	box-shadow: 0 0 10px var(--nc-color-box-shadow);
-	color: var(--nc-color-main-text);
-}
-
-#x2m-app .LoginView .controls>.fontastic:first-child {
-	padding: unset;
-	left: 10px;
-}
-
-#x2m-app .LoginView .controls span.fontastic {
-	user-select: none;
-}
-
-#x2m-app .LoginView .controls span.fontastic:active,
-#x2m-app .LoginView .controls span.fontastic:hover {
-	background: unset;
-}
-
-#x2m-app .LoginView .controls input:not([type="checkbox"]) {
-	padding-left: 30px;
-}
-
 #x2m-app #x2m-loading[hidden],
-#x2m-app #x2m-loading-error[hidden],
-#x2m-app .LoginView .alert[hidden] {
+#x2m-app #x2m-loading-error[hidden] {
 	display: none;
 }
 

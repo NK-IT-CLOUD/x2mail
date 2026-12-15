@@ -44,14 +44,7 @@
 		"TEXT": "Teks",
 		"ATTACHMENTS": "Lampiran"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Login",
-		"LABEL_SIGN_ME": "Ingat Saya",
-		"BUTTON_SIGN_IN": "Masuk"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Tambah Akun"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Pencarian Rinci",
 		"TEXT": "Teks",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Pilih bahasa"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Tambah Akun",
-		"BUTTON_ADD_ACCOUNT": "Tambah",
-		"TITLE_UPDATE_ACCOUNT": "Perbarui Akun"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Tambah Identitas",
 		"TITLE_UPDATE_IDENTITY": "Perbarui Identitas",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Impor kunci OpenPGP",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Akun",
 		"LEGEND_IDENTITIES": "Identitas",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Akun dan identitas",
-		"BUTTON_ADD_ACCOUNT": "Tambahkan akun",
-		"BUTTON_ADD_IDENTITY": "Tambahkan identitas",
-		"LOADING_PROCESS": "Memperbarui...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Tambahkan identitas"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Impor kunci",

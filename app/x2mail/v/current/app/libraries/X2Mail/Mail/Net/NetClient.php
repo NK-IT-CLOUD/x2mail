@@ -228,7 +228,7 @@ abstract class NetClient
 
 		$sRaw .= "\r\n";
 
-		$bFake = \strlen($sFakeRaw) && $this->oLogger && !$this->oLogger->ShowSecrets();
+		$bFake = \strlen($sFakeRaw) && $this->oLogger;
 		if ($bFake) {
 			$sFakeRaw .= "\r\n";
 		}

@@ -44,14 +44,7 @@
 		"TEXT": "Tekst",
 		"ATTACHMENTS": "Bijlagen"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Inlognaam",
-		"LABEL_SIGN_ME": "Aangemeld blijven",
-		"BUTTON_SIGN_IN": "Aanmelden"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Account toevoegen"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Geavanceerd zoeken",
 		"TEXT": "Tekst",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Kies uw taal"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Account toevoegen",
-		"BUTTON_ADD_ACCOUNT": "Toevoegen",
-		"TITLE_UPDATE_ACCOUNT": "Account wijzigen"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Identiteit toevoegen",
 		"TITLE_UPDATE_IDENTITY": "Identiteit bijwerken",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Privésleutel",
 		"CHANGE_PASS": "Wijzig wachtwoord",
 		"CURRENT_PASS": "Huidige wachtwoord",
-		"NEW_PASS": "Nieuwe wachtwoord",
-		"ASK_CRYPTKEY_PASS": "Uw login wachtwoord is veranderd. Vul uw oude login wachtwoord in om de data te ontsleutelen."
+		"NEW_PASS": "Nieuwe wachtwoord"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Importeer OpenPGP sleutel",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Taken"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Account Lijst",
 		"LEGEND_IDENTITIES": "Identiteiten",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Accounts en Identiteiten",
-		"BUTTON_ADD_ACCOUNT": "Account toevoegen",
-		"BUTTON_ADD_IDENTITY": "Identiteit toevoegen",
-		"LOADING_PROCESS": "Account lijst aan het bijwerken",
-		"SHOW_UNREAD": "Toon het aantal ongelezen berichten"
+		"BUTTON_ADD_IDENTITY": "Identiteit toevoegen"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Importeer sleutel",

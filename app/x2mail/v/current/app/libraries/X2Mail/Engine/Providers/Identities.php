@@ -50,12 +50,33 @@ class Identities extends AbstractProvider
 		// If no primary identity is found, generate default one from account info
 		if (!$primaryIdentity) {
 			$primaryIdentity = new Identity('', $account->Email());
-			$primaryIdentity->exists = !\X2Mail\Engine\Api::Config()->Get('webmail', 'popup_identity', true);
+			// X2Mail: the name of the SSO session is the sender name until the user
+			// saves an identity; only without one the identity dialog opens at start.
+			$sSsoName = $this->ssoNameFor($account);
+			if ('' !== $sSsoName) {
+				$primaryIdentity->SetName($sSsoName);
+			} else {
+				$primaryIdentity->exists = !\X2Mail\Engine\Api::Config()->Get('webmail', 'popup_identity', true);
+			}
 			$identities[] = $primaryIdentity;
 		}
 
 		// Return only primary identity or all identities
 		return $allowMultipleIdentities ? $identities : [$primaryIdentity];
+	}
+
+	/**
+	 * Name of the SSO user when the account is the SSO user's own mailbox,
+	 * otherwise ''. A name with control characters is not used.
+	 */
+	private function ssoNameFor(Account $account): string
+	{
+		$oHost = \X2Mail\Engine\Host::get();
+		if (0 !== \strcasecmp($account->Email(), (string) $oHost->ssoEmail())) {
+			return '';
+		}
+		$sName = \trim((string) $oHost->ssoName());
+		return \preg_match('/[\x00-\x1F\x7F]/', $sName) ? '' : $sName;
 	}
 
 	public function UpdateIdentity(Account $account, Identity $identity)

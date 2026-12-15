@@ -93,7 +93,9 @@ final class Discovery
             $this->https($doc, 'token_endpoint'),
             $this->https($doc, 'userinfo_endpoint'),
             $this->https($doc, 'jwks_uri'),
-            isset($doc['end_session_endpoint']) ? $this->https($doc, 'end_session_endpoint') : null,
+            // Required: without it a logout would leave the IdP session alive
+            // and the next request would sign the user in again.
+            $this->https($doc, 'end_session_endpoint'),
         );
     }
 

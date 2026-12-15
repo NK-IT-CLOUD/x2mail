@@ -44,14 +44,7 @@
 		"TEXT": "Besedilo",
 		"ATTACHMENTS": "Priloge"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "Prijava",
-		"LABEL_SIGN_ME": "Zapomni si prijavo",
-		"BUTTON_SIGN_IN": "Prijavi se"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "Dodaj račun"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "Napredno iskanje",
 		"TEXT": "Besedilo",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "Izberite jezik"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "Dodam račun",
-		"BUTTON_ADD_ACCOUNT": "Dodaj",
-		"TITLE_UPDATE_ACCOUNT": "Posodobim račun"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "Dodam identiteto",
 		"TITLE_UPDATE_IDENTITY": "Posodobim identiteto",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "Private key",
 		"CHANGE_PASS": "Change passphrase",
 		"CURRENT_PASS": "Current passphrase",
-		"NEW_PASS": "New passphrase",
-		"ASK_CRYPTKEY_PASS": "Your login passphrase has changed. Please fill in your old login passphrase to decrypt data"
+		"NEW_PASS": "New passphrase"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "Uvoz OpenPGP ključa",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "Tasks"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "Računi",
 		"LEGEND_IDENTITIES": "Identitete",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "Računi in identitete",
-		"BUTTON_ADD_ACCOUNT": "Dodaj račun",
-		"BUTTON_ADD_IDENTITY": "Dodaj identiteto",
-		"LOADING_PROCESS": "Posodabljanje...",
-		"SHOW_UNREAD": "Show unread messages count"
+		"BUTTON_ADD_IDENTITY": "Dodaj identiteto"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "Uvozi ključ",

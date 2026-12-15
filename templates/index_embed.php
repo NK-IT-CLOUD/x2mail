@@ -22,7 +22,11 @@ print_unescaped(
     <?php print_unescaped($_['BaseTemplates']); ?>
 </div>
 <?php
-$nonce = $_['BaseAppBootScriptNonce'];
+// Nextcloud passes the nonce of its Content-Security-Policy header to every template.
+$nonce = $_['cspNonce'] ?? '';
+if (!\is_string($nonce) || $nonce === '') {
+    throw new \RuntimeException('X2Mail: Nextcloud provided no CSP nonce for the boot script');
+}
 $js = $_['BaseAppBootScript'] . $_['BaseLanguage'];
 print_unescaped(
     '<script nonce="' . $nonce

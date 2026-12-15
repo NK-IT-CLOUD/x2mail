@@ -44,14 +44,7 @@
 		"TEXT": "内容",
 		"ATTACHMENTS": "附件"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "登录",
-		"LABEL_SIGN_ME": "记住我",
-		"BUTTON_SIGN_IN": "登录"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "添加账户"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "高级搜索",
 		"TEXT": "内容",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "选择语言"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "添加账户",
-		"BUTTON_ADD_ACCOUNT": "添加",
-		"TITLE_UPDATE_ACCOUNT": "更新账户"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "添加身份",
 		"TITLE_UPDATE_IDENTITY": "更新身份",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "私钥",
 		"CHANGE_PASS": "修改密码",
 		"CURRENT_PASS": "当前密码",
-		"NEW_PASS": "新密码",
-		"ASK_CRYPTKEY_PASS": "您的密码已更改。请输入您的旧登录密码解密数据"
+		"NEW_PASS": "新密码"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "导入 OpenPGP 密钥",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "任务"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "账户列表",
 		"LEGEND_IDENTITIES": "身份",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "账户与身份",
-		"BUTTON_ADD_ACCOUNT": "添加一个账户",
-		"BUTTON_ADD_IDENTITY": "添加一个身份",
-		"LOADING_PROCESS": "更新账户列表中",
-		"SHOW_UNREAD": "显示未读消息数量"
+		"BUTTON_ADD_IDENTITY": "添加一个身份"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "导入 密钥",

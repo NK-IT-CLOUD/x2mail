@@ -15,8 +15,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 class Status extends Command
 {
-    private const APP_ID = 'x2mail';
-
     public function __construct(
         private IAppConfig $appConfig,
         private DomainConfigService $domainService,
@@ -83,14 +81,9 @@ class Status extends Command
 
         // SSO/OIDC status
         $output->writeln('<comment>SSO Configuration:</comment>');
-        $oidcEnabled = $this->appConfig->getValueString(self::APP_ID, 'autologin-oidc', '0') === '1';
-        $autologin = $this->appConfig->getValueString(self::APP_ID, 'autologin', '0') === '1';
-
         $userOidc = $this->appManager->isEnabledForUser('user_oidc');
         $provider = $userOidc ? 'user_oidc' : 'none';
 
-        $output->writeln('  OIDC auto-login: ' . ($oidcEnabled ? '<info>enabled</info>' : 'disabled'));
-        $output->writeln('  Autologin:       ' . ($autologin ? '<info>enabled</info>' : 'disabled'));
         $providerLabel = $provider === 'none'
             ? '<error>user_oidc not installed</error>'
             : "<info>{$provider}</info>";
@@ -100,7 +93,8 @@ class Status extends Command
             $storeToken = $this->appConfig->getValueString(
                 'user_oidc',
                 'store_login_token',
-                '0'
+                '0',
+                lazy: true
             );
             $tokenLabel = $storeToken === '1'
                 ? '<info>enabled</info>'

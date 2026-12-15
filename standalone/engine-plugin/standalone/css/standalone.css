@@ -48,10 +48,6 @@
 	margin-left: 20px;
 }
 
-#x2m-app .LoginView .fontastic + input {
-	padding-left: 30px;
-}
-
 #x2m-app .loading::after {
 	display: none;
 }

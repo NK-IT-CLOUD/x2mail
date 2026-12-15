@@ -31,6 +31,14 @@ This stylesheet is used when X2Mail runs in embed mode.
 	min-height: 100%;
 }
 
+/* Notice pages (not configured, sign-in required) */
+#x2m-notice {
+	background-color: var(--color-main-background);
+	flex-basis: 100vw;
+	height: 100%;
+	overflow: auto;
+}
+
 #x2m-app .squire-wysiwyg {
 	min-width: 100%;
 	min-height: 100%;
@@ -84,10 +92,6 @@ This stylesheet is used when X2Mail runs in embed mode.
 #x2m-app .form-horizontal .control-group > :not(label)
 {
 	margin-left: 20px;
-}
-
-#x2m-app .LoginView .fontastic + input {
-	padding-left: 30px;
 }
 
 #x2m-app .loading::after {

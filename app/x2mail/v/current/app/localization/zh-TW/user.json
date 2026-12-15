@@ -44,14 +44,7 @@
 		"TEXT": "內文",
 		"ATTACHMENTS": "附件"
 	},
-	"LOGIN": {
-		"LABEL_LOGIN": "登入",
-		"LABEL_SIGN_ME": "記住我",
-		"BUTTON_SIGN_IN": "登入"
-	},
-	"TOP_TOOLBAR": {
-		"BUTTON_ADD_ACCOUNT": "新增帳戶"
-	},
+	"TOP_TOOLBAR": {},
 	"SEARCH": {
 		"TITLE_ADV": "進階搜尋",
 		"TEXT": "內文",
@@ -268,11 +261,6 @@
 	"POPUPS_LANGUAGES": {
 		"TITLE_LANGUAGES": "選取語言"
 	},
-	"POPUPS_ADD_ACCOUNT": {
-		"TITLE_ADD_ACCOUNT": "是否要新增帳戶",
-		"BUTTON_ADD_ACCOUNT": "新增",
-		"TITLE_UPDATE_ACCOUNT": "是否要更新帳戶"
-	},
 	"POPUPS_IDENTITY": {
 		"TITLE_ADD_IDENTITY": "是否要新增識別檔",
 		"TITLE_UPDATE_IDENTITY": "是否要更新識別檔",
@@ -306,8 +294,7 @@
 		"PRIVATE_KEY": "私鑰",
 		"CHANGE_PASS": "改變密碼",
 		"CURRENT_PASS": "現有密碼",
-		"NEW_PASS": "新密碼",
-		"ASK_CRYPTKEY_PASS": "台端之登入密碼業已改變。請鍵入舊密碼，以便解鎖資料。"
+		"NEW_PASS": "新密碼"
 	},
 	"OPENPGP": {
 		"POPUP_IMPORT_TITLE": "匯入 OpenPGP 金鑰",
@@ -549,13 +536,8 @@
 		"TYPE_TASKS": "待辦事項"
 	},
 	"SETTINGS_ACCOUNTS": {
-		"LEGEND_ACCOUNTS": "帳戶列表",
 		"LEGEND_IDENTITIES": "識別",
-		"LEGEND_ACCOUNTS_AND_IDENTITIES": "帳戶和識別",
-		"BUTTON_ADD_ACCOUNT": "新增帳戶",
-		"BUTTON_ADD_IDENTITY": "新增識別檔",
-		"LOADING_PROCESS": "正在更新…",
-		"SHOW_UNREAD": "顯示未讀郵件數"
+		"BUTTON_ADD_IDENTITY": "新增識別檔"
 	},
 	"SETTINGS_OPENPGP": {
 		"BUTTON_IMPORT_KEY": "匯入金鑰",

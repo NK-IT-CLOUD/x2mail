@@ -10,7 +10,8 @@ use Firebase\JWT\Key;
 /**
  * Signature via php-jwt: the algorithm comes from the JWKS key, not the token
  * header, so an HS256 token against an EC/RSA key is rejected. On top: issuer,
- * mandatory exp, and for ID tokens audience/azp/nonce (OIDC Core 3.1.3.7).
+ * mandatory exp, for ID tokens audience/azp/nonce (OIDC Core 3.1.3.7), and for
+ * access tokens the subject of the login.
  */
 final class TokenValidator
 {
@@ -39,10 +40,19 @@ final class TokenValidator
         return $claims;
     }
 
-    /** @return array<string, mixed> */
-    public function validateAccessToken(string $jwt): array
+    /**
+     * The access token decides who is logged in (email, rules, tenant), so it
+     * must name the subject of the validated ID token.
+     *
+     * @return array<string, mixed>
+     */
+    public function validateAccessToken(string $jwt, string $expectedSub): array
     {
-        return $this->decode($jwt);
+        $claims = $this->decode($jwt);
+        if ($expectedSub === '' || ($claims['sub'] ?? null) !== $expectedSub) {
+            throw new OidcException('access token subject does not match the login');
+        }
+        return $claims;
     }
 
     /**

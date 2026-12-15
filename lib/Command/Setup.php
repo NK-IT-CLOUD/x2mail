@@ -248,9 +248,9 @@ class Setup extends Command
         }
 
         $oidcInfo = $oidcProvider;
-        $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0');
+        $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0', lazy: true);
         if ($storeToken !== '1') {
-            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1');
+            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
             $oidcInfo .= ', store_login_token=1 (set)';
         } else {
             $oidcInfo .= ', store_login_token=1';
@@ -315,8 +315,6 @@ class Setup extends Command
         }
 
         // NC app config
-        $this->appConfig->setValueString(self::APP_ID, 'autologin', '1');
-        $this->appConfig->setValueString(self::APP_ID, 'autologin-oidc', '1');
         $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $oidcProvider);
         $oidcAudience = $input->getOption('oidc-audience');
         if (\is_string($oidcAudience) && $oidcAudience !== '') {
@@ -349,10 +347,13 @@ class Setup extends Command
                 // Only set domain + app_path — all other defaults handled by InstallStep
                 $oConfig->Set('webmail', 'app_path', $appPath);
                 $oConfig->Set('login', 'default_domain', $domain);
-                $oConfig->Save();
+                if (!$oConfig->Save()) {
+                    throw new \RuntimeException('the config file could not be saved');
+                }
                 $output->writeln("  Engine app_path: <comment>{$appPath}</comment>");
             } catch (\Throwable $e) {
-                $output->writeln('  <comment>Engine config skipped: ' . $e->getMessage() . '</comment>');
+                $output->writeln('  <error>✗ Engine config could not be written: ' . $e->getMessage() . '</error>');
+                return 1;
             }
         }
 

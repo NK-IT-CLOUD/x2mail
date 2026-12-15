@@ -44,13 +44,19 @@ class FileStorage implements \X2Mail\Engine\Providers\Storage\IStorage
 		$mValue = false;
 		$sFileName = $this->generateFileName($mAccount, $iStorageType, $sKey);
 		if ($sFileName && \file_exists($sFileName)) {
-			$mValue = \file_get_contents($sFileName);
-			// Update mtime to prevent garbage collection
-			if (StorageType::SESSION->value === $iStorageType) {
-				\touch($sFileName);
+			for ($i = 0; $i < 5; ++$i) {
+				$i && \usleep(20000);
+				$mValue = \file_get_contents($sFileName);
+				if (false !== $mValue) {
+					// Update mtime to prevent garbage collection
+					if (StorageType::SESSION->value === $iStorageType) {
+						\touch($sFileName);
+					}
+					return $mValue;
+				}
 			}
 		}
-		return false === $mValue ? $mDefault : $mValue;
+		return $mDefault;
 	}
 
 	/**
@@ -90,11 +96,6 @@ class FileStorage implements \X2Mail\Engine\Providers\Storage\IStorage
 		} else {
 			if ($mAccount instanceof \X2Mail\Engine\Model\MainAccount) {
 				$sEmail = $mAccount->Email();
-			} else if ($mAccount instanceof \X2Mail\Engine\Model\AdditionalAccount) {
-				$sEmail = $mAccount->ParentEmail();
-				if ($this->bLocal) {
-					$sSubFolder = $mAccount->Email();
-				}
 			} else if (\is_string($mAccount)) {
 				$sEmail = $mAccount;
 			}

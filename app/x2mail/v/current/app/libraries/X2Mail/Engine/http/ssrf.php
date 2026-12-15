@@ -30,15 +30,38 @@ class Ssrf
 			return true; // not a valid IP — fail closed
 		}
 
-		// IPv4-mapped IPv6 (::ffff:a.b.c.d) — classify as the embedded IPv4.
-		if (16 === \strlen($packed)
-		 && \str_starts_with($packed, "\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff")) {
-			return self::isBlockedIpv4(\inet_ntop(\substr($packed, 12)) ?: '');
+		if (4 === \strlen($packed)) {
+			return self::isBlockedIpv4($ip);
 		}
 
-		return 4 === \strlen($packed)
-			? self::isBlockedIpv4($ip)
-			: self::isBlockedIpv6($packed);
+		// An IPv6 address that carries an IPv4 address is as unsafe as that
+		// IPv4 address; a public one still has to pass the IPv6 rules.
+		$embedded = self::embeddedIpv4($packed);
+		if (null !== $embedded && self::isBlockedIpv4(\inet_ntop($embedded) ?: '')) {
+			return true;
+		}
+
+		return self::isBlockedIpv6($packed);
+	}
+
+	/**
+	 * @return string|null packed IPv4 address inside a packed IPv6 address
+	 */
+	private static function embeddedIpv4(string $packed) : ?string
+	{
+		$prefix = \substr($packed, 0, 12);
+		// IPv4-mapped ::ffff:0:0/96, NAT64 64:ff9b::/96 (RFC 6052) and the
+		// deprecated IPv4-compatible ::a.b.c.d
+		if ("\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff" === $prefix
+		 || "\x00\x64\xff\x9b\x00\x00\x00\x00\x00\x00\x00\x00" === $prefix
+		 || \str_repeat("\x00", 12) === $prefix) {
+			return \substr($packed, 12);
+		}
+		// 6to4 2002:V4ADDR::/48 (RFC 3056)
+		if (\str_starts_with($packed, "\x20\x02")) {
+			return \substr($packed, 2, 4);
+		}
+		return null;
 	}
 
 	private static function isBlockedIpv4(string $ip) : bool

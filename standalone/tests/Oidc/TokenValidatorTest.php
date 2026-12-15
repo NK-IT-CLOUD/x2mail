@@ -91,7 +91,7 @@ class TokenValidatorTest extends TestCase
     {
         $claims = $this->idClaims();
         unset($claims['exp']);
-        $this->expectRejected(fn () => $this->validator()->validateAccessToken(TestKeys::issue($claims)), 'exp');
+        $this->expectRejected(fn () => $this->validator()->validateAccessToken(TestKeys::issue($claims), 'u-1'), 'exp');
     }
 
     public function testHs256WithForeignSecretRejected(): void
@@ -108,10 +108,23 @@ class TokenValidatorTest extends TestCase
 
     public function testAccessTokenReturnsNestedClaimsAsArrays(): void
     {
-        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60, 'realm_access' => ['roles' => ['mailxyz']], 'organization' => ['nkit']]);
-        $c = $this->validator()->validateAccessToken($jwt);
+        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60, 'sub' => 'u-1', 'realm_access' => ['roles' => ['mailxyz']], 'organization' => ['nkit']]);
+        $c = $this->validator()->validateAccessToken($jwt, 'u-1');
         self::assertSame(['mailxyz'], $c['realm_access']['roles']);
         self::assertSame(['nkit'], $c['organization']);
+    }
+
+    public function testAccessTokenForAnotherSubjectRejected(): void
+    {
+        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60, 'sub' => 'u-2']);
+        $this->expectRejected(fn () => $this->validator()->validateAccessToken($jwt, 'u-1'), 'subject');
+    }
+
+    public function testAccessTokenWithoutSubjectRejected(): void
+    {
+        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60]);
+        $this->expectRejected(fn () => $this->validator()->validateAccessToken($jwt, 'u-1'), 'subject');
+        $this->expectRejected(fn () => $this->validator()->validateAccessToken($jwt, ''), 'subject');
     }
 
     public function testLeewayIsRestoredAfterDecode(): void
@@ -119,8 +132,8 @@ class TokenValidatorTest extends TestCase
         JWT::$leeway = 7;
 
         // Test successful decode restores leeway
-        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60]);
-        $this->validator()->validateAccessToken($jwt);
+        $jwt = TestKeys::issue(['iss' => self::ISS, 'exp' => \time() + 60, 'sub' => 'u-1']);
+        $this->validator()->validateAccessToken($jwt, 'u-1');
         self::assertSame(7, JWT::$leeway);
 
         // Test failed decode also restores leeway

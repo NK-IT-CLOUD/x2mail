@@ -70,7 +70,13 @@ trait Folders
 			throw new \X2Mail\Mail\Client\Exceptions\NonEmptyFolder;
 		}
 
-		$this->FolderUnsubscribe($sFolderName);
+		// X2Mail: a folder that is not subscribed gets NO here (Stalwart: "Mailbox is
+		// already unsubscribed"); the DELETE below decides whether deleting worked.
+		try {
+			$this->FolderUnsubscribe($sFolderName);
+		} catch (\X2Mail\Mail\Imap\Exceptions\NegativeResponseException $oException) {
+			$this->writeLogException($oException, \LOG_NOTICE, false);
+		}
 		$this->FolderUnselect();
 
 		// Uncomment will work issue #124 ?

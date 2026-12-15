@@ -2,11 +2,9 @@
 
 namespace X2Mail\Engine\Actions;
 
-use X2Mail\Engine\Enumerations\Capa;
 use X2Mail\Engine\Notifications;
 use X2Mail\Engine\Model\Account;
 use X2Mail\Engine\Model\MainAccount;
-use X2Mail\Engine\Model\AdditionalAccount;
 use X2Mail\Engine\Exceptions\ClientException;
 use X2Mail\Engine\Cookies;
 use X2Mail\Engine\SensitiveString;
@@ -14,19 +12,9 @@ use X2Mail\Engine\SensitiveString;
 trait UserAuth
 {
 	/**
-	 * @var bool | null | Account
+	 * @var bool | null | MainAccount
 	 */
-	private $oAdditionalAuthAccount = false;
 	private $oMainAuthAccount = false;
-
-	public function DoResealCryptKey() : array
-	{
-		return $this->DefaultResponse(
-			$this->getMainAccountFromToken()->resealCryptKey(
-				new SensitiveString($this->GetActionParam('passphrase', ''))
-			)
-		);
-	}
 
 	/**
 	 * @throws \X2Mail\Engine\Exceptions\ClientException
@@ -100,12 +88,11 @@ trait UserAuth
 	/**
 	 * @throws \X2Mail\Engine\Exceptions\ClientException
 	 */
-	public function LoginProcess(string $sEmail, SensitiveString $oPassword, bool $bMainAccount = true): Account
+	public function LoginProcess(string $sEmail, SensitiveString $oPassword): MainAccount
 	{
 		// SSO-only: the sole legitimate credential is the OIDC bridge sentinel
 		// (oidc_login|{uid}), which beforeLogin() swaps for the real OAUTHBEARER
-		// token. Reject every password-based entry (manual login form, additional
-		// account, legacy SSO-URL) — X2Mail has no password authentication.
+		// token. X2Mail has no password authentication.
 		if (!\str_starts_with($oPassword->getValue(), 'oidc_login|')) {
 			throw new ClientException(Notifications::AuthError->value);
 		}
@@ -137,7 +124,7 @@ trait UserAuth
 
 		$oAccount = null;
 		try {
-			$oAccount = $bMainAccount ? new MainAccount : new AdditionalAccount;
+			$oAccount = new MainAccount;
 			$oAccount->setCredentials(
 				$aCredentials['domain'],
 				$aCredentials['email'],
@@ -156,14 +143,11 @@ trait UserAuth
 		}
 
 		$this->imapConnect($oAccount, true);
-		if ($bMainAccount) {
-			// Must be here due to bug #1241
-			$this->SetMainAuthAccount($oAccount);
-			$this->Plugins()->RunHook('login.success', array($oAccount));
+		// Must be here due to bug #1241
+		$this->SetMainAuthAccount($oAccount);
+		$this->Plugins()->RunHook('login.success', array($oAccount));
 
-			$this->SetAuthToken($oAccount);
-			$this->SetAdditionalAuthToken(null);
-		}
+		$this->SetAuthToken($oAccount);
 
 		return $oAccount;
 	}
@@ -255,67 +239,14 @@ trait UserAuth
 		return $oAccount;
 	}
 
-	public function switchAccount(string $sEmail) : bool
-	{
-		$this->Http()->ServerNoCache();
-		$oMainAccount = $this->getMainAccountFromToken(false);
-		if ($sEmail && $oMainAccount && $this->GetCapa(Capa::ADDITIONAL_ACCOUNTS->value)) {
-			$oAccount = null;
-			if ($oMainAccount->Email() !== $sEmail) {
-				$sEmail = \X2Mail\Engine\IDN::emailToAscii($sEmail);
-				$aAccounts = $this->GetAccounts($oMainAccount);
-				if (!isset($aAccounts[$sEmail])) {
-					throw new ClientException(Notifications::AccountDoesNotExist->value);
-				}
-				try {
-					$oAccount = AdditionalAccount::NewInstanceFromTokenArray(
-						$this, $aAccounts[$sEmail], true
-					);
-				} catch (\Throwable $e) {
-					throw new ClientException(Notifications::AccountSwitchFailed->value, $e);
-				}
-				if (!$oAccount) {
-					throw new ClientException(Notifications::AccountSwitchFailed->value);
-				}
-
-				// Test the login
-				$oImapClient = new \X2Mail\Mail\Imap\ImapClient;
-				$oImapClient->SetLogger($this->Logger());
-				$this->imapConnect($oAccount, false, $oImapClient);
-			}
-			$this->SetAdditionalAuthToken($oAccount);
-			return true;
-		}
-		return false;
-	}
-
 	/**
-	 * Returns X2Mail\Engine\Model\AdditionalAccount when it exists,
-	 * else returns X2Mail\Engine\Model\MainAccount when it exists,
-	 * else null
+	 * The account of the request: always the mailbox of the SSO session.
 	 *
 	 * @throws \X2Mail\Engine\Exceptions\ClientException
 	 */
-	public function getAccountFromToken(bool $bThrowExceptionOnFalse = true): ?Account
+	public function getAccountFromToken(bool $bThrowExceptionOnFalse = true): ?MainAccount
 	{
-		$this->getMainAccountFromToken($bThrowExceptionOnFalse);
-
-		if (false === $this->oAdditionalAuthAccount && isset($_COOKIE[self::AUTH_ADDITIONAL_TOKEN_KEY])) {
-			$aData = Cookies::getSecure(self::AUTH_ADDITIONAL_TOKEN_KEY);
-			if ($aData) {
-				$this->oAdditionalAuthAccount = AdditionalAccount::NewInstanceFromTokenArray(
-					$this,
-					$aData,
-					$bThrowExceptionOnFalse
-				);
-			}
-			if (!$this->oAdditionalAuthAccount) {
-				$this->oAdditionalAuthAccount = null;
-				Cookies::clear(self::AUTH_ADDITIONAL_TOKEN_KEY);
-			}
-		}
-
-		return $this->oAdditionalAuthAccount ?: $this->oMainAuthAccount;
+		return $this->getMainAccountFromToken($bThrowExceptionOnFalse);
 	}
 
 	/**
@@ -342,19 +273,12 @@ trait UserAuth
 
 	public function SetMainAuthAccount(MainAccount $oAccount): void
 	{
-		$this->oAdditionalAuthAccount = false;
 		$this->oMainAuthAccount = $oAccount;
 	}
 
 	public function SetAuthToken(MainAccount $oAccount): void
 	{
 		$this->SetMainAuthAccount($oAccount);
-	}
-
-	public function SetAdditionalAuthToken(?AdditionalAccount $oAccount): void
-	{
-		$this->oAdditionalAuthAccount = $oAccount ?: false;
-		Cookies::setSecure(self::AUTH_ADDITIONAL_TOKEN_KEY, $oAccount);
 	}
 
 	/**
@@ -364,7 +288,8 @@ trait UserAuth
 	public function Logout(bool $bMain) : void
 	{
 //		Cookies::clear(Utils::SESSION_TOKEN);
-		Cookies::clear(self::AUTH_ADDITIONAL_TOKEN_KEY);
+		// cookie of the former additional accounts, cleared for sessions that still carry it
+		Cookies::clear('x2madditional');
 		$bMain && Cookies::clear(self::AUTH_SPEC_TOKEN_KEY);
 	}
 
@@ -380,7 +305,10 @@ trait UserAuth
 			$oAccount->ImapConnectAndLogin($this->Plugins(), $oImapClient, $this->Config());
 		} catch (ClientException $oException) {
 			throw $oException;
-		} catch (\X2Mail\Mail\Net\Exceptions\ConnectionException $oException) {
+		} catch (\X2Mail\Mail\Net\Exceptions\ConnectionException
+			| \X2Mail\Mail\Net\Exceptions\SocketReadException
+			| \X2Mail\Mail\Net\Exceptions\SocketReadTimeoutException
+			| \X2Mail\Mail\Net\Exceptions\SocketWriteException $oException) {
 			throw new ClientException(Notifications::ConnectionError->value, $oException);
 		} catch (\X2Mail\Mail\Imap\Exceptions\LoginBadCredentialsException $oException) {
 			if ($bAuthLog) {
@@ -392,6 +320,9 @@ trait UserAuth
 			} else {
 				throw new ClientException(Notifications::AuthError->value, $oException);
 			}
+		} catch (\X2Mail\Mail\Imap\Exceptions\NegativeResponseException $oException) {
+			// The server answered, but did not judge the login (RFC 5530 UNAVAILABLE and the like)
+			throw new ClientException(Notifications::MailServerError->value, $oException);
 		} catch (\Throwable $oException) {
 			throw new ClientException(Notifications::AuthError->value, $oException);
 		}

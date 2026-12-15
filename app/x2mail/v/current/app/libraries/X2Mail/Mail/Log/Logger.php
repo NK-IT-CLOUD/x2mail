@@ -23,8 +23,6 @@ class Logger extends \SplFixedArray
 
 	private array $aSecretWords = [];
 
-	private bool $bShowSecrets = false;
-
 	private static $SIGNALS = [
 		'SIGABRT',
 		'SIGALRM',
@@ -112,24 +110,12 @@ class Logger extends \SplFixedArray
 		string $sWord
 	) : void
 	{
-//		$this->bShowSecrets && $this->Write("AddSecret '{$sWord}'", \LOG_INFO);
 		$sWord = \trim($sWord);
 		if (\strlen($sWord)) {
 			$this->aSecretWords[] = $sWord;
 			$this->aSecretWords = \array_unique($this->aSecretWords);
 			\usort($this->aSecretWords, fn($a,$b) => \strlen($b) - \strlen($a));
 		}
-	}
-
-	public function SetShowSecrets(bool $bShow) : self
-	{
-		$this->bShowSecrets = $bShow;
-		return $this;
-	}
-
-	public function ShowSecrets() : bool
-	{
-		return $this->bShowSecrets;
 	}
 
 	public function SetLevel(int $iLevel) : self
@@ -225,7 +211,7 @@ class Logger extends \SplFixedArray
 
 		$this->bUsed = true;
 
-		if (!$this->bShowSecrets && $this->aSecretWords) {
+		if ($this->aSecretWords) {
 			$sDesc = \str_replace($this->aSecretWords, '*******', $sDesc);
 		}
 

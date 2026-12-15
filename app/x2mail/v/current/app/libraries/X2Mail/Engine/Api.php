@@ -62,7 +62,6 @@ abstract class Api
 		if (!$oLogger) {
 			$oConfig = static::Config();
 			$oLogger = new \X2Mail\Mail\Log\Logger(true);
-			$oLogger->SetShowSecrets(!$oConfig->Get('logs', 'hide_passwords', true));
 			if ($oConfig->Get('debug', 'enable', false)) {
 				$oLogger->SetLevel(\LOG_DEBUG);
 			} else if ($oConfig->Get('logs', 'enable', false)) {
@@ -75,32 +74,6 @@ abstract class Api
 	public static function Version() : string
 	{
 		return APP_VERSION;
-	}
-
-	public static function CreateUserSsoHash(string $sEmail,
-		#[\SensitiveParameter]
-		string $sPassword,
-		array $aAdditionalOptions = array(), bool $bUseTimeout = true
-	) : ?string
-	{
-		$sSsoHash = \X2Mail\Mail\Base\Utils::Sha1Rand(\sha1($sPassword.$sEmail));
-
-		return static::Actions()->Cacher()->Set(
-			KeyPathHelper::SsoCacherKey($sSsoHash),
-			\X2Mail\Engine\Crypt::EncryptToJSON(array(
-				'Email' => $sEmail,
-				'Password' => $sPassword,
-				'AdditionalOptions' => $aAdditionalOptions,
-				'Time' => $bUseTimeout ? \time() : 0
-			), $sSsoHash)
-		) ? $sSsoHash : null;
-	}
-
-	public static function ClearUserSsoHash(string $sSsoHash) : bool
-	{
-		static::Actions()->Cacher()->Delete(KeyPathHelper::SsoCacherKey($sSsoHash));
-
-		return true;
 	}
 
 	public static function ClearUserData(string $sEmail) : bool

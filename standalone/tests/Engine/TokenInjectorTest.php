@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace X2Mail\Standalone\Tests\Engine;
 
 use PHPUnit\Framework\TestCase;
-use X2Mail\Engine\Model\AdditionalAccount;
+use X2Mail\Engine\Model\Account;
 use X2Mail\Engine\Model\MainAccount;
 use X2Mail\Mail\Net\ConnectSettings;
 use X2Mail\Standalone\Auth\Identity;
@@ -115,10 +115,11 @@ class TokenInjectorTest extends TestCase
         self::assertSame('real-password', $s->passphrase);
     }
 
-    public function testAdditionalAccountUntouched(): void
+    public function testAccountThatIsNotTheMainAccountUntouched(): void
     {
         $s = $this->settings('oidc_login|anna');
-        (new TokenInjector())->apply(new AdditionalAccount(), $s, $this->identity());
+        (new TokenInjector())->apply(new class extends Account {
+        }, $s, $this->identity());
         self::assertSame('oidc_login|anna', $s->passphrase);
     }
 }

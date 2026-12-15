@@ -625,6 +625,10 @@ class MailClient
 	 */
 	private function GetUids(MessageListParams $oParams, FolderInformation $oInfo, bool $onlyCache = false) : ?array
 	{
+		if (!$oParams->sortValid()) {
+			throw new \InvalidArgumentException('Unknown sort key');
+		}
+
 		$oCacher = $oParams->oCacher;
 		$sFolderName = $oParams->sFolderName;
 
@@ -632,7 +636,6 @@ class MailClient
 		$aSortTypes = [];
 		if ($bUseSort) {
 			if ($oParams->sSort) {
-				// TODO: $oParams->sortValid($this->oImapClient);
 				$aSortTypes[] = $oParams->sSort;
 			}
 			if (!\str_contains($oParams->sSort, 'DATE')) {
@@ -742,6 +745,9 @@ class MailClient
 		if (0 > $oParams->iOffset || 0 > $oParams->iLimit) {
 			throw new \ValueError;
 		}
+		if (!$oParams->sortValid()) {
+			throw new \InvalidArgumentException('Unknown sort key');
+		}
 		if (10 > $oParams->iLimit) {
 			$oParams->iLimit = 10;
 		} else if (999 < $oParams->iLimit) {
@@ -810,7 +816,7 @@ class MailClient
 			}
 		}
 
-		if ($message_list_limit && !$aUids) {
+		if ($message_list_limit && !$aUids && !$oParams->iThreadUid) {
 //		if ($message_list_limit || (!$this->oImapClient->hasCapability('SORT') && !$this->oImapClient->CapabilityValue('THREAD'))) {
 			// Don't use THREAD for speed
 			$oMessageCollection->Limited = true;
