@@ -1,7 +1,8 @@
 # Stalwart with OAUTHBEARER/XOAUTH2
 
 Reference setup for X2Mail with Stalwart, using OIDC token validation and an
-optional LDAP directory. All values are masked examples.
+optional LDAP directory. All values are examples. The setting names are those of
+Stalwart 0.16; Stalwart 1.x lists the accepted audiences in `acceptedAudiences`.
 
 ## Scope
 
@@ -57,10 +58,10 @@ Keycloak (external IdP) checklist:
 
 1. Create a mail-scoped client (example id: `mail-service`) or add an **Audience** mapper on the Nextcloud client so access tokens include that client in `aud`.
 2. In Stalwart: OIDC directory with the same issuer as Nextcloud, `requireAudience` matching that client id, `claimUsername` = `email`.
-3. X2Mail domain profile must match the mailbox domain (e.g. `example.com` for `user@example.com`).
+3. Configure the X2Mail domain profile for the mail domain (e.g. `example.com` for `user@example.com`). Mailboxes of another domain use the same profile.
 4. Optional: `--oidc-audience mail-service` when the login token does not already carry the mail audience (token exchange).
 
-Stalwart's Webadmin/Management uses Stalwart's internal OAuth. Current releases do not support SSO with an external IdP for the admin UI. Configure mail access via OIDC and optional LDAP, and use Stalwart's recovery/fallback admin to manage the server.
+Sign-in to Stalwart's own administration interface is configured separately from mail access; see the Stalwart documentation for your version.
 
 ## 5) Troubleshooting
 

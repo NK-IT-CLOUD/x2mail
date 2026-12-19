@@ -4,6 +4,18 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.11.1] — 2026-12-19
+
+### Changed
+- The security policy applies to the latest release and lists the security measures of the Nextcloud app and of the standalone webmail separately.
+- Standalone example configuration: the client secret file is in the mounted configuration directory, and the example roles have descriptive names.
+
+### Fixed
+- Administration guide: a mail server on another host needs the TLS mode `ssl` or `starttls`, the CA for mail connections belongs in the CA store that PHP uses, and Assistant indexing runs only in a visible browser tab.
+- Standalone guides: the nginx example serves the theme files, and the upload limits, the session path and the order of CardDAV sections are described as they work.
+- Keycloak guide: the setup wizard buttons have their current names. Stalwart guide: the setting names are marked as those of Stalwart 0.16.
+- Administration settings: the hint for the SSO login test no longer uses an old button name, and the Info section names the licence instead of “All rights reserved”.
+
 ## [0.11.0] — 2026-12-19
 
 ### Added

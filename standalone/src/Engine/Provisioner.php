@@ -36,7 +36,7 @@ final class Provisioner
         $oConfig->Set('webmail', 'attachment_size_limit', 25);
         $oConfig->Set('logs', 'enable', true);
         $oConfig->Set('logs', 'filename', 'stderr');
-        // Same values as in the Nextcloud app.
+        // Fixed values of the standalone webmail.
         $oConfig->Set('interface', 'show_attachment_thumbnail', false);
         $oConfig->Set('security', 'auto_verify_signatures', true);
         $oConfig->Set('defaults', 'contacts_autosave', false);

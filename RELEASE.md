@@ -1,4 +1,4 @@
-# Release process
+# Releases and upgrades
 
 ## Versioning
 
@@ -10,7 +10,7 @@ X2Mail follows [Semantic Versioning](https://semver.org/): `MAJOR.MINOR.PATCH`
 
 ## Installation
 
-Download the latest release from [GitHub Releases](https://github.com/NK-IT-CLOUD/x2mail/releases) or install via the [Nextcloud App Store](https://apps.nextcloud.com/apps/x2mail).
+Download the latest release from [GitHub Releases](https://github.com/NK-IT-CLOUD/x2mail/releases) or install via the [Nextcloud App Store](https://apps.nextcloud.com/apps/x2mail). For the standalone webmail, see the [operations guide](standalone/OPERATIONS.md).
 
 ## Upgrade
 

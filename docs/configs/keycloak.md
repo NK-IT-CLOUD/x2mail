@@ -1,6 +1,8 @@
 # Keycloak OIDC configuration (X2Mail)
 
-This guide covers the IdP side of an X2Mail setup. All values are masked examples.
+This guide covers the identity provider (IdP) side of X2Mail as a Nextcloud app. All values are
+examples. For the standalone webmail, see the identity provider requirements in the
+[operations guide](../../standalone/OPERATIONS.md).
 
 ## Objective
 
@@ -62,7 +64,7 @@ Nextcloud client:
 - The login token must contain the Nextcloud client itself in `aud`
   (self-audience mapper)
 
-To verify the exchanged token, run **Test Login** in the setup wizard. It shows
+To verify the exchanged token, choose **Test SSO mail login** in the setup wizard. It shows
 `TOKEN exchanged for "<audience>"` with the token's `aud`, scopes and
 remaining lifetime.
 
@@ -74,4 +76,5 @@ remaining lifetime.
 ## Verification
 
 - Log in to Nextcloud via OIDC
-- In the X2Mail wizard, run the preflight and check that the TOKEN line shows the expected `aud`
+- In the X2Mail setup wizard, choose **Check connectivity** and check that the TOKEN line shows
+  the expected `aud`. With token exchange, **Test SSO mail login** shows the exchanged token

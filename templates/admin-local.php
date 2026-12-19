@@ -149,7 +149,9 @@
         <img class="x2m-info-logo" src="<?php p(image_path('x2mail', 'logo-64x64.png')); ?>" alt="X2Mail">
         <div class="x2m-info-meta">
             <div class="x2m-info-version"><?php p($_['x2mail_version']); ?></div>
-            <div class="x2m-info-copy">2026 &copy; NK-IT Dev. <?php p($l->t('All rights reserved.')); ?></div>
+            <div class="x2m-info-copy">
+                2026 &copy; NK-IT Dev. <?php p($l->t('Licensed under the GNU AGPL, version 3.')); ?>
+            </div>
             <a class="x2m-info-link"
                href="https://github.com/NK-IT-CLOUD/x2mail"
                target="_blank"

@@ -108,7 +108,7 @@ $securityOptions = static function (string $protocol) use ($cfg): void {
         <?php p($l->t('The token is only sent over SSL/TLS or STARTTLS.')); ?>
     </p>
     <p class="settings-hint">
-        <?php p($l->t('Test Login authenticates as your own admin account.')); ?>
+        <?php p($l->t('This test signs in as your own administrator account.')); ?>
         <?php p($l->t('Without a mailbox of your own it fails even if the config is correct for users.')); ?>
     </p>
     <button id="wiz-testauth-btn" class="button"><?php echo($l->t('Test SSO mail login')); ?></button>

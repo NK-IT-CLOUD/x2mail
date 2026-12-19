@@ -15,7 +15,7 @@ COPY standalone standalone
 RUN make webmail-stage
 
 FROM ${PHP_IMAGE} AS vendor
-COPY --from=docker.io/library/composer:2.10.3 /usr/bin/composer /usr/bin/composer
+COPY --from=docker.io/library/composer:2.11.3 /usr/bin/composer /usr/bin/composer
 WORKDIR /srv/x2mail/standalone
 COPY standalone/composer.json standalone/composer.lock ./
 RUN composer install --no-dev --no-interaction --no-progress --optimize-autoloader --no-scripts

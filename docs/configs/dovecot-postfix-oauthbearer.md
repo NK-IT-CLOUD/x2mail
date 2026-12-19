@@ -1,8 +1,7 @@
 # Dovecot + Postfix with OAUTHBEARER/XOAUTH2
 
 Reference configuration for X2Mail with Dovecot IMAP and Postfix submission.
-Dovecot 2.4 validates the tokens with its OAuth2 settings. All values are masked
-examples.
+Dovecot 2.4 validates the tokens with its OAuth2 settings. All values are examples.
 
 ## Scope
 
