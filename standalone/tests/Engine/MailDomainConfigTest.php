@@ -18,7 +18,8 @@ class MailDomainConfigTest extends TestCase
         self::assertSame(['mail.example.org', 587, 2], [$c['SMTP']['host'], $c['SMTP']['port'], $c['SMTP']['type']]);
         self::assertSame(['mail.example.org', 4190, 2, true], [$c['Sieve']['host'], $c['Sieve']['port'], $c['Sieve']['type'], $c['Sieve']['enabled']]);
         foreach (['IMAP', 'SMTP', 'Sieve'] as $p) {
-            self::assertSame(['OAUTHBEARER', 'XOAUTH2'], $c[$p]['sasl']);
+            self::assertArrayNotHasKey('sasl', $c[$p]);
+            self::assertArrayNotHasKey('useAuth', $c[$p]);
             self::assertTrue($c[$p]['ssl']['verify_peer']);
             self::assertTrue($c[$p]['ssl']['verify_peer_name']);
             self::assertFalse($c[$p]['ssl']['allow_self_signed']);

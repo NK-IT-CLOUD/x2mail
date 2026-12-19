@@ -104,7 +104,6 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 
 	public function getDecrypted(string $sSection, string $sName, $mDefault = null)
 	{
-		// $salt = \basename($this->sFile) not possible due to X2Mail\Engine\Plugins\Property
 		if (!empty($this->aData[$sSection][$sName][0])) try {
 			return \X2Mail\Engine\Crypt::DecryptFromJSON($this->aData[$sSection][$sName][0], \APP_SALT);
 		} catch (\Throwable $e) {
@@ -114,7 +113,6 @@ abstract class AbstractConfig implements \ArrayAccess, \JsonSerializable
 
 	public function setEncrypted(string $sSectionKey, string $sParamKey, $mParamValue) : void
 	{
-		// $salt = \basename($this->sFile) not possible due to X2Mail\Engine\Plugins\Property
 		$mParamValue = \X2Mail\Engine\Crypt::EncryptToJSON($mParamValue, \APP_SALT);
 		$this->Set($sSectionKey, $sParamKey, $mParamValue);
 	}

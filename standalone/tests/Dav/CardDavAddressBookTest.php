@@ -254,6 +254,48 @@ class CardDavAddressBookTest extends TestCase
         self::assertNull($client->putCalls[0]['ifMatchEtag']);
     }
 
+    public function testEditKeepsOpaqueCardPropertiesAndRejectsStaleRevision(): void
+    {
+        $book = $this->personalBook();
+        $client = new FakeCardDavClient();
+        $client->books = [$book];
+        $raw = \implode("\r\n", [
+            'BEGIN:VCARD', 'VERSION:3.0', 'UID:roundtrip', 'FN:Ada Test', 'N:Test;Ada;M;Dr.;Sr.',
+            'CATEGORIES:Group1,Group2', 'X-UNKNOWN;X-ARG=1:untouched',
+            'item1.EMAIL;TYPE=WORK:ada@example.org', 'item1.X-ABLabel:Lab',
+            'EMAIL;TYPE=HOME:other@example.org', 'TEL;TYPE=CELL:12345',
+            'ORG:Company;Unit', 'ADR;TYPE=HOME:;;Street;Town;;;DE',
+            'NOTE:Line one\\nLine two', 'NOTE:Second', 'BDAY:1990-02-05',
+            'PHOTO;ENCODING=b;TYPE=PNG:iVBORw0KGgoAAAAN', ' SUhEUgAAAAEAAAAB',
+            'END:VCARD', '',
+        ]);
+        $client->cardsByBookHref[$book->href] = [
+            new CardRef($book->href . 'different.vcf', '"etag"', $raw),
+        ];
+        $driver = $this->driver($client, $this->ctx(), $this->log());
+        $contact = new Contact();
+        $contact->revision = \hash('sha256', $raw);
+        $contact->IdContactStr = 'roundtrip';
+        $contact->edits = ['surName' => 'Changed'];
+        self::assertTrue($driver->ContactSave($contact));
+        $saved = $client->putCalls[0]['vcard'];
+        self::assertStringContainsString('N:Changed;Ada;M;Dr.;Sr.', $saved);
+        foreach (\explode("\r\n", $raw) as $line) {
+            if ($line !== '' && !\preg_match('/^(N|FN):/', $line)) {
+                self::assertStringContainsString($line . "\r\n", $saved);
+            }
+        }
+        $contact->edits = ['email' => [0 => 'new@example.org'], 'org' => 'Updated', 'note' => 'Edited'];
+        self::assertTrue($driver->ContactSave($contact));
+        $saved = $client->putCalls[1]['vcard'];
+        foreach (['item1.EMAIL;TYPE=WORK:new@example.org', 'EMAIL;TYPE=HOME:other@example.org', 'ORG:Updated;Unit', 'NOTE:Second'] as $line) {
+            self::assertStringContainsString($line, $saved);
+        }
+        $contact->revision = 'stale';
+        self::assertFalse($driver->ContactSave($contact));
+        self::assertCount(2, $client->putCalls);
+    }
+
     public function testSaveExistingUsesIfMatch(): void
     {
         $personal = $this->personalBook();

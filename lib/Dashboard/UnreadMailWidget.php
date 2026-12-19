@@ -103,7 +103,7 @@ class UnreadMailWidget implements IAPIWidgetV2, IIconWidget, IReloadableWidget
 
             $oMailClient = $oActions->MailClient();
             if (!$oMailClient->ImapClient()->IsLoggined()) {
-                $oAccount->ImapConnectAndLogin($oActions->Plugins(), $oMailClient->ImapClient(), $oConfig);
+                $oAccount->ImapConnectAndLogin($oMailClient->ImapClient(), $oConfig);
             }
 
             $MessageCollection = $oMailClient->MessageList($oParams);

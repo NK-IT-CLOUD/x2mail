@@ -28,4 +28,3 @@
 /**
  * Also update extensions on upgrade
  */
-//define('X2MAIL_UPDATE_PLUGINS', 1);

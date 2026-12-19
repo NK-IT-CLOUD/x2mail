@@ -254,8 +254,6 @@ trait User
 		$sQuery = \trim($this->GetActionParam('Query', ''));
 		$iLimit = (int) $this->Config()->Get('contacts', 'suggestions_limit', 20);
 
-		$this->Plugins()->RunHook('json.suggestions-input-parameters', array(&$sQuery, &$iLimit, $oAccount));
-
 		$aResult = array();
 
 		if ($oSuggestionsProvider = $this->SuggestionsProvider()) {

@@ -34,13 +34,6 @@ class AdminSettings implements ISettings
 
         $parameters['x2mail-debug'] = $oConfig->Get('debug', 'enable', false);
 
-        // Check for nextcloud plugin update
-        foreach (\X2Mail\Engine\Repository::getPackagesList()['List'] as $plugin) {
-            if ('nextcloud' == $plugin['id'] && $plugin['canBeUpdated']) {
-                \X2Mail\Engine\Repository::installPackage('plugin', 'nextcloud');
-            }
-        }
-
         $app_path = $oConfig->Get('webmail', 'app_path');
         if (!$app_path) {
             $webPath = $this->appManager->getAppWebPath('x2mail');

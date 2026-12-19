@@ -7,7 +7,7 @@ parameters:
         - src
         - public
         - bin/provision
-        - engine-plugin
+        - integration
     scanDirectories:
         - ../app/x2mail/v/current/app/libraries
     bootstrapFiles:

@@ -31,27 +31,4 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 		$oConfig = \X2Mail\Engine\Api::Config();
 		$this->viewErrors = !!$oConfig->Get('labs', 'smtp_show_server_errors', false);
 	}
-
-	public static function fromArray(array $aSettings) : self
-	{
-		/** @var self $object */
-		$object = parent::fromArray($aSettings);
-		$object->useAuth = !empty($aSettings['useAuth']);
-//		$object->viewErrors = !empty($aSettings['viewErrors']);
-		return $object;
-	}
-
-	#[\ReturnTypeWillChange]
-	public function jsonSerialize()
-	{
-		return \array_merge(
-			parent::jsonSerialize(),
-			[
-//				'@Object' => 'Object/SmtpSettings',
-				'useAuth' => $this->useAuth
-//				'viewErrors' => $this->viewErrors
-			]
-		);
-	}
-
 }

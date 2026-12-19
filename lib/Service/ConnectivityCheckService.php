@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace OCA\X2Mail\Service;
 
 use OCA\X2Mail\Util\EngineHelper;
+use X2Mail\Engine\SASL;
 
 class ConnectivityCheckService
 {
@@ -22,13 +23,27 @@ class ConnectivityCheckService
     ) {
     }
 
-    /**
-     * Build the OAUTHBEARER SASL initial client response (base64-encoded).
-     * Format: n,a=<user>,\x01auth=Bearer <token>\x01\x01
-     */
-    public function buildOauthbearerSasl(string $user, string $token): string
+    /** @param list<string> $methods */
+    public static function oauthMechanism(array $methods): ?SASL
     {
-        return \base64_encode("n,a={$user},\x01auth=Bearer {$token}\x01\x01");
+        // Setup also runs before the mail engine has been bootstrapped.
+        require_once __DIR__ . '/../../app/x2mail/v/current/app/libraries/X2Mail/Engine/sasl.php';
+        return SASL::select(static fn (string $name): bool => \in_array($name, $methods, true));
+    }
+
+    /**
+     * @param list<string> $capabilities
+     * @return list<string>
+     */
+    public static function imapAuthMethods(array $capabilities): array
+    {
+        $methods = [];
+        foreach ($capabilities as $capability) {
+            if (\str_starts_with(\strtoupper($capability), 'AUTH=')) {
+                $methods[] = \strtoupper(\substr($capability, 5));
+            }
+        }
+        return $methods;
     }
 
     /**
@@ -42,7 +57,7 @@ class ConnectivityCheckService
     }
 
     /**
-     * Attempt a real IMAP AUTHENTICATE OAUTHBEARER login.
+     * Attempt a real IMAP OAuth login.
      *
      * @return array{authenticated: bool, tls_required?: bool, error?: string}
      */
@@ -51,7 +66,7 @@ class ConnectivityCheckService
         int $port,
         string $ssl,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         if ($host === '') {
             return ['authenticated' => false, 'error' => 'No host specified'];
@@ -69,7 +84,7 @@ class ConnectivityCheckService
     }
 
     /**
-     * Attempt a real SMTP AUTH OAUTHBEARER login.
+     * Attempt a real SMTP OAuth login.
      *
      * @return array{authenticated: bool, tls_required?: bool, error?: string}
      */
@@ -78,7 +93,7 @@ class ConnectivityCheckService
         int $port,
         string $ssl,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         if ($host === '') {
             return ['authenticated' => false, 'error' => 'No host specified'];
@@ -96,7 +111,7 @@ class ConnectivityCheckService
     }
 
     /**
-     * Attempt a real ManageSieve AUTHENTICATE OAUTHBEARER login.
+     * Attempt a real ManageSieve OAuth login.
      *
      * @return array{authenticated: bool, tls_required?: bool, error?: string}
      */
@@ -105,7 +120,7 @@ class ConnectivityCheckService
         int $port,
         string $ssl,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         if ($host === '') {
             return ['authenticated' => false, 'error' => 'No host specified'];
@@ -244,7 +259,7 @@ class ConnectivityCheckService
      */
     private function extractImapCapabilities(string $banner): array
     {
-        if (\preg_match('/\[CAPABILITY\s+([^\]]+)\]/', $banner, $matches) !== 1) {
+        if (\preg_match('/\[CAPABILITY\s+([^\]]+)\]/i', $banner, $matches) !== 1) {
             return [];
         }
 
@@ -260,7 +275,7 @@ class ConnectivityCheckService
         \fwrite($fp, $tag . " CAPABILITY\r\n");
         $response = $this->readImapTaggedResponse($fp, $tag);
         foreach ($response as $line) {
-            if (\str_starts_with($line, '* CAPABILITY ')) {
+            if (\str_starts_with(\strtoupper($line), '* CAPABILITY ')) {
                 return \array_values(\array_filter(\explode(' ', \trim(\substr($line, 13)))));
             }
         }
@@ -272,7 +287,7 @@ class ConnectivityCheckService
      * @param resource $fp
      * @return list<string>
      */
-    private function readImapTaggedResponse($fp, string $tag): array
+    private function readImapTaggedResponse($fp, string $tag, bool $stopAtChallenge = false): array
     {
         $lines = [];
         $tries = 0;
@@ -284,7 +299,7 @@ class ConnectivityCheckService
             }
 
             $lines[] = $line;
-            if (\str_starts_with($line, $tag . ' ')) {
+            if (\str_starts_with($line, $tag . ' ') || ($stopAtChallenge && \str_starts_with($line, '+'))) {
                 break;
             }
         }
@@ -647,7 +662,7 @@ class ConnectivityCheckService
         string $mode,
         array $tlsOptions,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         $fp = $this->openSocket($host, $port, $mode === 'ssl', $tlsOptions);
 
@@ -678,21 +693,27 @@ class ConnectivityCheckService
                 $capabilities = $this->fetchImapCapabilities($fp, 'C003');
             }
 
-            // Authenticate
-            $sasl = $this->buildOauthbearerSasl($user, $token);
-            \fwrite($fp, "A1 AUTHENTICATE OAUTHBEARER {$sasl}\r\n");
-            $authLines = $this->readImapTaggedResponse($fp, 'A1');
-
-            // If server sent a continuation (+), it is signalling an error challenge.
-            // Per RFC 7628/4959 respond with the base64 dummy "AQ==" to get the tagged NO.
-            foreach ($authLines as $line) {
-                if (\str_starts_with(\ltrim($line), '+ ') || \rtrim($line) === '+') {
-                    \fwrite($fp, "AQ==\r\n");
-                    // Read more lines until the tagged response
-                    $extra = $this->readImapTaggedResponse($fp, 'A1');
-                    $authLines = \array_merge($authLines, $extra);
-                    break;
+            $mechanism = self::oauthMechanism(self::imapAuthMethods($capabilities));
+            if ($mechanism === null) {
+                return ['authenticated' => false, 'error' => 'Server does not advertise OAUTHBEARER/XOAUTH2'];
+            }
+            $sasl = $mechanism->authenticate($user, $token);
+            $command = "A1 AUTHENTICATE {$mechanism->name}";
+            if (\in_array('SASL-IR', \array_map('strtoupper', $capabilities), true)) {
+                \fwrite($fp, "{$command} {$sasl}\r\n");
+            } else {
+                \fwrite($fp, "{$command}\r\n");
+                $prompt = $this->readImapTaggedResponse($fp, 'A1', true);
+                if (\rtrim((string) \end($prompt)) !== '+') {
+                    return ['authenticated' => false, 'error' => 'Expected IMAP authentication prompt'];
                 }
+                \fwrite($fp, "{$sasl}\r\n");
+            }
+            $authLines = $this->readImapTaggedResponse($fp, 'A1', true);
+            if (\str_starts_with((string) \end($authLines), '+')) {
+                \fwrite($fp, $mechanism->errorResponse() . "\r\n");
+                $this->readImapTaggedResponse($fp, 'A1');
+                return ['authenticated' => false, 'error' => 'Authentication rejected'];
             }
 
             $authOk = $this->imapResponseIsOk($authLines, 'A1');
@@ -705,7 +726,6 @@ class ConnectivityCheckService
                     }
                 }
                 \fwrite($fp, "A2 LOGOUT\r\n");
-                \fclose($fp);
                 return ['authenticated' => false, 'error' => $errorLine ?: 'Authentication rejected'];
             }
 
@@ -714,15 +734,9 @@ class ConnectivityCheckService
             $this->readImapTaggedResponse($fp, 'A2');
 
             \fwrite($fp, "A3 LOGOUT\r\n");
-            \fclose($fp);
             return ['authenticated' => true];
-        } catch (\Throwable $e) {
-            // Best-effort close; ignore close errors
-            try {
-                \fclose($fp);
-            } catch (\Throwable $ignored) {
-            }
-            throw $e;
+        } finally {
+            \fclose($fp);
         }
     }
 
@@ -736,7 +750,7 @@ class ConnectivityCheckService
         string $mode,
         array $tlsOptions,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         $fp = $this->openSocket($host, $port, $mode === 'ssl', $tlsOptions);
 
@@ -763,22 +777,22 @@ class ConnectivityCheckService
                 $ehlo = $this->smtpEhlo($fp);
             }
 
-            // Authenticate
-            $sasl = $this->buildOauthbearerSasl($user, $token);
-            \fwrite($fp, "AUTH OAUTHBEARER {$sasl}\r\n");
+            $mechanism = self::oauthMechanism($ehlo['auth_methods']);
+            if ($mechanism === null) {
+                return ['authenticated' => false, 'error' => 'Server does not advertise OAUTHBEARER/XOAUTH2'];
+            }
+            $sasl = $mechanism->authenticate($user, $token);
+            \fwrite($fp, "AUTH {$mechanism->name} {$sasl}\r\n");
             $authResp = $this->readSmtpResponse($fp);
             $code = $this->smtpResponseCode($authResp);
 
-            // Some servers send 334 (continuation) with a base64-encoded error on failure.
-            // Per RFC 4954 send "*" to cancel the exchange and read the final error code.
             if ($code === 334) {
-                \fwrite($fp, "*\r\n");
-                $authResp = $this->readSmtpResponse($fp);
-                $code = $this->smtpResponseCode($authResp);
+                \fwrite($fp, $mechanism->errorResponse() . "\r\n");
+                $this->readSmtpResponse($fp);
+                return ['authenticated' => false, 'error' => 'Authentication rejected'];
             }
 
             \fwrite($fp, "QUIT\r\n");
-            \fclose($fp);
 
             if ($code === 235) {
                 return ['authenticated' => true];
@@ -788,12 +802,8 @@ class ConnectivityCheckService
                 'authenticated' => false,
                 'error' => \trim($authResp[0] ?? "Auth failed (code {$code})"),
             ];
-        } catch (\Throwable $e) {
-            try {
-                \fclose($fp);
-            } catch (\Throwable $ignored) {
-            }
-            throw $e;
+        } finally {
+            \fclose($fp);
         }
     }
 
@@ -807,7 +817,7 @@ class ConnectivityCheckService
         string $mode,
         array $tlsOptions,
         string $user,
-        string $token
+        #[\SensitiveParameter] string $token
     ): array {
         $fp = $this->openSocket($host, $port, $mode === 'ssl', $tlsOptions);
 
@@ -830,15 +840,22 @@ class ConnectivityCheckService
                 $greeting = $this->readSieveGreeting($fp);
             }
 
-            // Authenticate
-            $sasl = $this->buildOauthbearerSasl($user, $token);
-            \fwrite($fp, "AUTHENTICATE \"OAUTHBEARER\" \"{$sasl}\"\r\n");
+            $mechanism = self::oauthMechanism($greeting['sasl_methods']);
+            if ($mechanism === null) {
+                return ['authenticated' => false, 'error' => 'Server does not advertise OAUTHBEARER/XOAUTH2'];
+            }
+            $sasl = $mechanism->authenticate($user, $token);
+            \fwrite($fp, "AUTHENTICATE \"{$mechanism->name}\" \"{$sasl}\"\r\n");
             $authLine = $this->readLine($fp);
+            if ($authLine !== null && \str_starts_with($authLine, '"')) {
+                \fwrite($fp, '"' . $mechanism->errorResponse() . "\"\r\n");
+                $this->readLine($fp);
+                return ['authenticated' => false, 'error' => 'Authentication rejected'];
+            }
 
             \fwrite($fp, "LOGOUT\r\n");
-            \fclose($fp);
 
-            if ($authLine !== null && \str_starts_with(\strtoupper(\trim($authLine)), 'OK')) {
+            if ($authLine !== null && \preg_match('/^OK\b/i', $authLine) === 1) {
                 return ['authenticated' => true];
             }
 
@@ -846,12 +863,8 @@ class ConnectivityCheckService
                 'authenticated' => false,
                 'error' => \trim($authLine ?? 'No response to AUTHENTICATE'),
             ];
-        } catch (\Throwable $e) {
-            try {
-                \fclose($fp);
-            } catch (\Throwable $ignored) {
-            }
-            throw $e;
+        } finally {
+            \fclose($fp);
         }
     }
 
@@ -965,8 +978,7 @@ class ConnectivityCheckService
             }
 
             $result['sasl_methods'] = $greeting['sasl_methods'];
-            $result['oauth_supported'] = \in_array('OAUTHBEARER', $greeting['sasl_methods'], true)
-                || \in_array('XOAUTH2', $greeting['sasl_methods'], true);
+            $result['oauth_supported'] = self::oauthMechanism($greeting['sasl_methods']) !== null;
             $result['connected'] = true;
             \fwrite($fp, "LOGOUT\r\n");
             \fclose($fp);

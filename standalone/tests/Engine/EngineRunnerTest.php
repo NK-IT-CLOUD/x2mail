@@ -62,7 +62,7 @@ class EngineRunnerTest extends TestCase
             'rules' => ['mail_user' => ['claim' => 'groups', 'any_of' => ['mail']]],
             'access' => ['login_requires' => 'mail_user'],
         ]);
-        (new Provisioner($config, $root . '/app/index.php', $root . '/standalone/engine-plugin/standalone'))->run();
+        (new Provisioner($config, $root . '/app/index.php'))->run();
         return $dir;
     }
 

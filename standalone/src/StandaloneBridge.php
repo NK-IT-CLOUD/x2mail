@@ -16,6 +16,17 @@ final class StandaloneBridge implements HostBridge
     ) {
     }
 
+    public function mailAccessToken(): ?string
+    {
+        return $this->isSsoLogin() ? $this->identity?->accessToken : null;
+    }
+
+    public function integration(): \X2Mail\Engine\HostIntegration
+    {
+        require_once __DIR__ . '/../integration/index.php';
+        return new \StandaloneIntegration();
+    }
+
     public function isSsoLogin(): bool
     {
         return $this->identity !== null;

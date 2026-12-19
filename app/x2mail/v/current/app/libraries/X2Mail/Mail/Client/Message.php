@@ -297,9 +297,16 @@ class Message implements \JsonSerializable
 			$oMessage->DMARC = $aAuth['dmarc'];
 			if ($aAuth['dkim'] && $oMessage->oFrom) {
 				foreach ($oMessage->oFrom as $oEmail) {
-					$sEmail = $oEmail->GetEmail();
+					$sDomain = \strtolower($oEmail->GetDomain());
 					foreach ($aAuth['dkim'] as $aDkimData) {
-						if (\strpos($sEmail, $aDkimData[1])) {
+						// header.d=example.org, header.i=@example.org or header.i=user@example.org
+						$sSigner = \strtolower($aDkimData[1]);
+						$iAt = \strrpos($sSigner, '@');
+						if (false !== $iAt) {
+							$sSigner = \substr($sSigner, $iAt + 1);
+						}
+						// The signer is the sender's domain or a parent of it, not any part of the address
+						if (\strlen($sSigner) && ($sDomain === $sSigner || \str_ends_with($sDomain, '.' . $sSigner))) {
 							$oEmail->SetDkimStatus($aDkimData[0]);
 						}
 					}

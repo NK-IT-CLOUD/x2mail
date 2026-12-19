@@ -114,7 +114,7 @@ class Application extends \X2Mail\Engine\Config\AbstractConfig
 			}
 		}
 		if ('language' === $sParamKey) {
-			$mParamValue = \X2Mail\Engine\L10n::validLanguage($mParamValue, false) ?: 'en';
+			$mParamValue = \X2Mail\Engine\L10n::validLanguage($mParamValue) ?: 'en';
 		}
 		parent::Set($sSectionKey, $sParamKey, $mParamValue);
 	}
@@ -219,17 +219,7 @@ Default is "site=same-origin;site=none"')
 
 			'login' => array(
 
-				'default_domain' => array('',
-					'If someone logs in without "@domain.tld", this value will be used
-When this value is HTTP_HOST, the $_SERVER["HTTP_HOST"] value is used.
-When this value is SERVER_NAME, the $_SERVER["SERVER_NAME"] value is used.
-When this value is gethostname, the gethostname() value is used.
-'),
-			),
-
-			'plugins' => array(
-				'enable'       => array(false, 'Enable plugin support'),
-				'enabled_list' => array('', 'Comma-separated list of enabled plugins'),
+				'default_domain' => array('', 'Server settings for SSO mail domains without their own configuration'),
 			),
 
 			'defaults' => array(
@@ -302,11 +292,6 @@ Examples:
   filename = "syslog"
   filename = "stderr"'),
 
-				'auth_logging' => array(false, 'Enable auth logging in a separate file (for fail2ban)'),
-				'auth_logging_filename' => array('fail2ban/auth-{date:Y-m-d}.txt'),
-				'auth_logging_format' => array('[{date:Y-m-d H:i:s}] Auth failed: ip={request:ip} user={imap:login} host={imap:host} port={imap:port}'),
-				'auth_syslog' => array(false, 'Enable auth logging to syslog for fail2ban'),
-
 				'json_response_write_limit' => array(300),
 			),
 
@@ -344,7 +329,6 @@ Enables caching in the system'),
 				'message_list_fast_simple_search' => array(true),
 				'message_list_permanent_filter' => array(''),
 				'message_all_headers' => array(false),
-				'show_login_alert' => array(true),
 				'fetch_new_messages' => array(true),
 			),
 
@@ -352,8 +336,6 @@ Enables caching in the system'),
 				'allow_message_append' => array(false, 'Allow drag & drop .eml files from system into messages list'),
 				'smtp_show_server_errors' => array(false),
 				'folders_spec_limit' => array(50),
-				'curl_proxy' => array(''),
-				'curl_proxy_auth' => array(''),
 				'use_local_proxy_for_external_images' => array(true),
 				'image_exif_auto_rotate' => array(false),
 				'cookie_default_path' => array(''),

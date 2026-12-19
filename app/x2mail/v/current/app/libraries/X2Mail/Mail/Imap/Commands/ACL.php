@@ -131,7 +131,7 @@ trait ACL
 				if (\X2Mail\Mail\Imap\Enumerations\ResponseType::UNTAGGED->value === $oResponse->ResponseType
 					&& isset($oResponse->ResponseList[4])
 					&& 'ACL' === $oResponse->ResponseList[1]
-					&& $sFolderName === $oResponse->ResponseList[2]
+					&& $sFolderName === $this->toUTF8($oResponse->ResponseList[2])
 				)
 				{
 					$c = \count($oResponse->ResponseList);
@@ -161,7 +161,7 @@ trait ACL
 			if (\X2Mail\Mail\Imap\Enumerations\ResponseType::UNTAGGED->value === $oResponse->ResponseType
 				&& isset($oResponse->ResponseList[4])
 				&& 'LISTRIGHTS' === $oResponse->ResponseList[1]
-				&& $sFolderName === $oResponse->ResponseList[2]
+				&& $sFolderName === $this->toUTF8($oResponse->ResponseList[2])
 				&& $sIdentifier === $oResponse->ResponseList[3]
 			)
 			{
@@ -182,7 +182,7 @@ trait ACL
 			if (\X2Mail\Mail\Imap\Enumerations\ResponseType::UNTAGGED->value === $oResponse->ResponseType
 				&& isset($oResponse->ResponseList[3])
 				&& 'MYRIGHTS' === $oResponse->ResponseList[1]
-				&& $sFolderName === $oResponse->ResponseList[2]
+				&& $sFolderName === $this->toUTF8($oResponse->ResponseList[2])
 			)
 			{
 				$rights = $oResponse->ResponseList[3];

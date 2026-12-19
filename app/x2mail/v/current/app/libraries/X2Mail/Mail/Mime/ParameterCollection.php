@@ -99,70 +99,46 @@ class ParameterCollection extends \X2Mail\Mail\Base\Collection
 	}
 */
 
+	/**
+	 * RFC 2231: name*0, name*1 ... is one value cut into sections. A star after the
+	 * name or the section number marks that part as percent encoded, the first one
+	 * led by charset'language'.
+	 */
 	private function reParseParameters() : void
 	{
 		$aDataToReParse = $this->getArrayCopy();
-		$sCharset = \X2Mail\Mail\Base\Enumerations\Charset::UTF_8->value;
 
 		$this->Clear();
 
 		$aPreParams = array();
+		$aCharsets = array();
 		foreach ($aDataToReParse as $oParam) {
 			$aMatch = array();
-			$sParamName = $oParam->Name();
-
-			if (\preg_match('/^([^*]+)\\*(\\d+)\\*?$/D', $sParamName, $aMatch) && isset($aMatch[1], $aMatch[2])
-				&& \strlen($aMatch[1]) && \is_numeric($aMatch[2]))
-			{
-				if (!isset($aPreParams[$aMatch[1]])) {
-					$aPreParams[$aMatch[1]] = array();
-				}
-
+			if (\preg_match('/^([^*]+)\*(\d*)(\*?)$/D', $oParam->Name(), $aMatch)) {
+				$sName = $aMatch[1];
+				$iSection = (int) $aMatch[2];
 				$sValue = $oParam->Value();
-
-				if (false !== \strpos($sValue, "''")) {
-					$aValueParts = \explode("''", $sValue, 2);
-					if (\is_array($aValueParts) && 2 === \count($aValueParts) && \strlen($aValueParts[1])) {
-						$sCharset = $aValueParts[0];
-						$sValue = $aValueParts[1];
+				if ('' === $aMatch[2] || '*' === $aMatch[3]) {
+					if (0 === $iSection && \preg_match("/^([^']*)'[^']*'(.*)$/sD", $sValue, $aMatch)) {
+						\strlen($aMatch[1]) && $aCharsets[$sName] = $aMatch[1];
+						$sValue = $aMatch[2];
 					}
+					// rawurldecode(): a + is a +, only %XX is encoded
+					$sValue = \rawurldecode($sValue);
 				}
-
-				$aPreParams[$aMatch[1]][(int) $aMatch[2]] = $sValue;
-			}
-			else if (\preg_match('/^([^*]+)\\*$/D', $sParamName, $aMatch) && isset($aMatch[1]))
-			{
-				if (!isset($aPreParams[$aMatch[1]])) {
-					$aPreParams[$aMatch[1]] = array();
-				}
-
-				$sValue = $oParam->Value();
-				if (false !== \strpos($sValue, "''")) {
-					$aValueParts = \explode("''", $sValue, 2);
-					if (\is_array($aValueParts) && 2 === \count($aValueParts) && \strlen($aValueParts[1])) {
-						$sCharset = $aValueParts[0];
-						$sValue = $aValueParts[1];
-					}
-				}
-
-				$aPreParams[$aMatch[1]][0] = $sValue;
-			}
-			else
-			{
+				$aPreParams[$sName][$iSection] = $sValue;
+			} else {
 				$this->append($oParam);
 			}
 		}
 
 		foreach ($aPreParams as $sName => $aValues) {
 			\ksort($aValues);
-			$sResult = \implode(\array_values($aValues));
-			$sResult = \urldecode($sResult);
-
-			if (\strlen($sCharset)) {
+			$sResult = \implode($aValues);
+			if (isset($aCharsets[$sName])) {
 				$sResult = \X2Mail\Mail\Base\Utils::ConvertEncoding($sResult,
-					$sCharset, \X2Mail\Mail\Base\Enumerations\Charset::UTF_8->value);
+					$aCharsets[$sName], \X2Mail\Mail\Base\Enumerations\Charset::UTF_8->value);
 			}
-
 			$this->append(new Parameter($sName, $sResult));
 		}
 	}

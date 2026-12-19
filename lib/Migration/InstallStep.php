@@ -86,50 +86,6 @@ class InstallStep implements IRepairStep
             $oConfig->Set('webmail', 'app_path', $appPath);
         }
 
-        // Clean-sync bundled nextcloud plugin to engine data directory
-        $bundledPlugin = $app_dir . '/x2mail/v/current/app/plugins/nextcloud';
-        $installedPlugin = APP_PLUGINS_PATH . 'nextcloud';
-        if (\is_dir($bundledPlugin)) {
-            if (!(bool) $oConfig->Get('plugins', 'enable', false)) {
-                $oConfig->Set('plugins', 'enable', true);
-                $output->info('Enabled plugins support for bundled nextcloud integration');
-            }
-
-            // Ensure plugin is registered
-            $aList = \array_values(\array_filter(
-                \array_map('trim', \explode(',', (string) $oConfig->Get('plugins', 'enabled_list', '')))
-            ));
-            if (!\in_array('nextcloud', $aList)) {
-                $aList[] = 'nextcloud';
-                $oConfig->Set('plugins', 'enabled_list', \implode(',', \array_unique($aList)));
-                $output->info('Enabled bundled nextcloud plugin');
-            }
-
-            // Delete old plugin dir to prevent stale files
-            if (\is_dir($installedPlugin)) {
-                $output->info('Clean installed plugin dir');
-                $this->recursiveDelete($installedPlugin);
-            }
-
-            // Copy fresh from bundled version
-            $output->info('Sync bundled nextcloud plugin');
-            \mkdir($installedPlugin, 0755, true);
-            foreach (
-                new \RecursiveIteratorIterator(
-                    new \RecursiveDirectoryIterator($bundledPlugin, \FilesystemIterator::SKIP_DOTS),
-                    \RecursiveIteratorIterator::SELF_FIRST
-                ) as $item
-            ) {
-                $relPath = \substr($item->getPathname(), \strlen($bundledPlugin));
-                $dest = $installedPlugin . $relPath;
-                if ($item->isDir()) {
-                    \mkdir($dest, 0755, true);
-                } else {
-                    \copy($item->getPathname(), $dest);
-                }
-            }
-        }
-
         // Remove legacy admin password file if present
         $passfile = APP_PRIVATE_DATA . 'admin_password.txt';
         if (\is_file($passfile)) {
@@ -173,7 +129,7 @@ class InstallStep implements IRepairStep
 
     /**
      * A config that was not written fails the repair step: the settings above
-     * (plugin, app_path, release defaults) would otherwise be missing unnoticed.
+     * (app_path, release defaults) would otherwise be missing unnoticed.
      */
     private function saveConfig(object $config, IOutput $output): void
     {
@@ -238,15 +194,6 @@ class InstallStep implements IRepairStep
         );
         $this->setIfCurrentIn(
             $config,
-            'imap',
-            'show_login_alert',
-            false,
-            [true],
-            $output,
-            'Disabled IMAP login alert for release defaults',
-        );
-        $this->setIfCurrentIn(
-            $config,
             'defaults',
             'autologout',
             0,
@@ -289,17 +236,5 @@ class InstallStep implements IRepairStep
             $config->Set($section, $key, $newValue);
             $output->info($message);
         }
-    }
-
-    private function recursiveDelete(string $dir): void
-    {
-        $items = new \RecursiveIteratorIterator(
-            new \RecursiveDirectoryIterator($dir, \FilesystemIterator::SKIP_DOTS),
-            \RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($items as $item) {
-            $item->isDir() ? \rmdir($item->getPathname()) : \unlink($item->getPathname());
-        }
-        \rmdir($dir);
     }
 }

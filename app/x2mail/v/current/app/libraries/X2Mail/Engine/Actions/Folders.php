@@ -67,8 +67,7 @@ trait Folders
 					}
 				}
 			} catch (\Throwable $e) {
-				// $oAccount->Domain()->ImapSettings()->disabled_capabilities[] = 'NAMESPACE';
-				// $this->DomainProvider()->Save($oAccount->Domain());
+				// An unavailable optional namespace must not hide personal folders.
 			}
 			if (isset($oNamespaces->aShared[0])) try {
 				$oCollection = $this->MailClient()->Folders($oNamespaces->aShared[0]['prefix'], '*', $HideUnsubscribed);
@@ -78,8 +77,7 @@ trait Folders
 					}
 				}
 			} catch (\Throwable $e) {
-				// $oAccount->Domain()->ImapSettings()->disabled_capabilities[] = 'NAMESPACE';
-				// $this->DomainProvider()->Save($oAccount->Domain());
+				// An unavailable optional namespace must not hide personal folders.
 			}
 		}
 

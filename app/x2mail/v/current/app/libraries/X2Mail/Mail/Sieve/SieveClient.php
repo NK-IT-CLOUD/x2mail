@@ -80,73 +80,59 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 	 * @throws \InvalidArgumentException
 	 * @throws \X2Mail\Mail\RuntimeException
 	 */
-	public function Login(Settings $oSettings) : self
+	public function Login(Settings $oSettings, #[\SensitiveParameter] string $accessToken) : self
 	{
 		if ($this->bIsLoggined) {
 			return $this;
 		}
 
 		$sLogin = $oSettings->username;
-		$sPassword = $oSettings->passphrase;
-		$sLoginAuthKey = '';
-		if (!\strlen($sLogin) || !\strlen($sPassword)) {
+		if (!\strlen($sLogin) || !\strlen($accessToken)) {
 			$this->writeLogException(new \InvalidArgumentException, \LOG_ERR);
 		}
 
-		$type = '';
-		if ($this->hasCapability('SASL')) {
-			foreach ($oSettings->SASLMechanisms as $sasl_type) {
-				if (\in_array(\strtoupper($sasl_type), $this->aAuth) && \X2Mail\Engine\SASL::isSupported($sasl_type)) {
-					$type = $sasl_type;
-					break;
-				}
-			}
-		}
-		if (!$type) {
+		$mechanism = $this->hasCapability('SASL')
+			? \X2Mail\Engine\SASL::select(fn ($name) => \in_array($name, $this->aAuth, true))
+			: null;
+		if (null === $mechanism) {
 			if (!$this->Encrypted() && $this->hasCapability('STARTTLS')) {
 				$this->StartTLS();
-				return $this->Login($oSettings);
+				return $this->Login($oSettings, $accessToken);
 			}
-//			$this->writeLogException(new \UnexpectedValueException('No supported SASL mechanism found'), \LOG_ERR);
 			$this->writeLogException(new \X2Mail\Mail\Sieve\Exceptions\LoginException, \LOG_ERR);
 		}
 
 		$this->assertEncryptedForBearerAuth();
 
-		$SASL = \X2Mail\Engine\SASL::factory($type);
+		$type = $mechanism->name;
 
-		$bAuth = false;
 		try
 		{
-			if ('OAUTHBEARER' === $type || 'XOAUTH2' === $type)
-			{
-				$sAuth = $SASL->authenticate($sLogin, $sPassword, $sLoginAuthKey);
-				$this->logMask($sAuth);
+			$sAuth = $mechanism->authenticate($sLogin, $accessToken);
+			$this->logMask($sAuth);
 
-				if ($oSettings->authLiteral) {
-					$this->sendRaw("AUTHENTICATE \"{$type}\" {".\strlen($sAuth).'+}');
-					$this->sendRaw($sAuth);
-				} else {
-					$this->sendRaw("AUTHENTICATE \"{$type}\" \"{$sAuth}\"");
-				}
-
-				$sLine = $this->getNextBuffer();
-				$sChallenge = $this->readChallenge($sLine);
-				if (null === $sChallenge) {
-					$aResponse = $this->parseResponse($sLine);
-				} else {
-					// RFC 7628 §3.2.2: a rejected bearer token comes back as a JSON
-					// error challenge; the client must answer with the dummy response
-					// (§3.2.3, a single ^A; empty for XOAUTH2) to receive the final NO.
-					if (\preg_match('/^[a-zA-Z0-9=+\/]+$/', $sChallenge)) {
-						$this->logWrite(\base64_decode($sChallenge), \LOG_WARNING);
-					}
-					$this->sendRaw('OAUTHBEARER' === $type ? '"AQ=="' : '""');
-					$aResponse = $this->parseResponse();
-				}
-				$this->parseStartupResponse($aResponse);
-				$bAuth = true;
+			if ($oSettings->authLiteral) {
+				$this->sendRaw("AUTHENTICATE \"{$type}\" {".\strlen($sAuth).'+}');
+				$this->sendRaw($sAuth);
+			} else {
+				$this->sendRaw("AUTHENTICATE \"{$type}\" \"{$sAuth}\"");
 			}
+
+			$sLine = $this->getNextBuffer();
+			$sChallenge = $this->readChallenge($sLine);
+			if (null === $sChallenge) {
+				$aResponse = $this->parseResponse($sLine);
+			} else {
+				// RFC 7628 §3.2.2: a rejected bearer token comes back as a JSON
+				// error challenge; the client must answer with the dummy response
+				// (§3.2.3, a single ^A; empty for XOAUTH2) to receive the final NO.
+				if (\preg_match('/^[a-zA-Z0-9=+\/]+$/', $sChallenge)) {
+					$this->logWrite(\base64_decode($sChallenge), \LOG_WARNING);
+				}
+				$this->sendRaw('"' . $mechanism->errorResponse() . '"');
+				$aResponse = $this->parseResponse();
+			}
+			$this->parseStartupResponse($aResponse);
 		}
 		catch (\X2Mail\Mail\Sieve\Exceptions\NegativeResponseException $oException)
 		{
@@ -154,8 +140,6 @@ class SieveClient extends \X2Mail\Mail\Net\NetClient
 				new \X2Mail\Mail\Sieve\Exceptions\LoginBadCredentialsException($oException->GetResponses(), '', 0, $oException),
 				\LOG_ERR);
 		}
-
-		$bAuth || $this->writeLogException(new \X2Mail\Mail\Sieve\Exceptions\LoginBadMethodException, \LOG_ERR);
 
 		$this->bIsLoggined = true;
 

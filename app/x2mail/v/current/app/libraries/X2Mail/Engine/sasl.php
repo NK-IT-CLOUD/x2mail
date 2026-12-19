@@ -2,54 +2,35 @@
 
 namespace X2Mail\Engine;
 
-abstract class SASL
+/** OAuth mechanisms in preference order for IMAP, SMTP and ManageSieve. */
+enum SASL
 {
-	public bool $base64 = true;
+	case OAUTHBEARER;
+	case XOAUTH2;
 
-	abstract public function authenticate(string $authcid, string $passphrase, ?string $authzid = null) : string;
-
-	public function challenge(string $challenge) : ?string
+	/** @param callable(string): bool $advertised */
+	public static function select(callable $advertised) : ?self
 	{
+		foreach (self::cases() as $mechanism) {
+			if ($advertised($mechanism->name)) {
+				return $mechanism;
+			}
+		}
 		return null;
 	}
 
-	public function hasChallenge() : bool
+	/** RFC 7628 §3.2.3 requires a single control-A. XOAUTH2 uses an empty reply. */
+	public function errorResponse() : string
 	{
-		return false;
+		return $this === self::OAUTHBEARER ? 'AQ==' : '';
 	}
 
-	public function verify(string $data) : void
+	public function authenticate(string $username, #[\SensitiveParameter] string $accessToken) : string
 	{
+		// RFC 7628 and the XOAUTH2 initial client response.
+		return \base64_encode(match ($this) {
+			self::OAUTHBEARER => "n,a={$username},\x01auth=Bearer {$accessToken}\x01\x01",
+			self::XOAUTH2 => "user={$username}\x01auth=Bearer {$accessToken}\x01\x01",
+		});
 	}
-
-	final public static function factory(string $type)
-	{
-		if (\preg_match('/^([A-Z2]+)(?:-(.+))?$/Di', $type, $m)) {
-			$class = __CLASS__ . "\\{$m[1]}";
-			if (\class_exists($class) && $class::isSupported($m[2] ?? '')) {
-				return new $class($m[2] ?? '');
-			}
-		}
-		throw new \ValueError("Unsupported SASL mechanism type: {$type}");
-	}
-
-	public static function isSupported(string $type) : bool
-	{
-		if (\preg_match('/^([A-Z2]+)(?:-(.+))?$/Di', $type, $m)) {
-			$class = __CLASS__ . "\\{$m[1]}";
-			return \class_exists($class) && $class::isSupported($m[2] ?? '');
-		}
-		return false;
-	}
-
-	final protected function decode(string $data) : string
-	{
-		return $this->base64 ? \base64_decode($data) : $data;
-	}
-
-	final protected function encode(string $data) : string
-	{
-		return $this->base64 ? \base64_encode($data) : $data;
-	}
-
 }

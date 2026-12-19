@@ -41,25 +41,6 @@ class Cookies
 		return null;
 	}
 
-	public static function getSecure(string $sName)
-	{
-		return isset($_COOKIE[$sName])
-			? Crypt::DecryptFromJSON(\X2Mail\Mail\Base\Utils::UrlSafeBase64Decode(static::get($sName)))
-			: null;
-	}
-
-	public static function setSecure(string $sName, $data): void
-	{
-		if (\is_null($data)) {
-			static::clear($sName);
-		} else {
-			static::set(
-				$sName,
-				\X2Mail\Mail\Base\Utils::UrlSafeBase64Encode(Crypt::EncryptToJSON($data))
-			);
-		}
-	}
-
 	private static function _set(string $sName, string $sValue, int $iExpire, bool $httponly = true) : bool
 	{
 		$sPath = static::$DefaultPath;

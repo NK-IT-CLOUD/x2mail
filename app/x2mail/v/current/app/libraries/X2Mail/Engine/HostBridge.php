@@ -9,6 +9,11 @@ namespace X2Mail\Engine;
  */
 interface HostBridge
 {
+	public function integration(): HostIntegration;
+
+	/** The current mail-server token, including any host-specific token exchange. */
+	public function mailAccessToken(): ?string;
+
 	/** True when the request belongs to an SSO session the engine may log in from. */
 	public function isSsoLogin() : bool;
 

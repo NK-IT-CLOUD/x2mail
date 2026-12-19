@@ -6,13 +6,12 @@ use X2Mail\Engine\Enumerations\Capa;
 
 trait Themes
 {
-	public function GetTheme(bool $bAdmin): string
+	public function GetTheme(): string
 	{
 		static $sTheme;
 		if (!$sTheme) {
 			$sTheme = $this->Config()->Get('webmail', 'theme', 'Default');
-			if (!$bAdmin
-			 && ($oAccount = $this->getAccountFromToken(false))
+			if (($oAccount = $this->getAccountFromToken(false))
 			 && $this->GetCapa(Capa::THEMES->value)
 			 && ($oSettingsLocal = $this->SettingsProvider(true)->Load($oAccount))) {
 				$sTheme = (string) $oSettingsLocal->GetConf('Theme', $sTheme);
@@ -108,7 +107,7 @@ trait Themes
 		return $sTheme;
 	}
 
-	public function compileCss(string $sTheme, bool $bAdmin) : string
+	public function compileCss(string $sTheme) : string
 	{
 		$mResult = array();
 		$bLess = false;
@@ -141,7 +140,7 @@ trait Themes
 			$mResult[] = \file_get_contents($sThemeCSSFile);
 		}
 
-		$mResult[] = $this->Plugins()->CompileCss($bAdmin, $bLess);
+		$mResult[] = $this->integration()->compileCss();
 
 		$mResult = \preg_replace('@(url\(["\']?)(\\./)?([a-z]+[^:a-z])@',
 			"\$1{$sBase}\$3",

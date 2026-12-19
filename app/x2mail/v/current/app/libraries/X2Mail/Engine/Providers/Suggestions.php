@@ -50,7 +50,6 @@ class Suggestions extends \X2Mail\Engine\Providers\AbstractProvider
 			$this->logException($oException);
 		}
 
-		// Extensions/Plugins
 		foreach ($this->aDrivers as $oDriver) {
 			if ($oDriver) try {
 				$aSuggestions = $oDriver->Process($oAccount, $sQuery, $iLimit);

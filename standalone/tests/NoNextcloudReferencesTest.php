@@ -6,7 +6,7 @@ namespace X2Mail\Standalone\Tests;
 
 use PHPUnit\Framework\TestCase;
 
-/** src/, public/, bin/ and the engine plugin must run without Nextcloud. */
+/** src/, public/, bin/ and the built-in integration must run without Nextcloud. */
 class NoNextcloudReferencesTest extends TestCase
 {
     public function testNoOcpOrOcaNames(): void
@@ -14,7 +14,7 @@ class NoNextcloudReferencesTest extends TestCase
         $root = \dirname(__DIR__);
         $found = [];
         $scanned = 0;
-        foreach (['src', 'public', 'bin', 'engine-plugin'] as $dir) {
+        foreach (['src', 'public', 'bin', 'integration'] as $dir) {
             $it = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator("{$root}/{$dir}", \FilesystemIterator::SKIP_DOTS));
             foreach ($it as $file) {
                 $isPhp = $file->getExtension() === 'php' || \str_starts_with((string) \file_get_contents($file->getPathname(), false, null, 0, 20), '#!/usr/bin/env php');

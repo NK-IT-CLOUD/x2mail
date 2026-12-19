@@ -18,7 +18,7 @@ trait Contacts
 			try {
 //				if ($this->oConfig->Get('contacts', 'enable', false)) {
 				if ($this->GetCapa(Capa::CONTACTS->value)) {
-					$oDriver = $this->fabrica('address-book', $oAccount);
+					$oDriver = $this->fabrica('address-book');
 				}
 				if ($oAccount && $oDriver) {
 					$oDriver->SetEmail($this->GetMainEmail($oAccount));
@@ -85,20 +85,26 @@ trait Contacts
 		$bResult = false;
 		$oContact = null;
 
-		if ($this->HasActionParam('uid') && $this->HasActionParam('jCard')) {
-			$oAddressBookProvider = $this->AddressBookProvider($oAccount);
-			if ($oAddressBookProvider && $oAddressBookProvider->IsActive()) {
+		$provider = $this->AddressBookProvider($oAccount);
+		if ($provider->IsActive() && $this->HasActionParam('uid')) {
+			$oContact = new \X2Mail\Engine\Providers\AddressBook\Classes\Contact();
+			if ($this->GetActionParam('uid')) {
+				// An update must never fall back to creating or replacing a whole card.
+				$oContact->IdContactStr = (string) $this->GetActionParam('cardUid', '');
+				$oContact->uri = (string) $this->GetActionParam('cardUri', '');
+				$oContact->revision = (string) $this->GetActionParam('revision', '');
+				$edits = \json_decode((string) $this->GetActionParam('edits', ''), true);
+				if ($oContact->IdContactStr !== '' && $oContact->revision !== '' && \is_array($edits) && $edits) {
+					$oContact->edits = $edits;
+					$bResult = $provider->ContactSave($oContact);
+				}
+			} elseif ($this->HasActionParam('jCard')) {
 				$vCard = \Sabre\VObject\Reader::readJson($this->GetActionParam('jCard'));
-				if ($vCard && $vCard instanceof \Sabre\VObject\Component\VCard) {
-					$vCard->REV = \gmdate('Ymd\\THis\\Z');
-					$vCard->PRODID = 'X2Mail-'.APP_VERSION;
-					$sUid = \trim($this->GetActionParam('uid'));
-					$oContact = $sUid ? $oAddressBookProvider->GetContactByID($sUid) : null;
-					if (!$oContact) {
-						$oContact = new \X2Mail\Engine\Providers\AddressBook\Classes\Contact();
-					}
+				if ($vCard instanceof \Sabre\VObject\Component\VCard) {
+					$vCard->remove('UID');
+					$vCard->UID = \X2Mail\Engine\UUID::generate();
 					$oContact->setVCard($vCard);
-					$bResult = $oAddressBookProvider->ContactSave($oContact);
+					$bResult = $provider->ContactSave($oContact);
 				}
 			}
 		}

@@ -59,7 +59,7 @@ class ContextChatController extends Controller
         try {
             $mailClient = $actions->MailClient();
             if (!$mailClient->ImapClient()->IsLoggined()) {
-                $account->ImapConnectAndLogin($actions->Plugins(), $mailClient->ImapClient(), $actions->Config());
+                $account->ImapConnectAndLogin($mailClient->ImapClient(), $actions->Config());
             }
             $result = $this->indexService->step(
                 $this->userId,

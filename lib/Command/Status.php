@@ -55,14 +55,11 @@ class Status extends Command
                     $smtpPort = $config['SMTP']['port'] ?? '?';
                     $smtpType = $config['SMTP']['type'] ?? 0;
                     $smtpSsl = \is_int($smtpType) ? DomainConfigService::sslToString($smtpType) : 'custom';
-                    $sasl = $config['IMAP']['sasl'] ?? [];
-                    $hasOAuth = \in_array('OAUTHBEARER', $sasl) || \in_array('XOAUTH2', $sasl);
-                    $authMode = $hasOAuth ? 'OAUTHBEARER/XOAUTH2' : 'unknown';
                     $sieve = ($config['Sieve']['enabled'] ?? false) ? 'yes' : 'no';
                     $output->writeln("  {$domain}");
                     $output->writeln("    IMAP: {$imapHost}:{$imapPort} ({$imapSsl})");
                     $output->writeln("    SMTP: {$smtpHost}:{$smtpPort} ({$smtpSsl})");
-                    $output->writeln("    Auth: {$authMode}");
+                    $output->writeln("    Auth: OAUTHBEARER/XOAUTH2 (OIDC only)");
                     $output->writeln("    Sieve: {$sieve}");
                 } else {
                     $output->writeln("  {$domain} (config unreadable)");

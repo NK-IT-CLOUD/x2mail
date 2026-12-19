@@ -13,20 +13,20 @@ JS_FILES := app/x2mail/v/current/static/js/app.js \
             app/x2mail/v/current/static/js/boot.js \
             app/x2mail/v/current/static/js/sieve.js \
             app/x2mail/v/current/static/js/openpgp.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/webdav.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/message.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/composer.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/messagelist.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/folderlist.js \
-            app/x2mail/v/current/app/plugins/nextcloud/js/avatars.js \
-            js/setup-wizard.js \
-            js/x2mail.js
+            app/x2mail/v/current/app/integrations/nextcloud/js/webdav.js \
+            app/x2mail/v/current/app/integrations/nextcloud/js/message.js \
+            app/x2mail/v/current/app/integrations/nextcloud/js/composer.js \
+            app/x2mail/v/current/app/integrations/nextcloud/js/messagelist.js \
+            app/x2mail/v/current/app/integrations/nextcloud/js/folderlist.js \
+            app/x2mail/v/current/app/integrations/nextcloud/js/avatars.js \
+            js/setup-wizard.js
 
 # CSS files to minify (relative to stage dir)
 CSS_FILES := app/x2mail/v/current/static/css/app.css \
              app/x2mail/v/current/static/css/boot.css \
+             app/x2mail/v/current/static/css/mail.css \
              app/x2mail/v/current/themes/x2mail/styles.css \
-             app/x2mail/v/current/app/plugins/nextcloud/style.css \
+             app/x2mail/v/current/app/integrations/nextcloud/style.css \
              css/embed.css \
              css/setup-wizard.css
 
@@ -34,14 +34,14 @@ WEBMAIL_STAGE := build/webmail
 
 # $(call minify,<dir>) minifies every JS_FILES/CSS_FILES entry that exists below <dir>.
 define minify
-	@for f in $(JS_FILES); do \
+	@set -e; for f in $(JS_FILES); do \
 		if [ -f "$(1)/$$f" ]; then \
-			$(TERSER) "$(1)/$$f" $(TERSER_OPTS) -o "$(1)/$$f" && echo "  $$f"; \
+			$(TERSER) "$(1)/$$f" $(TERSER_OPTS) -o "$(1)/$$f"; echo "  $$f"; \
 		fi; \
 	done
-	@for f in $(CSS_FILES); do \
+	@set -e; for f in $(CSS_FILES); do \
 		if [ -f "$(1)/$$f" ]; then \
-			$(CLEANCSS) -o "$(1)/$$f" "$(1)/$$f" && echo "  $$f"; \
+			$(CLEANCSS) -o "$(1)/$$f" "$(1)/$$f"; echo "  $$f"; \
 		fi; \
 	done
 endef
@@ -71,10 +71,12 @@ sign: build
 
 validate: build
 	@echo "Validating tarball structure ..."
-	@tar tzf build/$(APP_NAME)-$(APP_VERSION).tar.gz | head -1 | grep -q "^$(APP_NAME)/" || (echo "ERROR: top-level folder must be $(APP_NAME)/"; exit 1)
-	@tar tzf build/$(APP_NAME)-$(APP_VERSION).tar.gz | grep -q "$(APP_NAME)/appinfo/info.xml" || (echo "ERROR: appinfo/info.xml missing"; exit 1)
-	@if tar tzf build/$(APP_NAME)-$(APP_VERSION).tar.gz | grep -q "\.git"; then echo "ERROR: .git found in tarball"; exit 1; fi
-	@if tar tzf build/$(APP_NAME)-$(APP_VERSION).tar.gz | grep -q "^$(APP_NAME)/standalone/"; then echo "ERROR: standalone/ found in tarball"; exit 1; fi
+	@tar tzf build/$(APP_NAME)-$(APP_VERSION).tar.gz > build/contents.txt
+	@grep -q "^$(APP_NAME)/" build/contents.txt
+	@grep -Fxq "$(APP_NAME)/appinfo/info.xml" build/contents.txt
+	@grep -Fxq "$(APP_NAME)/app/x2mail/v/current/app/integrations/nextcloud/index.php" build/contents.txt
+	@grep -Fxq "$(APP_NAME)/app/x2mail/v/current/app/libraries/X2Mail/Engine/HostIntegration.php" build/contents.txt
+	@if grep -Ei '(^|/)(plugins|\.git)/|^$(APP_NAME)/standalone/' build/contents.txt; then echo "ERROR: unexpected files in tarball"; exit 1; fi
 	@echo "OK: tarball structure valid"
 
 release: sign validate
@@ -97,10 +99,12 @@ webmail-stage:
 	@rm -rf $(WEBMAIL_STAGE)
 	@mkdir -p $(WEBMAIL_STAGE)
 	@cp -a app standalone $(WEBMAIL_STAGE)/
-	@rm -rf $(WEBMAIL_STAGE)/app/data $(WEBMAIL_STAGE)/standalone/vendor \
+	@rm -rf $(WEBMAIL_STAGE)/app/x2mail/v/current/app/integrations/nextcloud \
+		$(WEBMAIL_STAGE)/app/data $(WEBMAIL_STAGE)/standalone/vendor \
 		$(WEBMAIL_STAGE)/standalone/tests $(WEBMAIL_STAGE)/standalone/.phpunit.cache
 	@mkdir -p $(WEBMAIL_STAGE)/appinfo
 	@cp -a appinfo/info.xml $(WEBMAIL_STAGE)/appinfo/info.xml
 	@echo "==> Minifying JS/CSS ..."
 	$(call minify,$(WEBMAIL_STAGE))
+	@test -r $(WEBMAIL_STAGE)/standalone/integration/index.php
 	@echo "Staged: $(WEBMAIL_STAGE)"

@@ -418,6 +418,7 @@
 }
 
 /* NC33 focus-visible pattern: inset box-shadow */
+#x2m-app button.btn:focus-visible,
 #x2m-app .btn:focus-visible,
 #x2m-app button:focus-visible,
 #x2m-app span.fontastic:focus-visible {
@@ -1023,48 +1024,6 @@ input[type="checkbox"] {
 
 /* #endregion */
 
-/* #region dropdown account */
-
-#x2m-app #V-SystemDropDown {
-	margin: 2px 5px 0 5px;
-}
-
-#x2m-app #V-SystemDropDown .btn-toolbar {
-	border: solid 1px var(--nc-color-border-dark);
-	border-radius: var(--nc-border-radius-large);
-	height: 36px;
-	padding: 2px;
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	box-sizing: content-box;
-}
-
-#x2m-app #V-SystemDropDown .accountPlace {
-	background: unset;
-	color: unset;
-	text-shadow: none;
-	border-color: var(--nc-color-border);
-}
-
-#x2m-app #V-SystemDropDown #top-system-dropdown-id {
-	background-color: unset;
-	border: unset !important;
-	border-radius: var(--nc-border-radius-large) !important;
-	height: 20px;
-}
-
-#x2m-app #V-SystemDropDown #top-system-dropdown-id:hover,
-#x2m-app #V-SystemDropDown #top-system-dropdown-id:focus {
-	background-color: var(--nc-color-background-hover);
-}
-
-#x2m-app #V-SystemDropDown #top-system-dropdown-id:active {
-	background-color: var(--nc-color-background-dark);
-}
-
-/* #endregion */
-
 /* #region tab */
 
 #x2m-app .tabs>[id^=tab]:checked+label {
@@ -1304,8 +1263,10 @@ html.x2m-mobile.x2m-left-panel-disabled #x2m-app #x2m-left {
 
 /* #region side panel */
 
-html.x2m-left-panel-disabled #x2m-app #x2m-left:has(#V-SettingsMenu:not([hidden])) {
-	width: 250px !important;
+@media (min-width: 800px) {
+	html.x2m-left-panel-disabled #x2m-app #x2m-left:has(#V-SettingsMenu:not([hidden])) {
+		width: 250px !important;
+	}
 }
 
 #x2m-app #V-AdminPane>.b-toolbar,
@@ -1544,10 +1505,6 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-footer .btn {
 	text-align: center;
 }
 
-html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn::after {
-	display: none;
-}
-
 #x2m-app .b-folders hr {
 	border-top: solid var(--nc-color-main-text);
 	border-radius: var(--nc-border-radius-large);
@@ -1564,132 +1521,10 @@ html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar .b
 	width: 100%;
 }
 
-#x2m-app .b-footer.btn-toolbar.hide-mobile,
-#x2m-app .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled {
-	display: flex;
-	flex-direction: column;
-	align-content: stretch;
-	justify-content: flex-start;
-	height: unset;
-	box-sizing: border-box;
-}
-
-#x2m-app .b-footer.btn-toolbar.hide-mobile,
-#x2m-app .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled {
-	margin: 0;
-	padding: 0;
-	bottom: 0;
-}
-
-#x2m-app .b-footer.btn-toolbar {
-	overflow: unset;
-	padding: 3px;
-}
-
-#x2m-app .b-footer.btn-toolbar .btn {
-	background: transparent;
-	border: unset !important;
-}
-
-#x2m-app .b-footer.btn-toolbar .btn {
-	text-align: left;
-	font-size: 22px;
-	user-select: none;
-}
-
-#x2m-app .b-footer.btn-toolbar .btn-group .btn:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])),
-#x2m-app .b-footer.btn-toolbar .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .b-footer.btn-toolbar .btn-group .btn:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .b-footer.btn-toolbar .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])) {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .b-footer.btn-toolbar .btn-group .btn,
-#x2m-app .b-footer.btn-toolbar .btn-group .btn.fontastic,
-[dir="rtl"] #x2m-app .b-footer.btn-toolbar .btn-group .btn,
-[dir="rtl"] #x2m-app .b-footer.btn-toolbar .btn-group .btn.fontastic {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-#x2m-app .b-footer.btn-toolbar .btn:hover,
-#x2m-app .b-footer.btn-toolbar .btn.fontastic:hover {
-	background-color: var(--nc-color-background-hover);
-}
-
-#x2m-app .b-footer.btn-toolbar .btn:active,
-#x2m-app .b-footer.btn-toolbar .btn.fontastic:active {
-	background-color: var(--nc-color-primary-light);
-}
-
-#x2m-app .b-footer.btn-toolbar .btn:focus,
-#x2m-app .b-footer.btn-toolbar .btn.fontastic:focus {
-	outline: none;
-}
-
-#x2m-app .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn {
-	width: -webkit-fill-available;
-	width: -moz-available;
-	width: fill-available;
-	overflow: hidden;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic {
-	background-color: var(--nc-color-main-background);
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn:after,
-[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:before {
-	font-family: var(--nc-font-face);
-	font-size: var(--nc-default-font-size);
-	margin-left: 15px;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn:after {
-	position: absolute;
-}
-
-[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn:after {
-	position: unset;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:after,
-[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:before {
-	content: attr(title);
-	width: inherit;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:after {
-	content: unset;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn.icon-folder-add:before {
-	line-height: unset;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn.icon-folder-add:after {
-	content: attr(title);
-	width: inherit;
-	overflow: hidden;
-	text-overflow: ellipsis;
-}
-
-html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn.fontastic:after,
-html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn.icon-folder-add:after,
-html.x2m-left-panel-disabled[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn.fontastic:before {
-	content: '';
-}
-
-#x2m-app #V-MailFolderList .b-footer .btn[data-bind*="toggleLeftPanel"] {
-	width: unset !important;
-}
-
-/* Footer of the folder panel: one row of icon buttons, a column in the collapsed rail.
-   It carries settings, help and logout, so the account menu in the top right is not shown. */
+/* Keep the actions at full size and let the folder tree scroll. */
 #x2m-app #V-MailFolderList .b-footer.btn-toolbar {
 	display: flex;
+	flex: none;
 	flex-flow: row wrap;
 	align-items: center;
 	gap: 2px;
@@ -1697,15 +1532,12 @@ html.x2m-left-panel-disabled[dir="rtl"] #x2m-app #V-MailFolderList .b-footer.btn
 }
 
 html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar {
-	flex-direction: column;
+	flex-flow: column nowrap;
 }
 
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group,
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled {
-	display: contents;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn {
+#x2m-app #V-MailFolderList .b-footer .btn {
+	background: transparent;
+	border: 0 !important;
 	flex: 0 0 40px;
 	width: 40px !important;
 	min-width: 40px;
@@ -1717,29 +1549,16 @@ html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar {
 	text-align: center;
 }
 
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group .btn::after {
-	content: none !important;
+#x2m-app #V-MailFolderList .b-footer .btn:hover {
+	background: var(--nc-color-background-hover);
 }
 
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn-group.hide-on-panel-disabled .btn.fontastic:not(:hover) {
-	background-color: transparent;
-}
-
-#x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn.toggleLeft {
-	order: 9;
+#x2m-app #V-MailFolderList .b-footer .btn:active {
+	background: var(--nc-color-primary-light);
 }
 
 html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer.btn-toolbar .btn.toggleLeft {
-	margin-left: auto !important;
-}
-
-#x2m-app #V-SystemDropDown .btn-group.dropdown {
-	display: none;
-}
-
-#x2m-app #V-SystemDropDown .btn-toolbar {
-	border: none;
-	padding: 0;
+	margin-inline-start: auto !important;
 }
 
 /* #endregion */
@@ -1791,8 +1610,10 @@ html.x2m-msgView-side #V-MailMessageList .btn-toolbar {
 	background: var(--nc-color-main-background);
 }
 
-#x2m-app #V-MailMessageList .messageList {
-	min-width: 370px;
+@media screen and (min-width: 800px) {
+	#x2m-app #V-MailMessageList .messageList {
+		min-width: 370px;
+	}
 }
 
 html.x2m-msgView-bottom #x2m-app .messageList {
@@ -1901,6 +1722,32 @@ html:not(.x2m-mobile) #x2m-app .hideMessageListCheckbox .checkboxCheckAll {
 /* #endregion */
 
 /* #region message list item */
+
+/* Keep the subject distinct from the sender even in a selected row. */
+#x2m-app .messageListItem .senderParent {
+	font-weight: 600;
+}
+
+#x2m-app .messageListItem:not(.unseen) .subjectParent {
+	font-weight: 400;
+}
+
+#x2m-app .messageListItem.unseen .senderParent {
+	font-weight: 700;
+}
+
+#x2m-app .messageListItem time,
+#x2m-app .messageListItem .sizeParent {
+	opacity: 1;
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+}
+
+:is(.x2m-mobile, .x2m-msgView-side) #x2m-app .messageListItem .subjectParent {
+	line-height: 1.45;
+	margin-inline-end: 4px;
+}
 
 #x2m-app .messageListItem .checkboxMessage {
 	border-color: var(--nc-color-text-lighter);
@@ -2059,11 +1906,6 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 	color: var(--nc-color-text-error);
 }
 
-#x2m-app .messageView .messageItemHeader .subject {
-	line-height: 30px;
-	height: 30px;
-}
-
 #x2m-app .messageView .crypto-control.encrypted,
 #x2m-app .messageView .crypto-control.signed {
 	border-radius: var(--nc-border-radius);
@@ -2159,15 +2001,104 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 /* #region settings */
 
 #x2m-app #V-SettingsPane {
-	margin: 62px 0 8px 0;
-	height: calc(100% - 62px - 8px);
+	box-sizing: border-box;
+	margin: 0;
+	height: 100%;
+	min-width: 0;
+	padding: 20px clamp(16px, 3vw, 40px);
 	background-color: unset;
 	box-shadow: none;
 	border: none;
 }
 
-#x2m-app #V-SettingsPane .btn-toolbar {
-	padding: 8px;
+#x2m-app #V-SettingsMenu h2,
+#x2m-app #V-SettingsPane > .settings-back {
+	display: none;
+}
+
+#x2m-app #V-SettingsPane :is(#V-Settings-General, #V-Settings-Security) .form-horizontal {
+	max-width: 760px;
+}
+
+#x2m-app #V-SettingsPane .legend {
+	margin: 24px 0 16px;
+	padding-bottom: 10px;
+	font-size: 19px;
+	font-weight: 600;
+	line-height: 1.4;
+}
+
+#x2m-app #V-SettingsPane .legend:first-child {
+	margin-top: 0;
+}
+
+#x2m-app #V-SettingsPane .control-group {
+	gap: 8px 16px;
+	flex-wrap: wrap;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #V-SettingsPane .control-group > * {
+	min-width: 0;
+	max-width: 100%;
+	margin-inline: 0;
+}
+
+#x2m-app #V-SettingsPane .control-group > label {
+	width: 210px;
+	padding: 0;
+	text-align: start;
+}
+
+#x2m-app #V-SettingsPane :is(select, textarea, input, .select) {
+	box-sizing: border-box;
+	max-width: 100%;
+}
+
+#x2m-app #V-SettingsPane .e-checkbox.material-design {
+	box-sizing: border-box;
+	height: auto;
+	min-height: 44px;
+	max-width: 100%;
+	padding: 8px 10px;
+	line-height: 1.4;
+	border-radius: var(--nc-border-radius-large);
+}
+
+#x2m-app #V-SettingsPane .e-checkbox.material-design > div {
+	flex-shrink: 0;
+}
+
+#x2m-app #V-SettingsPane .editMainIdentity {
+	height: auto;
+	padding: 8px 12px;
+	text-align: start;
+	white-space: normal;
+	font-weight: 600;
+}
+
+@media screen and (max-width: 799px) {
+	#x2m-app #V-SettingsPane {
+		padding: 8px 14px 20px;
+	}
+
+	#x2m-app #V-SettingsPane > .settings-back {
+		display: inline-flex;
+		align-items: center;
+		gap: 8px;
+		min-height: 40px;
+		margin-bottom: 16px;
+	}
+
+	#x2m-app #V-SettingsPane .control-group > label {
+		width: 100%;
+		font-size: 14px;
+		font-weight: 600;
+	}
+
+	#x2m-app #V-SettingsPane .control-group > :has(> select) {
+		width: 100%;
+	}
 }
 
 #x2m-app .row {
@@ -2813,6 +2744,11 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	margin-left: 12px;
 }
 
+/* Size the header to the resizable reading pane, independently of the viewport. */
+#x2m-app .messageView {
+	container: reader / inline-size;
+}
+
 /* --- open mail: subject, then reply, reply all, forward and the menu --- */
 #x2m-app .messageView .messageItemHeader {
 	padding: 14px 20px 0;
@@ -2828,8 +2764,8 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	display: flex;
 	align-items: center;
 	gap: 8px;
-	height: 34px;
-	padding-right: 150px;
+	min-height: 34px;
+	padding-inline-end: 164px;
 	font-size: inherit;
 }
 
@@ -2840,7 +2776,12 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	margin: 0;
 	font-size: 20px;
 	font-weight: 600;
-	line-height: 34px;
+	line-height: 1.3;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	display: -webkit-box;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
 }
 
 #x2m-app .messageView .messageItemHeader .subjectParent .flagParent {
@@ -2964,11 +2905,19 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 }
 
 #x2m-app .messageView .messageItemHeader .senderRow .informationShort {
+	display: flex;
+	align-items: center;
+	gap: 4px;
 	flex: 1 1 auto;
 	min-width: 0;
 	margin: 0;
 	font-size: 14px;
 	white-space: nowrap;
+}
+
+#x2m-app .messageView .senderRow .from {
+	overflow: hidden;
+	text-overflow: ellipsis;
 }
 
 #x2m-app .messageView .messageItemHeader .informationShort .from a {
@@ -3060,6 +3009,60 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	border-color: var(--nc-color-border-dark);
 	color: var(--nc-color-main-text);
 	font-size: 12px;
+}
+
+@container reader (max-width: 680px) {
+	#x2m-app .messageView .messageItemHeader .senderRow {
+		display: grid;
+		grid-template-columns: 36px minmax(0, 1fr);
+		gap: 2px 10px;
+	}
+
+	#x2m-app .messageView .senderRow .senderAvatar {
+		grid-row: span 2;
+	}
+
+	#x2m-app .messageView .messageItemHeader .senderRow .date {
+		grid-column: 2;
+		white-space: normal;
+		font-size: 12px;
+	}
+
+	#x2m-app .messageView .messageItemHeader .subject {
+		font-size: 18px;
+	}
+}
+
+@container reader (max-width: 520px) {
+	#x2m-app .messageView .message-fixed-button-toolbar {
+		position: relative;
+		inset: auto;
+		align-self: flex-end;
+		margin: 4px 12px 0;
+	}
+
+	#x2m-app .messageView .messageItemHeader {
+		padding: 4px 12px 0;
+	}
+
+	#x2m-app .messageView .messageItemHeader .informationShort .from .fromAddress:only-of-type {
+		display: block;
+		margin: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	#x2m-app .messageView .messageItemHeader .subjectParent {
+		padding-inline-end: 0;
+	}
+
+	#x2m-app .messageView #messageItem .messageItemHeader {
+		padding-inline: 12px;
+	}
+
+	#x2m-app .messageView #messageItem .b-text-part {
+		padding-inline: 12px;
+	}
 }
 
 /* --- open mail: attachments as chips, notices as slim bars --- */
@@ -3308,11 +3311,6 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	box-shadow: none !important;
 }
 
-/* sender: leave room for the identity menu at the end of the row */
-#x2m-app #V-PopupsCompose .b-header td input[data-bind*="textInput: from"] {
-	width: calc(100% - 2.5em) !important;
-}
-
 #x2m-app #V-PopupsCompose .b-header td input[name="subject"] {
 	font-weight: 600;
 }
@@ -3328,6 +3326,11 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 #x2m-app #V-PopupsCompose .b-header > div {
 	margin-top: 8px;
 	gap: 6px;
+}
+
+#x2m-app #V-PopupsCompose .squire-toolbar :is(button, select):focus-visible {
+	outline: 2px solid var(--nc-color-primary-element);
+	outline-offset: -2px;
 }
 
 /* editor toolbar: flat buttons instead of a row of boxes */
@@ -3370,6 +3373,9 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 #x2m-app #V-PopupsCompose .squire-wysiwyg,
 #x2m-app #V-PopupsCompose .squire-plain {
 	padding: 14px 18px;
+	font-size: 15px;
+	line-height: 1.5;
+	overflow-wrap: anywhere;
 	border: 0;
 	border-radius: 0;
 }
@@ -3387,9 +3393,6 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 		max-width: calc(var(--nc-sidebar-max-width) / 2);
 	}
 
-	#x2m-app #V-SystemDropDown .accountPlace {
-		display: none;
-	}
 }
 
 /* #endregion */
@@ -3411,5 +3414,217 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 
 	100% {
 		transform: scale(1)
+	}
+}
+
+#x2m-app .messageList .search-input-wrp {
+	min-width: 0;
+}
+
+#x2m-app .squire-toolbar .squire-more {
+	display: none;
+}
+
+@media screen and (max-width: 799px) {
+	#x2m-app #V-PopupsCompose {
+		resize: none;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-wysiwyg,
+	#x2m-app #V-PopupsCompose .squire-plain {
+		padding: 12px;
+		font-size: 16px;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-toolbar button,
+	#x2m-app #V-PopupsCompose .squire-toolbar select {
+		min-width: 38px;
+		min-height: 40px;
+	}
+
+	#x2m-app #V-PopupsCompose .b-header table {
+		table-layout: fixed;
+	}
+
+	#x2m-app #V-PopupsCompose .b-header td:first-child {
+		width: 25%;
+		white-space: normal;
+		overflow-wrap: anywhere;
+	}
+
+	#x2m-app #V-PopupsCompose .emailaddresses li {
+		max-width: calc(100% - 4px);
+	}
+
+	#x2m-app #V-PopupsCompose .emailaddresses li.emailaddresses-input > input[type="text"] {
+		min-width: 0;
+		max-width: 100% !important;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-toolbar {
+		display: flex;
+		flex-shrink: 0;
+		flex-wrap: wrap;
+		align-items: center;
+		padding: 4px;
+		max-height: 24dvh;
+		overflow-y: auto;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-toolbar .btn-group {
+		white-space: normal;
+		margin: 0;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-toolbar select {
+		max-width: 40vw;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) .btn-group:not(#squire-toolgroup-mode):not(#squire-toolgroup-inline),
+	#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) #squire-toolgroup-inline > :nth-child(n+4) {
+		display: none;
+	}
+
+	#x2m-app #V-PopupsCompose #squire-toolgroup-mode,
+	#x2m-app #V-PopupsCompose #squire-toolgroup-inline {
+		order: -2;
+	}
+
+	#x2m-app #V-PopupsCompose .squire-mode-wysiwyg .squire-more,
+	#x2m-app #V-PopupsCompose .squire-mode-source .squire-more {
+		display: block;
+		order: -1;
+		margin-left: auto;
+	}
+}
+
+@media screen and (max-width: 380px) {
+	#x2m-app #V-PopupsCompose .b-header {
+		padding-inline: 8px;
+	}
+
+	#x2m-app #V-PopupsCompose header .btn,
+	#x2m-app #V-MailMessageList .btn-toolbar .btn {
+		padding-inline: 6px;
+		margin-inline: 1px;
+	}
+}
+
+/* The menu belongs to the whole sender row or header, not the small
+   trigger. Keep its containing block inside the resizable dialog. */
+#x2m-app #V-PopupsCompose :is(header, .compose-sender) {
+	position: relative;
+}
+
+#x2m-app #V-PopupsCompose .compose-sender {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+}
+
+#x2m-app #V-PopupsCompose .compose-sender > :is(input, .e-identity) {
+	flex: 1 1 0;
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #V-PopupsCompose .dropdown {
+	position: static;
+	flex: none;
+}
+
+#x2m-app #V-PopupsCompose #identity-toggle {
+	min-width: 40px;
+	min-height: 40px;
+	font-size: 18px;
+}
+
+#x2m-app #V-PopupsCompose .dropdown-menu {
+	/* The collapsed mailbox sidebar normally gives menus fixed positioning. */
+	position: absolute;
+	top: 100%;
+	box-sizing: border-box;
+	inset-inline: auto 0;
+	width: max-content;
+	min-width: min(100%, 16rem);
+	max-width: 100%;
+	max-height: min(60dvh, 24rem);
+}
+
+#x2m-app #V-PopupsCompose header .dropdown-menu {
+	inset-inline-end: 8px;
+	max-width: calc(100% - 16px);
+}
+
+#x2m-app #V-PopupsCompose .dropdown-menu a {
+	display: flex;
+	align-items: center;
+	box-sizing: border-box;
+	height: auto;
+	min-height: 40px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #V-SettingsPane .button-confirm-delete:not(.delete-access) {
+	display: none;
+}
+
+#x2m-app #V-SettingsPane .list-table td {
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #V-SettingsMenu {
+	max-height: 100%;
+	overflow-y: auto;
+}
+
+@media (max-width: 799px) {
+	/* The settings index occupies the mail workspace, outside the folder drawer. */
+	html #x2m-app #x2m-left:has(#V-SettingsMenu:not([hidden])) {
+		display: block;
+		position: static;
+		flex: 1 1 100%;
+		min-width: 0;
+		max-width: none;
+		background: var(--nc-color-main-background);
+		border: 0;
+	}
+
+	#x2m-app #x2m-left:has(#V-SettingsMenu:not([hidden])) + #x2m-right {
+		display: none;
+	}
+
+	#x2m-app #V-SettingsMenu > .b-toolbar {
+		display: flex;
+		align-items: center;
+		gap: 16px;
+	}
+
+	#x2m-app #V-SettingsMenu h2 {
+		display: block;
+		font-size: 19px;
+		margin: 0;
+	}
+
+	#x2m-app #V-SettingsMenu nav a {
+		font-size: 16px;
+		max-height: none;
+	}
+
+	#x2m-app #V-SettingsMenu nav a::after {
+		content: '›';
+		float: var(--right, right);
+	}
+
+	#x2m-app #V-SettingsPane {
+		scroll-padding-top: 60px;
+	}
+
+	#x2m-app #V-SettingsPane > .settings-back {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background-color: var(--nc-color-main-background);
 	}
 }

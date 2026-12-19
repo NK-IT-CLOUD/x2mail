@@ -71,10 +71,17 @@ class PageController extends Controller
         $oActions = \X2Mail\Engine\Api::Actions();
         $oHttp = \X2Mail\Mail\Base\Http::SingletonInstance();
         $oServiceActions = new \X2Mail\Engine\ServiceActions($oHttp, $oActions);
-        $sLanguage = $oActions->GetLanguage(false);
+        $sLanguage = $oActions->GetLanguage();
+        $theme = $oActions->GetTheme();
 
         $params = [
-            'Admin' => 0,
+            'ScriptPreloads' => [
+                \X2Mail\Engine\Utils::WebStaticVersionedPath('js/libs.js'),
+                \X2Mail\Engine\Utils::WebStaticVersionedPath('js/app.js'),
+            ],
+            'NoCookie' => $oActions->StaticI18N('NO_COOKIE_DESC'),
+            'BadBrowser' => $oActions->StaticI18N('BAD_BROWSER_TITLE'),
+            'NoScript' => $oActions->StaticI18N('NO_SCRIPT_TITLE'),
             'LoadingDescriptionEsc' => \htmlspecialchars(
                 $oConfig->Get('webmail', 'loading_description', 'X2Mail'),
                 ENT_QUOTES | ENT_IGNORE,
@@ -86,23 +93,24 @@ class PageController extends Controller
             'BaseAppBootScript' => \file_get_contents(
                 APP_VERSION_ROOT_PATH . 'static/js/boot.js'
             ),
-            'BaseLanguage' => $oActions->compileLanguage($sLanguage, false),
+            'BaseLanguage' => $oActions->compileLanguage($sLanguage),
             'BaseAppBootCss' => \file_get_contents(APP_VERSION_ROOT_PATH . 'static/css/boot.css'),
-            'BaseAppThemeCss' => \preg_replace(
-                '/\\s*([:;{},]+)\\s*/s',
-                '$1',
-                $oActions->compileCss($oActions->GetTheme(false), false)
-            ),
+            'BaseAppThemeName' => $theme,
+            // CSS is minified at build time. Spaces before pseudo-classes can be combinators.
+            'BaseAppThemeCss' => $oActions->compileCss($theme),
         ];
 
         // Feeds Context Chat while the mailbox is open; stops by itself if the user has it switched off.
         \OCP\Util::addScript('x2mail', 'context-chat');
 
-        \OCP\Util::addHeader('link', [
-            'type' => 'text/css',
-            'rel' => 'stylesheet',
-            'href' => \X2Mail\Engine\Utils::WebStaticVersionedPath('css/app.css'),
-        ], '');
+        // Embed defaults precede the engine CSS and the Nextcloud theme.
+        foreach (['css/mail.css', 'css/app.css'] as $stylesheet) {
+            \OCP\Util::addHeader('link', [
+                'type' => 'text/css',
+                'rel' => 'stylesheet',
+                'href' => \X2Mail\Engine\Utils::WebStaticVersionedPath($stylesheet),
+            ], '');
+        }
 
         $response = new TemplateResponse('x2mail', 'index_embed', $params);
 

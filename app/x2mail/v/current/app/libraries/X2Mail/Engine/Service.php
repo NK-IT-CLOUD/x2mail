@@ -86,8 +86,6 @@ abstract class Service
 
 		$oActions = Api::Actions();
 
-		$oActions->Plugins()->RunHook('filter.http-paths', array(&$aPaths));
-
 		if ($oHttp->IsPost()) {
 			$oHttp->ServerNoCache();
 		}
@@ -114,8 +112,6 @@ abstract class Service
 				$bIndex = false;
 				$oServiceActions->SetQuery($sQuery)->SetPaths($aPaths);
 				echo $oServiceActions->{$sMethodName}($sMethodExtra);
-			} else if ($oActions->Plugins()->RunAdditionalPart($aPaths[0], $aPaths)) {
-				$bIndex = false;
 			}
 		}
 
@@ -133,7 +129,7 @@ abstract class Service
 				return false;
 			}
 
-			$sLanguage = $oActions->GetLanguage(false);
+			$sLanguage = $oActions->GetLanguage();
 
 			$bAppDebug = $oConfig->Get('debug', 'enable', false);
 
@@ -144,7 +140,7 @@ abstract class Service
 
 			$oActions = Api::Actions();
 
-			$sThemeName = $oActions->GetTheme(false);
+			$sThemeName = $oActions->GetTheme();
 
 			$aTemplateParameters = array(
 				'{{BaseAppThemeName}}' => $sThemeName,
@@ -152,15 +148,14 @@ abstract class Service
 				'{{BaseAppFaviconTouchLinkTag}}' => $sAppleTouchLink ? '<link type="image/png" rel="apple-touch-icon" href="'.$sAppleTouchLink.'">' : '',
 				'{{BaseAppManifestLink}}' => Utils::WebStaticPath('manifest.json'),
 				'{{BaseFavIconSvg}}' => $sFaviconUrl ? '' : Utils::WebStaticPath('favicon.svg'),
-				'{{LoadingDescriptionEsc}}' => \htmlspecialchars($oConfig->Get('webmail', 'loading_description', 'X2Mail'), ENT_QUOTES|ENT_IGNORE, 'UTF-8'),
-				'{{BaseAppAdmin}}' => 0
+				'{{LoadingDescriptionEsc}}' => \htmlspecialchars($oConfig->Get('webmail', 'loading_description', 'X2Mail'), ENT_QUOTES|ENT_IGNORE, 'UTF-8')
 			);
 
 			$sCacheFileName = 'TMPL:' . \sha1(
 				Utils::jsonEncode(array(
 					$sLanguage,
 					$oConfig->Get('cache', 'index', ''),
-					$oActions->Plugins()->Hash(),
+					$oActions->integration()->hash(),
 					$aTemplateParameters,
 					APP_VERSION
 				))
@@ -180,8 +175,8 @@ abstract class Service
 				$aTemplateParameters['{{BaseAppBootCss}}'] = \file_get_contents(APP_VERSION_ROOT_PATH.'static/css/boot.css');
 				$aTemplateParameters['{{BaseAppBootScript}}'] = \file_get_contents(APP_VERSION_ROOT_PATH.'static/js/boot.js');
 				$aTemplateParameters['{{BaseAppMainCssLink}}'] = Utils::WebStaticVersionedPath('css/app.css');
-				$aTemplateParameters['{{BaseAppThemeCss}}'] = \preg_replace('/\\s*([:;{},]+)\\s*/s', '$1', $oActions->compileCss($sThemeName, false));
-				$aTemplateParameters['{{BaseLanguage}}'] = $oActions->compileLanguage($sLanguage, false);
+				$aTemplateParameters['{{BaseAppThemeCss}}'] = $oActions->compileCss($sThemeName);
+				$aTemplateParameters['{{BaseLanguage}}'] = $oActions->compileLanguage($sLanguage);
 				$aTemplateParameters['{{BaseTemplates}}'] = Utils::ClearHtmlOutput($oServiceActions->compileTemplates());
 				$aTemplateParameters['{{NO_SCRIPT_DESC}}'] = \nl2br($oActions->StaticI18N('NO_SCRIPT_TITLE') . "\n" . $oActions->StaticI18N('NO_SCRIPT_DESC'));
 				$aTemplateParameters['{{NO_COOKIE_TITLE}}'] = $oActions->StaticI18N('NO_COOKIE_TITLE');
@@ -215,7 +210,6 @@ abstract class Service
 			\header('X-XSS-Protection: 1; mode=block');
 		}
 
-		$oActions->BootEnd();
 
 		return true;
 	}

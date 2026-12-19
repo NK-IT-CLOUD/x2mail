@@ -29,6 +29,7 @@ trait Messages
 			$sHash = (string) $aValues['hash'];
 			$oParams->sFolderName = (string) $aValues['folder'];
 			$oParams->iLimit = $aValues['limit'];
+			$oParams->iTargetUid = (int) ($aValues['targetUid'] ?? 0);
 			$oParams->iOffset = $aValues['offset'];
 			$oParams->sSearch = (string) $aValues['search'];
 			$oParams->sSort = (string) $aValues['sort'];
@@ -49,6 +50,7 @@ trait Messages
 			$oParams->sFolderName = $this->GetActionParam('folder', '');
 			$oParams->iOffset = $this->GetActionParam('offset', 0);
 			$oParams->iLimit = $this->GetActionParam('limit', 10);
+			$oParams->iTargetUid = (int) $this->GetActionParam('targetUid', 0);
 			$oParams->sSearch = $this->GetActionParam('search', '');
 			$oParams->sSort = $this->GetActionParam('sort', '');
 			$oParams->iPrevUidNext = $this->GetActionParam('uidNext', 0);
@@ -113,8 +115,6 @@ trait Messages
 
 		$oMessage = $this->buildMessage($oAccount, true);
 
-		$this->Plugins()->RunHook('filter.save-message', array($oMessage));
-
 		$mResult = false;
 		if ($oMessage) {
 			$rMessageStream = \X2Mail\Mail\Base\ResourceRegistry::CreateMemoryResource();
@@ -164,8 +164,6 @@ trait Messages
 
 		$oMessage = $this->buildMessage($oAccount, false);
 
-		$this->Plugins()->RunHook('filter.send-message', array($oMessage));
-
 		$mResult = false;
 		try
 		{
@@ -177,7 +175,7 @@ trait Messages
 				);
 
 				if (false !== $iMessageStreamSize) {
-					$this->smtpSendMessage($oAccount, $oMessage, $rMessageStream, $iMessageStreamSize, true,
+					$this->smtpSendMessage($oAccount, $oMessage, $rMessageStream, $iMessageStreamSize,
 						!empty($this->GetActionParam('dsn', 0)),
 						!empty($this->GetActionParam('requireTLS', 0))
 					);
@@ -226,16 +224,6 @@ trait Messages
 						{
 							$this->logException($oException, \LOG_ERR);
 							throw new ClientException(Notifications::CantSaveMessage->value, $oException);
-						}
-
-						try
-						{
-							$this->Plugins()->RunHook('filter.send-message-stream',
-								array($oAccount, &$rAppendMessageStream, &$iAppendMessageStreamSize));
-						}
-						catch (\Throwable $oException)
-						{
-							$this->logException($oException, \LOG_ERR);
 						}
 
 						try
@@ -351,8 +339,6 @@ trait Messages
 
 		$oMessage = $this->buildReadReceiptMessage($oAccount);
 
-		$this->Plugins()->RunHook('filter.send-read-receipt-message', array($oMessage, $oAccount));
-
 		$mResult = false;
 		try
 		{
@@ -364,7 +350,7 @@ trait Messages
 				);
 
 				if (false !== $iMessageStreamSize) {
-					$this->smtpSendMessage($oAccount, $oMessage, $rMessageStream, $iMessageStreamSize, false);
+					$this->smtpSendMessage($oAccount, $oMessage, $rMessageStream, $iMessageStreamSize);
 
 					if (\is_resource($rMessageStream)) {
 						\fclose($rMessageStream);
@@ -538,7 +524,6 @@ trait Messages
 
 		$ETag = $oMessage->ETag($this->getAccountFromToken()->ImapUser());
 		$this->verifyCacheByKey($ETag);
-		$this->Plugins()->RunHook('filter.result-message', array($oMessage));
 		$this->cacheByKey($ETag);
 		return $this->DefaultResponse($oMessage);
 	}
@@ -725,18 +710,13 @@ trait Messages
 	 * @throws \X2Mail\Mail\Net\Exceptions\ConnectionException
 	 */
 	private function smtpSendMessage(Account $oAccount, \X2Mail\Mail\Mime\Message $oMessage,
-		/*resource*/ &$rMessageStream, int &$iMessageStreamSize, bool $bAddHiddenRcpt = true,
+		/*resource*/ &$rMessageStream, int &$iMessageStreamSize,
 		bool $bDsn = false, bool $bRequireTLS = false)
 	{
 		$oRcpt = $oMessage->GetRcpt();
 		if (!$oRcpt || !$oRcpt->count()) {
 			throw new ClientException(Notifications::InvalidRecipients->value);
 		}
-
-		$this->Plugins()->RunHook('filter.smtp-message-stream',
-			array($oAccount, &$rMessageStream, &$iMessageStreamSize));
-
-		$this->Plugins()->RunHook('filter.message-rcpt', array($oAccount, $oRcpt));
 
 		$oSmtpClient = null;
 		try
@@ -745,17 +725,10 @@ trait Messages
 			$sFrom = $oFrom instanceof \X2Mail\Mail\Mime\Email ? $oFrom->GetEmail() : '';
 			$sFrom = empty($sFrom) ? $oAccount->Email() : $sFrom;
 
-			$this->Plugins()->RunHook('filter.smtp-from', array($oAccount, $oMessage, &$sFrom));
-
-			$aHiddenRcpt = array();
-			if ($bAddHiddenRcpt) {
-				$this->Plugins()->RunHook('filter.smtp-hidden-rcpt', array($oAccount, $oMessage, &$aHiddenRcpt));
-			}
-
 			$oSmtpClient = new \X2Mail\Mail\Smtp\SmtpClient();
 			$oSmtpClient->SetLogger($this->Logger());
 
-			$oAccount->SmtpConnectAndLogin($this->Plugins(), $oSmtpClient);
+			$oAccount->SmtpConnectAndLogin($oSmtpClient);
 
 			if ($oSmtpClient->IsConnected()) {
 				if ($iMessageStreamSize && $oSmtpClient->maxSize() && $iMessageStreamSize * 1.33 > $oSmtpClient->maxSize()) {
@@ -770,14 +743,6 @@ trait Messages
 					$oSmtpClient->Rcpt($oEmail->GetEmail(), $bDsn);
 				}
 
-				if ($bAddHiddenRcpt && \is_array($aHiddenRcpt) && \count($aHiddenRcpt)) {
-					foreach ($aHiddenRcpt as $sEmail) {
-						if (\preg_match('/^[^@\s]+@[^@\s]+$/', $sEmail)) {
-							$oSmtpClient->Rcpt($sEmail);
-						}
-					}
-				}
-
 				$oSmtpClient->DataWithStream($rMessageStream);
 
 				$oSmtpClient->Disconnect();
@@ -785,7 +750,7 @@ trait Messages
 		}
 		catch (\X2Mail\Mail\Net\Exceptions\ConnectionException $oException)
 		{
-			if ($oSmtpClient && $oSmtpClient->Settings->viewErrors) {
+			if ($oSmtpClient && isset($oSmtpClient->Settings) && $oSmtpClient->Settings->viewErrors) {
 				throw new ClientException(Notifications::ClientViewError->value, $oException);
 			}
 			throw new ClientException(Notifications::ConnectionError->value, $oException);
@@ -796,7 +761,7 @@ trait Messages
 		}
 		catch (\Throwable $oException)
 		{
-			if ($oSmtpClient && $oSmtpClient->Settings->viewErrors) {
+			if ($oSmtpClient && isset($oSmtpClient->Settings) && $oSmtpClient->Settings->viewErrors) {
 				throw new ClientException(Notifications::ClientViewError->value, $oException);
 			}
 			throw $oException;
@@ -876,8 +841,6 @@ trait Messages
 			$oMessage->SetTo($oToEmails);
 		}
 
-		$this->Plugins()->RunHook('filter.read-receipt-message-plain', array($oAccount, $oMessage, &$sText));
-
 		$oPart = new MimePart;
 		$oPart->Headers->AddByName(MimeEnumHeader::CONTENT_TYPE->value, 'text/plain; charset="utf-8"');
 		$oPart->Headers->AddByName(MimeEnumHeader::CONTENT_TRANSFER_ENCODING->value, 'quoted-printable');
@@ -886,8 +849,6 @@ trait Messages
 			'convert.quoted-printable-encode'
 		);
 		$oMessage->SubParts->append($oPart);
-
-		$this->Plugins()->RunHook('filter.build-read-receipt-message', array($oMessage, $oAccount));
 
 		return $oMessage;
 	}
@@ -984,11 +945,8 @@ trait Messages
 				$sHtml = \str_replace('</head>', '<script type="application/ld+json">'.\json_encode($aLinkedData).'</script></head>', $sHtml);
 			}
 
-			$this->Plugins()->RunHook('filter.message-html', array($oAccount, $oMessage, &$sHtml));
-
 			// First add plain
 			$sPlain = $this->GetActionParam('plain', '') ?: \X2Mail\Mail\Base\HtmlUtils::ConvertHtmlToPlain($sHtml);
-			$this->Plugins()->RunHook('filter.message-plain', array($oAccount, $oMessage, &$sPlain));
 			$oPart->addPlain($sPlain);
 			unset($sPlain);
 
@@ -1031,7 +989,6 @@ trait Messages
 				unset($sSignature);
 			} else {
 */
-			$this->Plugins()->RunHook('filter.message-plain', array($oAccount, $oMessage, &$sPlain));
 			$oMessage->addPlain($sPlain);
 			unset($sPlain);
 		}
@@ -1300,8 +1257,6 @@ trait Messages
 				$oPart->Body = $sEncrypted;
 			}
 		}
-
-		$this->Plugins()->RunHook('filter.build-message', array($oMessage));
 
 		return $oMessage;
 	}

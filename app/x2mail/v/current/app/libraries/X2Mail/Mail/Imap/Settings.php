@@ -40,9 +40,8 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 	public array
 		$disabled_capabilities = [];
 
-	public static function fromArray(array $aSettings) : self
+	public static function fromArray(array $aSettings) : static
 	{
-		/** @var self $object */
 		$object = parent::fromArray($aSettings);
 
 		// Boolean options

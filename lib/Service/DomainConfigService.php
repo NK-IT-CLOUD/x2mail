@@ -224,8 +224,6 @@ class DomainConfigService
         $smtpType = self::sslToInt($smtpSsl);
         $sieveType = self::sslToInt($sieveSsl);
 
-        $oauthSasl = ['OAUTHBEARER', 'XOAUTH2'];
-
         return [
             'IMAP' => [
                 'host' => $imapHost,
@@ -233,7 +231,6 @@ class DomainConfigService
                 'type' => $imapType,
                 'timeout' => 300,
                 'lowerLogin' => true,
-                'sasl' => $oauthSasl,
                 'ssl' => $this->sslConfig(),
                 'use_expunge_all_on_delete' => false,
                 'fast_simple_search' => true,
@@ -251,9 +248,7 @@ class DomainConfigService
                 'type' => $smtpType,
                 'timeout' => 60,
                 'lowerLogin' => true,
-                'sasl' => $oauthSasl,
                 'ssl' => $this->sslConfig(),
-                'useAuth' => true,
             ],
             'Sieve' => [
                 'host' => $sieveHost,
@@ -261,7 +256,6 @@ class DomainConfigService
                 'type' => $sieveType,
                 'timeout' => 10,
                 'lowerLogin' => true,
-                'sasl' => $oauthSasl,
                 'ssl' => $this->sslConfig(),
                 'enabled' => $sieve,
                 'authLiteral' => true,

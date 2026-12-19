@@ -863,6 +863,12 @@
 			});
 		}
 
+		loadFiltersFromBody() {
+			const parts = splitSieveScript(this.body());
+			this.filters(parts.filters);
+			this.untouched(parts.untouched);
+		}
+
 		filtersToRaw() {
 			return filtersToSieveScript(this.filters, this.untouched());
 		}
@@ -885,7 +891,7 @@
 		 * The simple-filter editor binds to the server's active script.
 		 */
 		allowFilters() {
-			return this.active();
+			return this.active() && !legacyMarker.test(this.untouched());
 		}
 
 		/**
@@ -900,9 +906,7 @@
 				// so switching the active script shows its filters immediately
 				// without a page reload. allowFilters()/active() still controls
 				// which script renders the inline simple-filter UI.
-				const parts = splitSieveScript(script.body());
-				script.filters(parts.filters);
-				script.untouched(parts.untouched);
+				script.loadFiltersFromBody();
 				script.exists(true);
 				script.hasChanges(false);
 			}
@@ -952,7 +956,7 @@
 			return aResult;
 		};
 
-	class FilterPopupView extends rl.pluginPopupView {
+	class FilterPopupView extends rl.hostPopupView {
 		constructor() {
 			super('Filter');
 
@@ -3798,7 +3802,7 @@
 		return tree;
 	};
 
-	class SieveScriptPopupView extends rl.pluginPopupView {
+	class SieveScriptPopupView extends rl.hostPopupView {
 		constructor() {
 			super('SieveScript');
 
@@ -3939,7 +3943,8 @@
 		// onDone(iError, errorText) — called on both success and failure.
 		// Handles body serialization, bootstrap push, and activate-on-create.
 		saveScript: (script, onDone) => {
-			if (script.allowFilters()) {
+			const raw = !script.allowFilters();
+			if (!raw) {
 				script.body(script.filtersToRaw());
 			}
 
@@ -3948,6 +3953,8 @@
 					if (iError) {
 						onDone && onDone(iError, data?.messageAdditional || getNotification(iError));
 					} else {
+						// Activation reuses this model without fetching the script again.
+						if (raw) script.loadFiltersFromBody();
 						const wasNew = !script.exists();
 						if (wasNew && !scripts.includes(script)) {
 							scripts.push(script);
@@ -4210,20 +4217,37 @@
 		return null;
 	}
 
+	const legacyMarker = /X2MAIL:SIEVE|RAINLOOP:SIEVE|BEGIN:HEADER/;
+
 	function migrateLegacy(body) {
-		if (!/X2MAIL:SIEVE|RAINLOOP:SIEVE|BEGIN:HEADER/.test(body)) return null;
+		if (!legacyMarker.test(body)) return null;
 		const defs = [];
 		const re = /BEGIN:HEADER([\s\S]+?)END:HEADER/g;
 		let m;
 		while ((m = re.exec(body))) {
 			try {
-				const json = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, '')))));
+				const bytes = Uint8Array.from(atob(m[1].replace(/\s+/g, '')), c => c.charCodeAt(0));
+				const json = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
+				if (!json || typeof json !== 'object' || Array.isArray(json)) return false;
 				defs.push(Object.assign(newDef(), json));
-			} catch (e) { /* ignore malformed */ }
+			} catch {
+				return false;
+			}
 		}
-		// Re-emit as clean sieve; foreign (non-managed) lines dropped — legacy scripts
-		// were fully x2mail-owned. A bare `keep;` baseline is implied by the server default.
-		return filterDefsToSieve(defs, '');
+		if (!defs.length || defs.length !== body.split('BEGIN:HEADER').length - 1) return false;
+		const generated = filterDefsToSieve(defs, '');
+		if (/^\s*BEGIN:HEADER[A-Za-z0-9+/=\s]+END:HEADER\s*$/.test(body)) return generated;
+
+		// Metadata may be stale. Only migrate the known legacy wrapper when
+		// its commands match the regenerated script, in the same order.
+		const commands = text => text.split(/\r?\n/)
+			.filter(line => line.trim() && !line.startsWith('#')).join('\n');
+		const original = body
+			.replace(/^\/\*\s*BEGIN:FILTER:[^\s*]+\s+BEGIN:HEADER[A-Za-z0-9+/=\s]+END:HEADER\s*\*\/$/gm, '')
+			.replace(/^\/\* END:FILTER \*\/$/gm, '')
+			.replace(/^# Standard - default delivery script \(NKIT\)\nkeep;$/m, '');
+		if (body.split('/* END:FILTER */').length !== defs.length + 1) return false;
+		return commands(original) === commands(generated) ? generated : false;
 	}
 
 	function sieveToFilterDefs(body) {
@@ -4231,6 +4255,7 @@
 
 		// Migrate legacy base64/# FILTER metadata scripts to clean sieve before parsing.
 		const migrated = migrateLegacy(body);
+		if (migrated === false) return { defs: [], untouched: body };
 		if (migrated != null) body = migrated;
 
 		// Strip our own fence markers and the require they contain so that

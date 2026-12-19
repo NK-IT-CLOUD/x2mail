@@ -23,9 +23,8 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 
 	public bool $authLiteral = true;
 
-	public static function fromArray(array $aSettings) : self
+	public static function fromArray(array $aSettings) : static
 	{
-		/** @var self $object */
 		$object = parent::fromArray($aSettings);
 		$object->enabled = !empty($aSettings['enabled']);
 		$object->authLiteral = !isset($aSettings['authLiteral']) || !empty($aSettings['authLiteral']);

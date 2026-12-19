@@ -165,12 +165,16 @@ abstract class HtmlUtils
 		foreach ($xpath->query('//*[@*[starts-with(name(), "data-")]]') as $oElement) {
 			/** @var \DOMElement $oElement */
 			$sTagNameLower = \strtolower($oElement->nodeName);
-			if ($oElement->hasAttributes()) {
-				foreach ($oElement->attributes as $oAttr) {
-					if ('data-' === \substr(\strtolower($oAttr->nodeName), 0, 5)) {
-						$oElement->removeAttribute($oAttr->nodeName);
-					}
+			// The attribute list is live: removing while iterating it ends the loop
+			// after the first one, so the names are collected first
+			$aNames = [];
+			foreach ($oElement->attributes as $oAttr) {
+				if ('data-' === \substr(\strtolower($oAttr->nodeName), 0, 5)) {
+					$aNames[] = $oAttr->nodeName;
 				}
+			}
+			foreach ($aNames as $sName) {
+				$oElement->removeAttribute($sName);
 			}
 		}
 

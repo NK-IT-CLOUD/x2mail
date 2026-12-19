@@ -14,7 +14,7 @@ namespace X2Mail\Mail\Net;
 /**
  * @category MailSo
  * @package Net
- * @method static Login(ConnectSettings $oSettings)
+ * @method static Login(ConnectSettings $oSettings, string $accessToken)
  */
 abstract class NetClient
 {
@@ -196,7 +196,6 @@ abstract class NetClient
 	}
 
 	abstract public function supportsAuthType(string $sasl_type) : bool;
-//	abstract public function Login(ConnectSettings $oSettings) : self;
 	abstract public function Logout() : void;
 
 	public function IsConnected(bool $bThrowExceptionOnFalse = false) : bool

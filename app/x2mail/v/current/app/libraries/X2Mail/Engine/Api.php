@@ -51,8 +51,6 @@ abstract class Api
 			$CSP->add('script-src', "'nonce-{$sScriptNonce}'");
 		}
 
-		static::Actions()->Plugins()->RunHook('main.content-security-policy', array($CSP));
-
 		return $CSP;
 	}
 

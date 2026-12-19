@@ -203,6 +203,7 @@
 		"BUTTON_IMPORT": "Import (csv, vcf, vCard)",
 		"BUTTON_EXPORT_VCARD": "Export (vcf, vCard)",
 		"BUTTON_EXPORT_CSV": "Export (csv)",
+		"ERROR_SAVE_CONTACT": "Kontakt konnte nicht gespeichert werden. Bitte erneut öffnen und Änderungen prüfen.",
 		"ERROR_IMPORT_FILE": "Importfehler (ungültiges Dateiformat)",
 		"EMPTY_LIST": "Keine Kontakte",
 		"EMPTY_SEARCH": "Keine Kontakte gefunden",
@@ -495,7 +496,7 @@
 		"IMAGES_WHITELIST": "Ausnahmeliste für Bilder",
 		"MESSAGE_POPUP_WINDOW": "In neuem Fenster statt Tab anzeigen",
 		"MAILTO": "Register as 'mailto:' links handler",
-		"HTML_TO_MD": "Convert HTML to Markdown instead of plain text"
+		"HTML_TO_MD": "HTML in Markdown statt in Klartext umwandeln"
 	},
 	"SETTINGS_CONTACTS": {
 		"LABEL_CONTACTS_AUTOSAVE": "Empfänger automatisch zu Ihrem Adressbuch hinzuzufügen",
@@ -558,7 +559,6 @@
 		"TAB_MESSAGE_LIST": "Nachrichtenliste",
 		"TAB_MESSAGE_VIEW": "Nachrichtenansicht",
 		"TAB_COMPOSE": "Nachricht schreiben",
-		"LABEL_OPEN_USER_DROPDOWN": "Benutzerauswahl öffnen",
 		"LABEL_REPLY": "Antworten",
 		"LABEL_REPLY_ALL": "Allen Antworten",
 		"LABEL_FORWARD": "Weiterleiten",

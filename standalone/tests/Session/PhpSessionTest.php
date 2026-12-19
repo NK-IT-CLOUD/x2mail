@@ -75,4 +75,37 @@ class PhpSessionTest extends TestCase
 
         self::assertSame(PHP_SESSION_ACTIVE, \session_status());
     }
+
+    #[RunInSeparateProcess]
+    #[PreserveGlobalState(false)]
+    public function testOldCookieCannotReopenEitherAccountAfterLogoutAndNewLogin(): void
+    {
+        $first = PhpSession::start();
+        $first->set('account', 'first');
+        $oldId = $first->id();
+        $first->close();
+
+        // A second tab shares the original cookie until logout.
+        \session_id($oldId);
+        $second = PhpSession::start();
+        self::assertSame('first', $second->get('account'));
+        $second->destroy();
+        self::assertNull($second->get('account'));
+        $second->regenerate();
+        $second->set('account', 'second');
+        $newId = $second->id();
+        self::assertNotSame($oldId, $newId);
+        $second->close();
+
+        \session_id($oldId);
+        $stale = PhpSession::start();
+        self::assertNotSame($oldId, $stale->id());
+        self::assertNull($stale->get('account'));
+        \session_destroy();
+
+        \session_id($newId);
+        $current = PhpSession::start();
+        self::assertSame('second', $current->get('account'));
+        \session_destroy();
+    }
 }

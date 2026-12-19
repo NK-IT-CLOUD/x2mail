@@ -24,7 +24,6 @@ class Domain implements \JsonSerializable
 
 	function __construct(string $sName)
 	{
-//		$this->Name = \X2Mail\Engine\IDN::toAscii($sName);
 		$this->Name = \strtolower(\idn_to_ascii($sName));
 		$this->IMAP = new \X2Mail\Mail\Imap\Settings;
 		$this->SMTP = new \X2Mail\Mail\Smtp\Settings;
@@ -44,76 +43,9 @@ class Domain implements \JsonSerializable
 		return $this->Name;
 	}
 
-	/**
-	 * @deprecated
-	 */
-	public function IncHost() : string
-	{
-		\trigger_error('Deprecated function called.', \E_USER_DEPRECATED);
-		return $this->IMAP->host;
-	}
-
-	/**
-	 * @deprecated
-	 */
-	public function IncPort() : int
-	{
-		\trigger_error('Deprecated function called.', \E_USER_DEPRECATED);
-		return $this->IMAP->port;
-	}
-
-	/**
-	 * @deprecated
-	 */
-	public function UseSieve() : bool
-	{
-		\trigger_error('Deprecated function called.', \E_USER_DEPRECATED);
-		return $this->Sieve->enabled;
-	}
-
-	/**
-	 * @deprecated
-	 */
-	public function OutHost() : string
-	{
-		\trigger_error('Deprecated function called.', \E_USER_DEPRECATED);
-		return $this->SMTP->host;
-	}
-
-	/**
-	 * @deprecated
-	 */
-	public function OutPort() : int
-	{
-		\trigger_error('Deprecated function called.', \E_USER_DEPRECATED);
-		return $this->SMTP->port;
-	}
-
 	public function SetAliasName(string $sAliasName) : void
 	{
-//		$this->aliasName = \X2Mail\Engine\IDN::toAscii($sAliasName);
 		$this->aliasName = \strtolower(\idn_to_ascii($sAliasName));
-	}
-
-	public function ValidateWhiteList(string $sEmail) : bool
-	{
-		$sW = $this->whiteList;
-		if (!$sW) {
-			return true;
-		}
-		$sEmail = \X2Mail\Engine\IDN::emailToAscii(\mb_strtolower($sEmail));
-		$iPos = \strrpos($sEmail, '@');
-		$sUserPart = \substr($sEmail, 0, $iPos);
-		$sUserDomain = \substr($sEmail, $iPos);
-		$sItem = \strtok($sW, " ;,\n");
-		while (false !== $sItem) {
-			$sItem = \X2Mail\Engine\IDN::emailToAscii(\mb_strtolower(\trim($sItem)));
-			if ($sItem === $sEmail || $sItem === $sUserPart || $sItem === $sUserDomain) {
-				return true;
-			}
-			$sItem = \strtok(" ;,\n");
-		}
-		return false;
 	}
 
 	public function ImapSettings() : \X2Mail\Mail\Imap\Settings
@@ -144,8 +76,8 @@ class Domain implements \JsonSerializable
 			$oDomain->IMAP = \X2Mail\Mail\Imap\Settings::fromArray($aDomain['IMAP']);
 			$oDomain->SMTP = \X2Mail\Mail\Smtp\Settings::fromArray($aDomain['SMTP']);
 			$oDomain->Sieve = \X2Mail\Mail\Sieve\Settings::fromArray($aDomain['Sieve']);
-			$oDomain->whiteList = (string) $aDomain['whiteList'];
-		} else if (\strlen($aDomain['imapHost'])) {
+			$oDomain->whiteList = (string) ($aDomain['whiteList'] ?? '');
+		} else if (\strlen($aDomain['imapHost'] ?? '')) {
 			// Old way
 			$oDomain->IMAP->host = $aDomain['imapHost'];
 			$oDomain->IMAP->port = (int) $aDomain['imapPort'];
@@ -159,9 +91,8 @@ class Domain implements \JsonSerializable
 			$oDomain->SMTP->host = $aDomain['smtpHost'];
 			$oDomain->SMTP->port = (int) $aDomain['smtpPort'];
 			$oDomain->SMTP->type = (int) $aDomain['smtpSecure'];
-			$oDomain->SMTP->useAuth = !empty($aDomain['smtpAuth']);
 
-			$oDomain->whiteList = (string) $aDomain['whiteList'];
+			$oDomain->whiteList = (string) ($aDomain['whiteList'] ?? '');
 		} else {
 			return null;
 		}
@@ -170,12 +101,12 @@ class Domain implements \JsonSerializable
 	}
 
 	/**
-	 * Used by legacy ToIniString()
+	 * Read pre-JSON domain files without rewriting them.
 	 */
 	public static function fromIniArray(string $sName, array $aDomain) : ?self
 	{
 		$oDomain = null;
-		if (\strlen($sName) && \strlen($aDomain['imap_host'])) {
+		if (\strlen($sName) && \strlen($aDomain['imap_host'] ?? '')) {
 			$oDomain = new self($sName);
 
 			$oDomain->IMAP->host = $aDomain['imap_host'];
@@ -183,14 +114,13 @@ class Domain implements \JsonSerializable
 			$oDomain->IMAP->type = self::StrConnectionSecurityTypeToCons($aDomain['imap_secure'] ?? '');
 
 			$oDomain->Sieve->enabled = !empty($aDomain['sieve_use']);
-			$oDomain->Sieve->host = $aDomain['sieve_host'] ?: '';
+			$oDomain->Sieve->host = $aDomain['sieve_host'] ?? '';
 			$oDomain->Sieve->port = (int) ($aDomain['sieve_port'] ?? 4190);
 			$oDomain->Sieve->type = self::StrConnectionSecurityTypeToCons($aDomain['sieve_secure'] ?? '');
 
 			$oDomain->SMTP->host = $aDomain['smtp_host'];
 			$oDomain->SMTP->port = (int) ($aDomain['smtp_port'] ?? 25);
 			$oDomain->SMTP->type = self::StrConnectionSecurityTypeToCons($aDomain['smtp_secure'] ?? '');
-			$oDomain->SMTP->useAuth = !empty($aDomain['smtp_auth']);
 
 			$oDomain->whiteList = $aDomain['white_list'] ?? '';
 
@@ -202,7 +132,7 @@ class Domain implements \JsonSerializable
 	/**
 	 * Used by legacy fromIniArray()
 	 */
-	public static function StrConnectionSecurityTypeToCons(string $sType) : int
+	private static function StrConnectionSecurityTypeToCons(string $sType) : int
 	{
 		switch (\strtoupper($sType))
 		{
@@ -218,7 +148,6 @@ class Domain implements \JsonSerializable
 	public function jsonSerialize()
 	{
 		$aResult = array(
-//			'@Object' => 'Object/Domain',
 			'IMAP' => $this->IMAP,
 			'SMTP' => $this->SMTP,
 			'Sieve' => $this->Sieve,

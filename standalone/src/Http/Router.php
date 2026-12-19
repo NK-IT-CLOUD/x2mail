@@ -22,6 +22,7 @@ final class Router
             '/oidc/login' => Route::Login,
             '/oidc/callback' => Route::Callback,
             '/oidc/logout' => Route::Logout,
+            '/oidc/expired' => Route::Expired,
             '/healthz' => Route::Health,
             '/', '/index.php' => self::isAdmin($query) ? Route::Blocked : Route::Engine,
             default => Route::Blocked,

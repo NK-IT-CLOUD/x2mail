@@ -7,7 +7,7 @@ namespace X2Mail\Standalone;
 use X2Mail\Standalone\Auth\Identity;
 use X2Mail\Standalone\Dav\DavContext;
 
-/** Identity, DAV context and theme colour of the current request, read by the engine plugin. */
+/** Identity, DAV context and theme colour of the current request, read by the built-in integration. */
 final class Runtime
 {
     private static ?Identity $identity = null;

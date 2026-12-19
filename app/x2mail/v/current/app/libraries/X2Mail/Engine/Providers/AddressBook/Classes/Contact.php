@@ -25,6 +25,9 @@ class Contact implements \JsonSerializable
 	 * Used for CardDAV synchronization
 	 */
 	public string $Etag = '';
+	public string $uri = '';
+	public string $revision = '';
+	public ?array $edits = null;
 
 	protected ?VCard $vCard = null;
 
@@ -90,6 +93,9 @@ class Contact implements \JsonSerializable
 			'@Object' => 'Object/Contact',
 			'id' => $this->id,
 			'readOnly' => $this->ReadOnly,
+			'cardUid' => $this->IdContactStr,
+			'cardUri' => $this->uri,
+			'revision' => $this->revision,
 			'jCard' => $this->vCard
 		);
 		if ($this->AddressBookName) {

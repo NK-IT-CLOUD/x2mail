@@ -33,5 +33,6 @@ final class EngineRunner
         }
         $_ENV['X2MAIL_INCLUDE_AS_API'] = true;
         require_once $this->engineIndex;
+        \X2Mail\Engine\Api::Config()->Set('contacts', 'enable', null !== \X2Mail\Standalone\Runtime::dav());
     }
 }

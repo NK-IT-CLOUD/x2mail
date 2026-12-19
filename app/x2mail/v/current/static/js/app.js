@@ -95,14 +95,7 @@
 		JsonParse: 952,
 	//	JsonTimeout: 953,
 
-		UnknownError: 999,
-
-		// Admin
-		CantInstallPackage: 701,
-		CantDeletePackage: 702,
-		InvalidPluginPackage: 703,
-		UnsupportedPluginPackage: 704,
-		CantSavePluginSettings: 705
+		UnknownError: 999
 	};
 
 	const
@@ -123,13 +116,17 @@
 		defaultOptionsAfterRender = (domItem, item) =>
 			item && undefined !== item.disabled && domItem?.classList.toggle('disabled', domItem.disabled = item.disabled),
 
-		// unescape(encodeURIComponent()) makes the UTF-16 DOMString to an UTF-8 string
-		b64Encode = data => btoa(unescape(encodeURIComponent(data))),
-	/* 	// Without deprecated 'unescape':
-		b64Encode = data => btoa(encodeURIComponent(data).replace(
-			/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)
-		)),
-	*/
+		b64Encode = data => {
+			const bytes = new TextEncoder().encode(data);
+			if (bytes.toBase64) return bytes.toBase64();
+
+			// Limit argument count for large MIME parts on older browsers.
+			let binary = '';
+			for (let i = 0; i < bytes.length; i += 0x8000) {
+				binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+			}
+			return btoa(binary);
+		},
 
 		b64EncodeJSON = data => b64Encode(JSON.stringify(data)),
 
@@ -152,7 +149,6 @@
 
 		Settings = rl.settings,
 		SettingsGet = Settings.get,
-		SettingsAdmin = name => (SettingsGet('Admin') || {})[name],
 		SettingsCapa = name => name && !!(SettingsGet('Capa') || {})[name],
 
 		dropdowns = [],
@@ -217,11 +213,7 @@
 
 	const
 		BASE = doc.location.pathname.replace(/\/+$/,'') + '/',
-		HASH_PREFIX = '#/',
-
-		adminPath = () => rl.adminArea() && !SettingsAdmin('host'),
-
-		prefix = () => BASE + '?' + (adminPath() ? SettingsAdmin('path') : '');
+		HASH_PREFIX = '#/';
 
 	const SUB_QUERY_PREFIX = '&q[]=',
 
@@ -230,11 +222,6 @@
 		 * @returns {string}
 		 */
 		root = () => HASH_PREFIX,
-
-		/**
-		 * @returns {string}
-		 */
-		logoutLink = () => adminPath() ? prefix() : BASE,
 
 		/**
 		 * @param {string} type
@@ -266,19 +253,16 @@
 		 * @param {string} type
 		 * @returns {string}
 		 */
-		serverRequest = type => prefix() + '/' + type + '/' + SUB_QUERY_PREFIX + '/0/',
+		serverRequest = type => BASE + '?/' + type + '/' + SUB_QUERY_PREFIX + '/0/',
 
-		// Is '?/Css/0/Admin' needed?
 		cssLink = theme => BASE + '?/Css/0/User/-/' + encodeURI(theme) + '/-/' + Date.now() + '/Hash/-/Json/',
 
 		/**
 		 * @param {string} lang
-		 * @param {boolean} isAdmin
 		 * @returns {string}
 		 */
-		langLink = (lang, isAdmin) =>
-			BASE + '?/Lang/0/' + (isAdmin ? 'Admin' : 'App')
-				+ '/' + encodeURI(lang)
+		langLink = lang =>
+			BASE + '?/Lang/0/App/' + encodeURI(lang)
 				+ '/' + Settings.app('version') + '/',
 
 		/**
@@ -440,8 +424,14 @@
 							case 'place':
 								element.placeholder = i18n(key.slice(13));
 								break;
+							case 'aria-':
+								element.setAttribute('aria-label', i18n(key.slice(12)));
+								break;
 							case 'title':
 								element.title = i18n(key.slice(7));
+								if (element.matches('button[data-icon-only]')) {
+									element.setAttribute('aria-label', element.title);
+								}
 								break;
 							// no default
 						}
@@ -549,10 +539,9 @@
 		},
 
 		/**
-		 * @param {boolean} admin
 		 * @param {string} language
 		 */
-		translatorReload = (language, admin) =>
+		translatorReload = language =>
 			new Promise((resolve, reject) => {
 				const script = createElement('script');
 				script.onload = () => {
@@ -560,13 +549,12 @@
 					if (init()) {
 						i18nToNodes(doc);
 						translateTrigger(!translateTrigger());
-	//					admin || reloadTime();
 					}
 					script.remove();
 					resolve();
 				};
 				script.onerror = () => reject(Error('Language '+language+' failed'));
-				script.src = langLink(language, admin);
+				script.src = langLink(language);
 		//		script.async = true;
 				doc.head.append(script);
 			}),
@@ -593,14 +581,6 @@
 		rl.logoutReload = App.logoutReload;
 
 		rl.i18n = i18n;
-
-		rl.Enums = {
-			StorageResultType: {
-				Success: 0,
-				Error: 1,
-				Abort: 2
-			}
-		};
 
 		rl.route = {
 			root: () => {
@@ -1292,7 +1272,6 @@
 				hideUnsubscribed: 0,
 				hideDeleted: 1,
 				unhideKolabFolders: 0,
-				autoLogout: 0,
 				keyPassForget: 15,
 				messageNewWindow: 0,
 				messageReadAuto: 0,
@@ -1306,7 +1285,6 @@
 
 				layout: 1,
 				editorDefaultType: 'Html',
-				editorWysiwyg: 'Squire',
 				markdown: 0
 			});
 
@@ -1323,17 +1301,6 @@
 			self.layout.subscribe(toggleLayout);
 			ThemeStore.isMobile.subscribe(toggleLayout);
 			toggleLayout();
-
-			let iAutoLogoutTimer;
-			self.delayLogout = (() => {
-				clearTimeout(iAutoLogoutTimer);
-				if (0 < self.autoLogout()) {
-					iAutoLogoutTimer = setTimeout(
-						rl.app.logout,
-						self.autoLogout() * 60000
-					);
-				}
-			}).throttle(5000);
 		}
 
 		init() {
@@ -1341,7 +1308,6 @@
 
 			[
 				'EditorDefaultType',
-				'editorWysiwyg',
 				'messageNewWindow',
 				'messageReadAuto',
 				'ViewHTML',
@@ -1377,7 +1343,6 @@
 				'NotificationSound',
 				'DesktopNotifications',
 				'Layout',
-				'AutoLogout',
 				'ContactsAutosave',
 				'contactsAllowed',
 				'CheckMailInterval',
@@ -1413,20 +1378,9 @@
 			self.messagesPerPage(pInt(SettingsGet('MessagesPerPage')));
 			self.checkMailInterval(pInt(SettingsGet('CheckMailInterval')));
 			self.messageReadDelay(pInt(SettingsGet('MessageReadDelay')));
-			self.autoLogout(pInt(SettingsGet('AutoLogout')));
 			self.keyPassForget(pInt(SettingsGet('keyPassForget')));
 		}
 	};
-
-	const
-		WYSIWYGS = ko.observableArray();
-
-	WYSIWYGS.push({
-		name: 'Squire',
-		construct: (owner, container, onReady) => onReady(new SquireUI(container))
-	});
-
-	rl.registerWYSIWYG = (name, construct) => WYSIWYGS.push({name, construct});
 
 	class HtmlEditor {
 		/**
@@ -1444,9 +1398,8 @@
 			if (element) {
 				onReady = onReady ? [onReady] : [];
 				this.onReady = fn => onReady.push(fn);
-				const which = SettingsUserStore.editorWysiwyg(),
-					wysiwyg = WYSIWYGS.find(item => which == item.name) || WYSIWYGS.find(item => 'Squire' == item.name);
-				wysiwyg.construct(this, element, editor => setTimeout(()=>{
+				const editor = new SquireUI(element);
+				setTimeout(() => {
 					this.editor = editor;
 					editor.on('blur', () => this.blurTrigger());
 					editor.on('focus', () => clearTimeout(this.blurTimer));
@@ -1456,7 +1409,7 @@
 					});
 					this.onReady = fn => fn();
 					onReady.forEach(fn => fn());
-				},1));
+				}, 1);
 			}
 		}
 
@@ -1909,6 +1862,18 @@
 
 			tmpl.content.querySelectorAll(keepTagContent).forEach(oElement => replaceWithChildren(oElement));
 
+			// An element the parser does not know, like <x-html> or <root>, is inert: only the
+			// tag goes, its content stays. <xml> is Outlook's settings block, its content is noise.
+			tmpl.content.querySelectorAll('*').forEach(oElement =>
+				oElement instanceof HTMLElement
+				&& (oElement instanceof HTMLUnknownElement || oElement.tagName.includes('-'))
+				&& 'XML' !== oElement.tagName
+				// A hidden one goes with its content, as every hidden element does below
+				&& ('none' == oElement.style.display || 'hidden' == oElement.style.visibility
+					? oElement.remove()
+					: replaceWithChildren(oElement))
+			);
+
 			tmpl.content.querySelectorAll(
 				':not('+allowedTags+'),a:empty,span:empty'
 				+ (0 < bqLevel ? ',' + (new Array(1 + bqLevel).fill('blockquote').join(' ')) : '')
@@ -1921,6 +1886,12 @@
 				}
 			});
 	*/
+
+			// A <body> inside a blockquote is the document of the quoted message. Left marked, it
+			// is the first .mail-body of a reply without <body>, and bodyAsHTML() quotes only it.
+			tmpl.content.querySelectorAll('blockquote .mail-body').forEach(oElement =>
+				oElement.classList.remove('mail-body')
+			);
 
 			let body = tmpl.content.querySelector('.mail-body');
 			[...tmpl.content.querySelectorAll('.mail-body + .mail-body')]
@@ -2000,6 +1971,12 @@
 				}
 
 				let value;
+
+				// A name makes the element a property of document (img, form, embed, object)
+				// or window (a) and hides the app's own, such as document.createElement.
+				// Prefixed like the classes it can not hit anything the app uses.
+				value = getAttribute('name');
+				value && setAttribute('name', 'msg-' + value);
 
 	//			if ('TABLE' === name || 'TD' === name || 'TH' === name) {
 				if (!oStyle.backgroundImage) {
@@ -2307,9 +2284,14 @@
 
 			// Convert anchors
 			forEach('a', a => {
-				let txt = a.textContent, href = a.href;
+				// The address follows the text unless the text already is the address,
+				// whatever its scheme ("https://", "mailto:", "tel:") or a closing slash
+				// Phone numbers are also written with brackets and hyphens
+				let txt = a.textContent, href = a.href,
+					bare = value => value.replace(/^tel:/i.test(href) ? /[\s()-]+/g : /\s+/g, '')
+						.replace(/^[a-z][a-z0-9+.-]*:(\/\/)?/i, '').replace(/\/$/, '');
 				return a.replaceWith(
-					txt.replace(/[\s()-]+/g, '').includes(href.replace(/^[a-z]:/, '').replace(/[\s()-]+/g, ''))
+					bare(txt).includes(bare(href))
 					? txt
 					: txt + ' ' + href + ' '
 				);
@@ -2394,9 +2376,17 @@
 				.replace(/&/g, '&amp;')
 				.replace(/>/g, '&gt;')
 				.replace(/</g, '&lt;')
+				// The links below are written as href="…": a raw quotation mark would end the attribute
+				.replace(/"/g, '&quot;')
 				.replace(urlRegExp, url => {
-					// Unmatched closing brackets wrap the URL, they are not part of it ('>' is '&gt;' by now)
+					// A quotation mark is no URL character: the URL ends there
 					let tail = '';
+					const quote = url.indexOf('&quot;');
+					if (0 < quote) {
+						tail = url.slice(quote);
+						url = url.slice(0, quote);
+					}
+					// Unmatched closing brackets wrap the URL, they are not part of it ('>' is '&gt;' by now)
 					for (const [open, close] of [['(', ')'], ['[', ']'], ['&lt;', '&gt;']]) {
 						while (url.endsWith(close) && url.split(open).length < url.split(close).length) {
 							url = url.slice(0, -close.length);
@@ -2621,14 +2611,6 @@
 	const
 		// https://datatracker.ietf.org/doc/html/rfc2045#section-6.8
 		BDecode = atob,
-
-		// unescape(encodeURIComponent()) makes the UTF-16 DOMString to an UTF-8 string
-		BEncode = data => btoa(unescape(encodeURIComponent(data))),
-	/* 	// Without deprecated 'unescape':
-		BEncode = data => btoa(encodeURIComponent(data).replace(
-			/%([0-9A-F]{2})/g, (match, p1) => String.fromCharCode('0x' + p1)
-		)),
-	*/
 
 		// https://datatracker.ietf.org/doc/html/rfc2045#section-6.7
 		QPDecode = data => data.replace(/=\r?\n/g, '').replace(...QPDecodeParams),
@@ -3875,7 +3857,9 @@
 		 * @returns {boolean}
 		 */
 		pdfPreview() {
-			return null != navigator.mimeTypes['application/pdf'] && FileType.Pdf === this.fileType;
+			// navigator.mimeTypes is deprecated and no longer tells in every browser
+			return FileType.Pdf === this.fileType
+				&& (navigator.pdfViewerEnabled ?? null != navigator.mimeTypes['application/pdf']);
 		}
 
 		/**
@@ -4154,7 +4138,9 @@
 								i18nToNodes(vmDom);
 								visiblePopups.add(vm);
 								vmDom.style.zIndex = 3001 + (visiblePopups.size * 2);
-								vmDom.showModal();
+								// Closed on transitionend only: reopened while it fades out it is still open,
+								// and showModal() on an open dialog throws
+								vmDom.open || vmDom.showModal();
 								if (vmDom.backdrop) {
 									vmDom.backdrop.style.zIndex = 3000 + (visiblePopups.size * 2);
 								}
@@ -4759,7 +4745,7 @@
 					if ('quoted-printable' == encoding) {
 						body = QPDecode(body);
 					}
-					body = BEncode(body);
+					body = b64Encode(body);
 				}
 				return 'data:' + this.headerValue('content-type') + ';base64,' + body;
 			}
@@ -6002,8 +5988,7 @@
 		PgpUserStore = new class {
 			init() {
 				if (SettingsCapa('OpenPGP') && window.crypto && crypto.getRandomValues) {
-					rl.loadScript(SettingsGet('StaticLibsJs').replace('/libs.', '/openpgp.'))
-	//				rl.loadScript(staticLink('js/min/openpgp.min.js'))
+					rl.loadScript(SettingsGet('StaticLibsJs').replace('/libs.', '/openpgp.'), 'low')
 						.then(() => this.loadKeyrings())
 						.catch(e => {
 							this.loadKeyrings();
@@ -6381,7 +6366,7 @@ body > * {
 		return chips;
 	};
 
-	// Pictures for addresses. Plugins answer the event by filling the observable with a CSS url().
+	// Pictures for addresses. Host integrations answer the event by filling the observable with a CSS url().
 	const avatarImages = new Map;
 	/**
 	 * @param {string=} address
@@ -6419,7 +6404,7 @@ body > * {
 	};
 
 	// Brand logos (BIMI) of sender domains: collected for a moment and asked in one request.
-	// A picture a plugin has set stays.
+	// A picture the host has set stays.
 	let senderLogosAsked = new Map, senderLogosTimer = 0;
 	const askSenderLogo = (domain, image) => {
 		senderLogosAsked.has(domain) ? senderLogosAsked.get(domain).push(image) : senderLogosAsked.set(domain, [image]);
@@ -7039,13 +7024,6 @@ body > * {
 		}
 	}
 
-	const AccountUserStore = koArrayWithDestroy();
-
-	addObservablesTo(AccountUserStore, {
-		email: '',
-		loading: false
-	});
-
 	/**
 	 * Might not work due to the new ServiceWorkerRegistration.showNotification
 	 */
@@ -7264,7 +7242,7 @@ body > * {
 			const len = newMessages.length;
 			if (3 < len) {
 				NotificationUserStore.display(
-					AccountUserStore.email(),
+					SettingsGet('Email'),
 					i18n('MESSAGE_LIST/NEW_MESSAGE_NOTIFICATION', {
 						COUNT: len
 					}),
@@ -7292,8 +7270,9 @@ body > * {
 	/**
 	 * @param {boolean=} bDropPagePosition = false
 	 * @param {boolean=} bDropCurrentFolderCache = false
+	 * @param {number} targetUid Message requested by a deep link
 	 */
-	MessagelistUserStore.reload = (bDropPagePosition = false, bDropCurrentFolderCache = false) => {
+	MessagelistUserStore.reload = (bDropPagePosition = false, bDropCurrentFolderCache = false, targetUid = 0) => {
 		let iOffset = (MessagelistUserStore.page() - 1) * SettingsUserStore.messagesPerPage(),
 			folderName = FolderUserStore.currentFolderFullName();
 	//		folderName = FolderUserStore.currentFolder() ? self.currentFolder().fullName : '');
@@ -7413,6 +7392,7 @@ body > * {
 							});
 						}
 
+						collection.targetUid = targetUid;
 						MessagelistUserStore(collection);
 						MessagelistUserStore.isIncomplete(false);
 					} else {
@@ -7431,6 +7411,9 @@ body > * {
 			params.threadUid = MessagelistUserStore.threadUid();
 		} else {
 			params.threadUid = 0;
+		}
+		if (targetUid) {
+			params.targetUid = targetUid;
 		}
 		if (folderETag) {
 			params.hash = folderETag + '-' + SettingsGet('accountHash');
@@ -8955,27 +8938,6 @@ body > * {
 		}
 	});
 
-	class AccountModel extends AbstractModel {
-		/**
-		 * @param {string} email
-		 * @param {boolean=} canBeDelete = true
-		 * @param {number=} count = 0
-		 */
-		constructor(email, name) {
-			super();
-
-			this.name = name;
-			this.email = email;
-
-			this.displayName = name ? name + ' <' + email + '>' : email;
-
-		}
-
-		label() {
-			return this.name || IDN.toUnicode(this.email);
-		}
-	}
-
 	class IdentityModel extends AbstractModel {
 		/**
 		 * @param {string} id
@@ -9027,8 +8989,6 @@ body > * {
 	}
 
 	const IdentityUserStore = koArrayWithDestroy();
-
-	IdentityUserStore.loading = ko.observable(false).extend({ debounce: 100 });
 
 	/** Returns main (login) identity */
 	IdentityUserStore.main = koComputable(() => {
@@ -9125,7 +9085,7 @@ body > * {
 						if (iError) {
 							this.submitError(getNotification(iError));
 						} else {
-							rl.app.loadAccountsAndIdentities();
+							loadIdentities();
 							this.close();
 						}
 					}, data
@@ -9176,17 +9136,9 @@ body > * {
 
 	editIdentity = Identity => showScreenPopup(IdentityPopupView, [Identity]),
 
-	loadAccountsAndIdentities = () => {
-		AccountUserStore.loading(true);
-		IdentityUserStore.loading(true);
-
+	loadIdentities = () => {
 		Remote.request('AccountsAndIdentities', (iError, oData) => {
-			AccountUserStore.loading(false);
-			IdentityUserStore.loading(false);
-
 			if (!iError) {
-				AccountUserStore([new AccountModel(SettingsGet('mainEmail'), '')]);
-
 				const items = oData.Result.Identities;
 				IdentityUserStore(isArray(items)
 					? items.map(identityData => IdentityModel.reviveFromJson(identityData))
@@ -9469,7 +9421,12 @@ body > * {
 
 	populateMessageBody = (oMessage, popup) => {
 		if (oMessage) {
-			popup || MessageUserStore.message(oMessage);
+			// A collapsed thread can hide the requested UID. Bind its header only
+			// once the full message has supplied the non-observable sender fields.
+			const detached = !popup && !oMessage.hash;
+			if (!popup && !detached) {
+				MessageUserStore.message(oMessage);
+			}
 			if (oMessage.body) {
 				viewMessage(oMessage, popup);
 			} else {
@@ -9498,6 +9455,9 @@ body > * {
 							}
 							oMessage.body.remove();
 	*/
+							if (detached) {
+								MessageUserStore.message(oMessage);
+							}
 							viewMessage(oMessage, popup);
 						}
 					}
@@ -9687,7 +9647,7 @@ body > * {
 					}
 				},
 
-				itemSelectedThrottle = (item => itemSelected(item)).debounce(300);
+				itemSelectedThrottle = (item => item === koSelectedItem() && itemSelected(item)).debounce(300);
 
 			this.listChecked.subscribe(items => {
 				if (items.length) {
@@ -10591,6 +10551,10 @@ body > * {
 				contact.encryptpref(props?.params.encryptpref || 'Ask');
 	//			contact.encryptpref(props?.params.allowed || 'PGP/INLINE,PGP/MIME,S/MIME,S/MIMEOpaque');
 
+				contact.cardUid = json.cardUid;
+				contact.cardUri = json.cardUri;
+				contact.revision = json.revision;
+				contact.original = contact.editorValues();
 				contact.jCard = json.jCard;
 			}
 			return contact;
@@ -10632,13 +10596,45 @@ body > * {
 			this.note() || this.note('');
 		}
 
-		hasChanges()
-		{
-			return this.email().filter(v => v.length).length && this.toJSON().jCard != JSON.stringify(this.jCard);
+		editorValues() {
+			const values = {};
+			for (const key of ['givenName', 'surName', 'nickname', 'org', 'title', 'note', 'signpref', 'encryptpref']) {
+				values[key] = this[key]() ?? '';
+			}
+			for (const key of ['email', 'tel', 'url']) {
+				values[key] = this[key]().map(item => item.value());
+			}
+			return values;
+		}
+
+		edits() {
+			const changes = {}, values = this.editorValues(), original = this.original || {};
+			for (const [key, value] of Object.entries(values)) {
+				if (Array.isArray(value)) {
+					value.forEach((text, i) => {
+						if (text !== (original[key]?.[i] ?? '')) {
+							(changes[key] ||= {})[i] = text;
+						}
+					});
+				} else if (value !== (original[key] ?? '')) {
+					changes[key] = value;
+				}
+			}
+			return changes;
+		}
+
+		hasChanges() {
+			return !this.readOnly() && Object.keys(this.edits()).length > 0;
 		}
 
 		toJSON()
 		{
+			if (this.id()) {
+				return {
+					uid: this.id(), cardUid: this.cardUid, cardUri: this.cardUri || '',
+					revision: this.revision, edits: JSON.stringify(this.edits())
+				};
+			}
 			let jCard = new JCard(this.jCard);
 			jCard.set('n', [
 				this.surName(),
@@ -10683,7 +10679,7 @@ body > * {
 	//		jCard.set('rev', '2022-05-21T10:59:52Z')
 
 			return {
-				uid: this.id,
+				uid: this.id(),
 				jCard: JSON.stringify(jCard)
 			};
 		}
@@ -10770,7 +10766,7 @@ body > * {
 			decorateKoCommands(this, {
 				deleteCommand: self => !self.isBusy() && 0 < self.contactsCheckedOrSelected().length,
 				newMessageCommand: self => !self.isBusy() && 0 < self.contactsCheckedOrSelected().length,
-				saveCommand: self => !self.isBusy(),
+				saveCommand: self => !self.isBusy() && !self.isSaving() && !!self.contact() && !self.contact().readOnly(),
 				syncCommand: self => !self.isBusy()
 			});
 		}
@@ -10855,26 +10851,25 @@ body > * {
 			this.saveContact(this.contact());
 		}
 
-		saveContact(contact) {
-			const data = contact.toJSON();
-			if (data.jCard != JSON.stringify(contact.jCard)) {
-				this.isSaving(true);
-				Remote.request('ContactSave',
-					(iError, oData) => {
-						if (iError) {
-							alert(oData?.message || getNotification(iError));
-						} else if (oData.Result.ResultID) {
-							if (contact.id()) {
-								contact.id(oData.Result.ResultID);
-								contact.jCard = JSON.parse(data.jCard);
-							} else {
-								this.reloadContactList(); // TODO: remove when e-contact-foreach is dynamic
-							}
-						}
-						this.isSaving(false);
-					}, data
-				);
+		saveContact(contact, done) {
+			if (!contact?.hasChanges() || this.isSaving()) {
+				return;
 			}
+			this.isSaving(true);
+			Remote.request('ContactSave', (error, data) => {
+				this.isSaving(false);
+				if (error || !data?.Result?.ResultID) {
+					alert(i18n('CONTACTS/ERROR_SAVE_CONTACT'));
+					return;
+				}
+				contact.original = contact.editorValues();
+				if (this.contact() === contact) {
+					this.contact(null);
+					this.selectorContact(null);
+				}
+				this.reloadContactList();
+				done?.();
+			}, contact.toJSON());
 		}
 
 		syncCommand() {
@@ -10901,7 +10896,7 @@ body > * {
 			if (oldContact?.hasChanges()) {
 				AskPopupView.showModal([
 					i18n('GLOBAL/SAVE_CHANGES'),
-					() => this.saveContact(oldContact) | fn(),
+					() => this.saveContact(oldContact, fn),
 					fn
 				]);
 			} else fn();
@@ -11000,7 +10995,7 @@ body > * {
 			if (AskPopupView.hidden() && contact?.hasChanges()) {
 				AskPopupView.showModal([
 					i18n('GLOBAL/SAVE_CHANGES'),
-					() => this.close() | this.saveContact(contact),
+					() => this.saveContact(contact, () => this.close()),
 					() => this.close()
 				]);
 				return false;
@@ -11025,67 +11020,16 @@ body > * {
 		}
 	}
 
-	class SystemDropDownUserView extends AbstractViewRight {
+	class AudioPlayerUserView extends AbstractViewRight {
 		constructor() {
 			super();
-
-			this.accountEmail = AccountUserStore.email;
-
-			this.accountsLoading = AccountUserStore.loading;
-
-			addObservablesTo(this, {
-				currentAudio: '',
-				// bootstrap dropdown
-				accountMenu: null
-			});
-
-			this.allowContacts = AppUserStore.allowContacts();
-
+			this.currentAudio = ko.observable('');
 			addEventListener('audio.stop', () => this.currentAudio(''));
 			addEventListener('audio.start', e => this.currentAudio(e.detail));
 		}
 
 		stopPlay() {
 			fireEvent('audio.api.stop');
-		}
-
-		accountName() {
-			const email = AccountUserStore.email();
-			return AccountUserStore.find(account => account.email == email)?.label() || IDN.toUnicode(email);
-		}
-
-		settingsClick() {
-			hasher.setHash(settings());
-		}
-
-		settingsHelp() {
-			showScreenPopup(KeyboardShortcutsHelpPopupView);
-		}
-
-		contactsClick() {
-			this.allowContacts && showScreenPopup(ContactsPopupView);
-		}
-
-		logoutClick() {
-			rl.app.logout();
-		}
-
-		onBuild() {
-			registerShortcut('m', '', [ScopeMessageList, ScopeMessageView, ScopeSettings], () => {
-				if (!this.viewModelDom.hidden) {
-	//				exitFullscreen();
-					this.accountMenu().ddBtn.toggle();
-					return false;
-				}
-			});
-
-			// shortcuts help
-			registerShortcut('?,f1,help', '', [ScopeMessageList, ScopeMessageView, ScopeSettings], () => {
-				if (!this.viewModelDom.hidden) {
-					showScreenPopup(KeyboardShortcutsHelpPopupView);
-					return false;
-				}
-			});
 		}
 	}
 
@@ -11983,6 +11927,10 @@ body > * {
 		selectIdentity(identity) {
 			identity = identity?.item;
 			if (identity) {
+				if (this.currentIdentity() === identity) {
+					this.from(identity.formattedName());
+					return;
+				}
 				this.currentIdentity(identity);
 				this.setSignature(identity);
 			}
@@ -12110,7 +12058,7 @@ body > * {
 			const
 	//			excludeEmail = new Set(),
 				excludeEmail = {},
-				mEmail = AccountUserStore.email();
+				mEmail = SettingsGet('Email');
 
 			oLastMessage = options.message;
 
@@ -12463,7 +12411,7 @@ body > * {
 			addShortcut('w', 'meta', ScopeCompose, ()=>false);
 
 			addShortcut('m', 'meta', ScopeCompose, () => {
-				this.identitiesMenu().ddBtn.toggle();
+				this.identitiesMenu()?.ddBtn.toggle();
 				return false;
 			});
 
@@ -12553,10 +12501,14 @@ body > * {
 		prepareMessageAttachments(message, type) {
 			if (message) {
 				let reply = [ComposeType.Reply, ComposeType.ReplyAll].includes(type);
+				const signatureParts = [message.pgpSigned(), message.smimeSigned()]
+					.map(signed => signed?.sigPartId).filter(id => id).map(id => '' + id);
 				if (reply || [ComposeType.Forward, ComposeType.Draft, ComposeType.EditAsNew].includes(type)) {
 					// item instanceof AttachmentModel
 					message.attachments.forEach(item => {
-						if (!reply || item.isLinked()) {
+						// The signature part of the original says nothing about the new message.
+						// A signature file somebody attached is an attachment like any other.
+						if ((!reply || item.isLinked()) && !signatureParts.includes('' + item.mimeIndex)) {
 							const attachment = new ComposeAttachmentModel(
 								item.download,
 								item.fileName,
@@ -12978,6 +12930,7 @@ body > * {
 			this.filterUnseen = ko.observable(false);
 
 			// collapsed panel: the folder tree opens as a flyout next to the icon rail
+			this.leftPanelDisabled = leftPanelDisabled;
 			this.railFolders = ko.observable(false);
 			leftPanelDisabled.subscribe(() => this.railFolders(false));
 			// the filter also narrows the message list to unread mail and follows the search of that list
@@ -13157,6 +13110,7 @@ body > * {
 		}
 
 		settingsClick() {
+			screen('settings').fromMailbox = true;
 			hasher.setHash(settings());
 		}
 
@@ -13622,30 +13576,25 @@ body > * {
 				e => this.selector.newSelectPosition('ArrowUp', false, e.detail)
 			);
 
-			addEventListener('mailbox.message.show', e => {
-				const sFolder = e.detail.folder, iUid = e.detail.uid;
-
-				const message = MessagelistUserStore.find(
-					item => sFolder === item?.folder && iUid == item?.uid
-				);
-
-				if ('INBOX' === sFolder) {
-					hasher.setHash(mailBox(sFolder));
+			// Selector restores the previous focus on list changes. Apply a deep
+			// link after that subscription, once per response (also on cold start).
+			MessagelistUserStore.subscribe(collection => {
+				const uid = collection.targetUid;
+				if (uid) {
+					delete collection.targetUid;
+					this.openRouteMessage(collection, uid);
 				}
+			});
 
+			addEventListener('mailbox.message.show', e => {
+				const {folder, uid} = e.detail;
+				const message = MessagelistUserStore.find(item => folder === item.folder && uid == item.uid);
 				if (message) {
 					this.selector.selectMessageItem(message);
 				} else {
-					if ('INBOX' !== sFolder) {
-						hasher.setHash(mailBox(sFolder));
-					}
-					if (sFolder && iUid) {
-						let message = new MessageModel;
-						message.folder = sFolder;
-						message.uid = iUid;
-						setMessage(message);
-					} else {
-						MessageUserStore.message(null);
+					const target = getFolderFromCacheList(folder);
+					if (target) {
+						hasher.setHash(mailBox(target.fullNameHash, 1, '', 0, uid));
 					}
 				}
 			});
@@ -13810,6 +13759,26 @@ body > * {
 					MessagelistUserStore.listSearch()
 				)
 			);
+		}
+
+		openRouteMessage(collection, uid) {
+			const folder = FolderUserStore.currentFolder();
+			if (collection.folder !== folder?.fullName) {
+				return;
+			}
+			// Consume the external link. Closing, reloading or going Back after
+			// a folder switch must return to the actual list page and search.
+			replaceHash(mailBox(folder.fullNameHash, MessagelistUserStore.page(),
+				MessagelistUserStore.listSearch(), MessagelistUserStore.threadUid()));
+			const item = collection.find(message => message.uid == uid);
+			if (item) {
+				this.selector.selectMessageItem(item);
+			} else {
+				const message = new MessageModel;
+				message.folder = folder.fullName;
+				message.uid = uid;
+				populateMessageBody(message);
+			}
 		}
 
 		listSetSeen() {
@@ -14834,7 +14803,7 @@ body > * {
 						messageUid: oMessage.uid,
 						readReceipt: oMessage.readReceipt,
 						subject: i18n('READ_RECEIPT/SUBJECT', { SUBJECT: oMessage.subject() }),
-						plain: i18n('READ_RECEIPT/BODY', { 'READ-RECEIPT': AccountUserStore.email() })
+						plain: i18n('READ_RECEIPT/BODY', { 'READ-RECEIPT': SettingsGet('Email') })
 					}
 				);
 			}
@@ -15012,7 +14981,7 @@ body > * {
 				+'{content:"'+i18n('MESSAGE/EMPTY_SUBJECT_TEXT')+'"}'
 			);
 			super('mailbox', [
-				SystemDropDownUserView,
+				AudioPlayerUserView,
 				MailFolderList,
 				MailMessageList,
 				MailMessageView
@@ -15024,7 +14993,7 @@ body > * {
 		 */
 		updateWindowTitle() {
 			const count = Settings.app('listPermanentFiltered') ? 0 : FolderUserStore.foldersInboxUnreadCount(),
-				email = AccountUserStore.email();
+				email = SettingsGet('Email');
 
 			rl.setTitle(
 				(email
@@ -15056,17 +15025,12 @@ body > * {
 				FolderUserStore.currentFolder(folder);
 				MessagelistUserStore.page(1 > page ? 1 : page);
 				MessagelistUserStore.listSearch(search);
-				if (messageUid) {
-					let message = new MessageModel;
-					// the route carries the folder hash, the server needs the folder name
-					message.folder = folder.fullName;
-					message.uid = messageUid;
-					populateMessageBody(message);
-				} else {
-					let threadUid = folderHash.replace(/^.+~(\d+)$/, '$1');
-					MessagelistUserStore.threadUid((folderHash === threadUid) ? 0 : pInt(threadUid));
-				}
-				MessagelistUserStore.reload();
+				Remote.abort('Message');
+				MessageUserStore.message(null);
+				MessagelistUserStore.selectedMessage(null);
+				const thread = folderHash.match(/~(\d+)$/);
+				MessagelistUserStore.threadUid(thread ? pInt(thread[1]) : 0);
+				MessagelistUserStore.reload(false, false, pInt(messageUid));
 			}
 		}
 
@@ -15131,7 +15095,23 @@ body > * {
 			this.oCurrentSubScreen = null;
 		}
 
-		onRoute(subName) {
+		onRoute(section) {
+			this.section = section;
+			const mobile = ThemeStore.isMobile(),
+				index = mobile && !section,
+				menu = this.viewModels[0].__vm.viewModelDom,
+				pane = this.viewModels[1].__vm.viewModelDom;
+			menu.hidden = mobile && !index;
+			pane.hidden = index;
+			if (index) {
+				this.hideSection();
+				this.fromIndex = false;
+				this.menu.forEach(item => item.selected(false));
+				menu.scrollTop = 0;
+				return;
+			}
+
+			const subName = section || VIEW_MODELS.find(item => item.isDefault)?.route || 'general';
 			let settingsScreen = null,
 				viewModelDom = null,
 				RoutedSettingsViewModel = VIEW_MODELS.find(
@@ -15139,7 +15119,6 @@ body > * {
 				);
 
 			if (RoutedSettingsViewModel) {
-	//			const vmPlace = elementById('V-SettingsPane') || elementById('V-AdminPane);
 				const vmPlace = this.viewModels[1].__vm.viewModelDom,
 					SettingsViewModelClass = RoutedSettingsViewModel.vmc;
 				if (SettingsViewModelClass.__vm) {
@@ -15177,10 +15156,8 @@ body > * {
 
 				if (settingsScreen) {
 					setTimeout(() => {
-						// hide
-						this.onHide();
-						// --
-
+						if (currentScreen !== this || this.section !== section || pane.hidden) return;
+						this.hideSection();
 						this.oCurrentSubScreen = settingsScreen;
 
 						// show
@@ -15205,7 +15182,13 @@ body > * {
 		}
 
 		onHide() {
-			let subScreen = this.oCurrentSubScreen;
+			this.fromMailbox = this.fromIndex = false;
+			this.hideSection();
+		}
+
+		hideSection() {
+			const subScreen = this.oCurrentSubScreen;
+			this.oCurrentSubScreen = null;
 			if (subScreen) {
 				subScreen.onHide?.();
 				subScreen.viewModelDom.hidden = true;
@@ -15213,24 +15196,16 @@ body > * {
 		}
 
 		onBuild() {
-			// TODO: issue on account switch
-			// When current domain has sieve but the new has not, or current has not and the new has
-			// SettingsViewModel.disabled() || this.menu.push()
-			VIEW_MODELS.forEach(SettingsViewModel => this.menu.push(SettingsViewModel));
+			VIEW_MODELS.forEach(item => this.menu.push(item));
+			ThemeStore.isMobile.subscribe(() => {
+				if (currentScreen === this) this.onRoute(this.section);
+			});
 		}
 
 		routes() {
-			const DefaultViewModel = VIEW_MODELS.find(
-					SettingsViewModel => SettingsViewModel.isDefault
-				),
-				defaultRoute = DefaultViewModel?.route || 'general',
-				rules = {
-					subname: /^(.*)$/,
-					normalize_: (rquest, vals) => {
-						vals.subname = pString(vals.subname ?? defaultRoute);
-						return [vals.subname];
-					}
-				};
+			const rules = {
+				normalize_: (request, vals) => [pString(vals.subname)]
+			};
 
 			return [
 				['{subname}/', rules],
@@ -15260,57 +15235,17 @@ body > * {
 		});
 	}
 
-	const USER_VIEW_MODELS_HOOKS = [],
-		ADMIN_VIEW_MODELS_HOOKS = [];
-
 	/**
 	 * @param {Function} callback
 	 * @param {string} action
 	 * @param {Object=} parameters
 	 * @param {?number=} timeout
 	 */
-	rl.pluginRemoteRequest = (callback, action, parameters, timeout) => {
-		rl.app.Remote.request('Plugin' + action, callback, parameters, timeout);
+	rl.hostRequest = (callback, action, parameters, timeout) => {
+		rl.app.Remote.request(action, callback, parameters, timeout);
 	};
 
-	/**
-	 * @param {Function} SettingsViewModelClass
-	 * @param {string} labelName
-	 * @param {string} template
-	 * @param {string} route
-	 */
-	rl.addSettingsViewModel = (SettingsViewModelClass, template, labelName, route) => {
-		USER_VIEW_MODELS_HOOKS.push([SettingsViewModelClass, template, labelName, route]);
-	};
-
-	/**
-	 * @param {Function} SettingsViewModelClass
-	 * @param {string} labelName
-	 * @param {string} template
-	 * @param {string} route
-	 */
-	rl.addSettingsViewModelForAdmin = (SettingsViewModelClass, template, labelName, route) => {
-		ADMIN_VIEW_MODELS_HOOKS.push([SettingsViewModelClass, template, labelName, route]);
-	};
-
-	/**
-	 * @param {boolean} admin
-	 */
-	function runSettingsViewModelHooks(admin) {
-		(admin ? ADMIN_VIEW_MODELS_HOOKS : USER_VIEW_MODELS_HOOKS).forEach(view =>
-			settingsAddViewModel(...view)
-		);
-	}
-
-	/**
-	 * @param {string} pluginSection
-	 * @param {string} name
-	 * @returns {?}
-	 */
-	rl.pluginSettingsGet = (pluginSection, name) =>
-		SettingsGet('Plugins')?.[pluginSection]?.[name];
-
-	rl.pluginPopupView = AbstractViewPopup;
+	rl.hostPopupView = AbstractViewPopup;
 
 	class UserSettingsGeneral extends AbstractViewSettings {
 		constructor() {
@@ -15343,7 +15278,7 @@ body > * {
 			['useThreads', 'threadAlgorithm',
 			 // These use addSetting()
 			 'layout', 'messageReadDelay', 'messagesPerPage', 'checkMailInterval',
-			 'editorDefaultType', 'editorWysiwyg', 'maxBlockquotesLevel',
+			 'editorDefaultType', 'maxBlockquotesLevel',
 			 // These are in addSettings()
 			 'requestReadReceipt', 'requestDsn', 'requireTLS', 'pgpSign', 'pgpEncrypt',
 			 'viewHTML', 'viewImages', 'viewImagesWhitelist', 'removeColors', 'allowStyles', 'allowDraftAutosave',
@@ -15358,7 +15293,6 @@ body > * {
 
 			this.identities = IdentityUserStore;
 
-			this.wysiwygs = WYSIWYGS;
 
 			addComputablesTo(this, {
 				languageFullName: () => convertLangName(this.language()),
@@ -15376,7 +15310,6 @@ body > * {
 					];
 				},
 
-				hasWysiwygs: () => 1 < WYSIWYGS().length,
 
 				layoutTypes: () => {
 					translateTrigger();
@@ -15389,7 +15322,6 @@ body > * {
 			});
 
 			this.addSetting('EditorDefaultType');
-			this.addSetting('editorWysiwyg');
 			this.addSetting('MessageReadDelay');
 			this.addSetting('MessagesPerPage');
 			this.addSetting('CheckMailInterval');
@@ -15502,16 +15434,20 @@ body > * {
 		 * @returns {void}
 		 */
 		deleteIdentity(identityToRemove) {
-			if (identityToRemove?.askDelete()) {
+			if (identityToRemove?.askDelete() && identityToRemove.id()) {
 				this.identityForDeletion(null);
-				IdentityUserStore.remove(oIdentity => identityToRemove === oIdentity);
-				Remote.request('IdentityDelete', () => rl.app.accountsAndIdentities(), {
-					idToDelete: identityToRemove.id()
-				});
+				Remote.request('IdentityDelete', (error, data) => {
+					if (error || !data?.Result) {
+						alert(getNotification(error || Notifications.UnknownError));
+						return;
+					}
+					IdentityUserStore.remove(identityToRemove);
+					loadIdentities();
+				}, { idToDelete: identityToRemove.id() });
 			}
 		}
 
-		accountsAndIdentitiesAfterMove() {
+		identitiesAfterMove() {
 			Remote.request('AccountsAndIdentitiesSortOrder', null, {
 				Identities: IdentityUserStore.map(item => (item ? item.id() : ""))
 			});
@@ -15790,8 +15726,7 @@ body > * {
 		constructor() {
 			super();
 
-			this.autoLogout = SettingsUserStore.autoLogout;
-			this.autoLogoutOptions = koComputable(() => {
+			this.keyPassForgetOptions = koComputable(() => {
 				translateTrigger();
 				return [
 					{ id: 0, name: i18n('SETTINGS_SECURITY/NEVER') },
@@ -15804,7 +15739,6 @@ body > * {
 					{ id: 600, name: relativeTime(36000) }
 				];
 			});
-			this.addSetting('AutoLogout');
 
 			this.keyPassForget = SettingsUserStore.keyPassForget;
 			this.addSetting('keyPassForget');
@@ -16104,40 +16038,38 @@ body > * {
 			super();
 
 			this.menu = screen.menu;
+			this.openSection = () => {
+				screen.fromIndex = ThemeStore.isMobile();
+				return true;
+			};
+			this.backToInbox = () => {
+				if (ThemeStore.isMobile() && screen.fromMailbox) history.back();
+				else hasher.replaceHash(mailbox(getFolderInboxName()));
+			};
 		}
 
 		link(route) {
 			return settings(route);
 		}
-
-		backToInbox() {
-			hasher.setHash(mailbox(getFolderInboxName()));
-		}
 	}
 
 	class SettingsPaneUserView extends AbstractViewRight {
-		constructor() {
+		constructor(screen) {
 			super();
+			this.backToSections = () => {
+				if (screen.fromIndex) history.back();
+				else hasher.replaceHash(settings());
+			};
 		}
 
 		onShow() {
 			MessageUserStore.message(null);
 		}
-
-		onBuild(dom) {
-			dom.addEventListener('click', () => {
-				if (event.target.closestWithin('.toggleLeft', dom)) {
-					toggleLeftPanel();
-				} else {
-					ThemeStore.isMobile() && leftPanelDisabled(true);
-				}
-			});
-		}
 	}
 
 	class SettingsUserScreen extends AbstractSettingsScreen {
 		constructor() {
-			super([SettingsMenuUserView, SettingsPaneUserView, SystemDropDownUserView]);
+			super([SettingsMenuUserView, SettingsPaneUserView, AudioPlayerUserView]);
 
 			const views = [
 				UserSettingsGeneral
@@ -16171,7 +16103,6 @@ body > * {
 					0, 0 === index)
 			);
 
-			runSettingsViewModelHooks(false);
 
 			initOnStartOrLangChange(
 				() => this.sSettingsTitle = i18n('TITLES/SETTINGS'),
@@ -16185,7 +16116,7 @@ body > * {
 		}
 
 		setSettingsTitle() {
-			const sEmail = AccountUserStore.email();
+			const sEmail = SettingsGet('Email');
 			rl.setTitle((sEmail ? sEmail + ' - ' :  '') + this.sSettingsTitle);
 		}
 	}
@@ -16263,7 +16194,7 @@ body > * {
 
 	class AbstractApp {
 		/**
-		 * @param {RemoteStorage|AdminRemoteStorage} Remote
+		 * @param {RemoteStorage} Remote
 		 */
 		constructor(Remote) {
 			this.Remote = Remote;
@@ -16271,15 +16202,13 @@ body > * {
 
 		logoutReload(url) {
 			arePopupsVisible(false);
-			url = url || logoutLink();
+			url = url || BASE;
 			if (location.href !== url) {
 				setTimeout(() => location.href = url, 100);
 			} else {
 				rl.route.reload();
 			}
-			// this does not work due to ViewModelClass.__builded = true;
-	//		rl.settings.set('Auth', false);
-	//		rl.app.start();
+
 		}
 
 		bootstart() {
@@ -16332,7 +16261,6 @@ body > * {
 
 			this.ask = AskPopupView;
 
-			this.loadAccountsAndIdentities = loadAccountsAndIdentities;
 		}
 
 		/**
@@ -16401,6 +16329,11 @@ body > * {
 		bootstart() {
 			super.bootstart();
 
+			registerShortcut('?,f1,help', '', [ScopeMessageList, ScopeMessageView, ScopeSettings], () => {
+				showScreenPopup(KeyboardShortcutsHelpPopupView);
+				return false;
+			});
+
 			addEventListener('beforeunload', event => {
 				if (arePopupsVisible() || (!SettingsUserStore.usePreviewPane() && MessageUserStore.message())) {
 					event.preventDefault();
@@ -16409,20 +16342,12 @@ body > * {
 			}, {capture: true});
 		}
 
-		refresh() {
-			initThemes();
-			LanguageStore.language(SettingsGet('language'));
-			this.start();
-		}
-
 		start() {
 			if (SettingsGet('Auth')) {
 				rl.setTitle(i18n('GLOBAL/LOADING'));
 
 				SMAudio.notifications(!!SettingsGet('SoundNotification'));
 				NotificationUserStore.enabled(!!SettingsGet('DesktopNotifications'));
-
-				AccountUserStore.email(SettingsGet('Email'));
 
 				SettingsUserStore.init();
 
@@ -16436,7 +16361,7 @@ body > * {
 
 							setRefreshFoldersInterval(SettingsGet('CheckMailInterval'));
 
-							loadAccountsAndIdentities();
+							loadIdentities();
 
 							setTimeout(() => {
 								const cF = FolderUserStore.currentFolderFullName();
@@ -16445,10 +16370,6 @@ body > * {
 							}, 1000);
 
 							setTimeout(() => Remote.request('AppDelayStart'), 35000);
-
-							// add pointermove ?
-							addEventsListener(doc, ['touchstart','mousemove','keydown'], SettingsUserStore.delayLogout, {passive:true});
-							SettingsUserStore.delayLogout();
 
 							// initLeftSideLayoutResizer
 							setTimeout(() => {

@@ -1089,7 +1089,7 @@ shortcuts.on();
 					self.show();
 					preventEmptyAnchor(e);
 				},
-				preventScroll = e => isArrow(e) && e.preventDefault(),
+				preventScroll = e => (isArrow(e) || 'Escape' === e.key) && e.preventDefault(),
 				keyHandler = e => {
 					if ('Escape' === e.key) {
 						self.toggle();
@@ -6432,7 +6432,7 @@ class SquireUI
 		dispatchEvent(new CustomEvent('squire-toolbar', {detail:{squire:this,actions:actions}}));
 
 		toolbar.className = 'squire-toolbar btn-toolbar';
-		let group, action/*, touchTap*/;
+		let group, action;
 		for (group in actions) {
 			let toolgroup = createElement('div');
 			toolgroup.className = 'btn-group';
@@ -6473,19 +6473,6 @@ class SquireUI
 					input.type = 'button';
 					input.className = 'btn';
 					input.innerHTML = cfg.html;
-					input.action_cmd = cfg.cmd;
-/*
-					input.addEventListener('pointerdown', () => touchTap = input, {passive:true});
-					input.addEventListener('pointermove', () => touchTap = null, {passive:true});
-					input.addEventListener('pointercancel', () => touchTap = null);
-					input.addEventListener('pointerup', e => {
-						if (touchTap === input) {
-							e.preventDefault();
-							cfg.cmd(input);
-						}
-						touchTap = null;
-					});
-*/
 				}
 				input.addEventListener(ev, () => cfg.cmd(input));
 				cfg.hint = i18n('EDITOR/' + action.toUpperCase());
@@ -6501,6 +6488,15 @@ class SquireUI
 			}
 			toolgroup.children.length && toolbar.append(toolgroup);
 		}
+
+		const more = createElement('button');
+		more.type = 'button';
+		more.className = 'squire-more';
+		more.textContent = '…';
+		more.setAttribute('aria-label', i18n('GLOBAL/MORE'));
+		more.setAttribute('aria-expanded', 'false');
+		more.onclick = () => more.setAttribute('aria-expanded', toolbar.classList.toggle('expanded'));
+		toolbar.append(more);
 
 		this.modeSelect = actions.mode.plain.input;
 

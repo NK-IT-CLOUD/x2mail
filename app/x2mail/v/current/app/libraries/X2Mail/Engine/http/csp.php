@@ -19,6 +19,8 @@ class CSP implements \Stringable
 	 */
 	private $directives = [
 		'base-uri' => ["'self'"],
+		// A form that slips through the message sanitizer can not post to another host
+		'form-action' => ["'self'"],
 		'default-src' => ["'self'", 'data:'],
 		// Knockout.js requires eval() for observable binding purposes
 		// Safari < 15.4 does not support strict-dynamic

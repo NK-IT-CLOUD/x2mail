@@ -107,6 +107,8 @@ final class App
                 return self::response(404, 'not found', 'text/plain');
             case Route::Login:
                 return self::redirect($this->auth->startLogin());
+            case Route::Expired:
+                return self::response(200, Pages::expired(), 'text/html; charset=utf-8');
             case Route::Logout:
                 // Only from our own pages or the address bar: a link on another site
                 // would end the SSO session of every app (logout CSRF). Browsers

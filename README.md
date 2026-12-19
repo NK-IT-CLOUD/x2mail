@@ -156,7 +156,7 @@ X2Mail is administered in **Nextcloud Settings > X2Mail**. The page has five sec
 
 - Setup wizard: IMAP, SMTP and Sieve hosts, ports and TLS modes, the OIDC provider and an
   optional token exchange audience. It includes a connectivity preflight and a *Test Login*
-  button that performs a real OAUTHBEARER login against IMAP, SMTP and ManageSieve with the
+  button that performs a real OAuth login (OAUTHBEARER or XOAUTH2) against IMAP, SMTP and ManageSieve with the
   admin's current SSO token.
 - General: app menu title (default **X2Mail**, only in the native Nextcloud menu), attachment
   size limit, attachment thumbnails and the OpenPGP/GnuPG switches.
@@ -216,7 +216,7 @@ the configuration:
 
 - **Check connectivity** checks that IMAP, SMTP and Sieve are reachable and advertise OAuth
   SASL. It also checks the OIDC apps and your SSO session. It does not log in to the mailbox.
-- **Test Login** performs a real OAUTHBEARER login to IMAP, SMTP and Sieve with your current
+- **Test Login** performs a real OAuth login (OAUTHBEARER or XOAUTH2) to IMAP, SMTP and Sieve with your current
   SSO token.
 
 **Test Login** authenticates as your own admin account. If you have no mailbox, it fails even
@@ -262,8 +262,8 @@ X2Mail keeps one active domain profile. Saving the wizard replaces any older sto
 | `--sieve-ssl` | `none` | `none`, `ssl`, `tls`/`starttls` |
 | `--skip-checks` | off | Skip connectivity preflight |
 
-The generated domain config allows only OAuth SASL (`OAUTHBEARER`, `XOAUTH2`) and turns on SMTP
-authentication.
+IMAP, SMTP and ManageSieve always use OAUTHBEARER or XOAUTH2. The engine ignores legacy
+SASL lists and SMTP authentication switches in existing domain files.
 
 ### Check status
 

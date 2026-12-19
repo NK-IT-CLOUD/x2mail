@@ -4,39 +4,22 @@ namespace X2Mail\Engine;
 
 abstract class L10n
 {
-
-	/**
-	 * @staticvar array $aCache
-	 */
-	public static function getLanguages(bool $bAdmin = false) : array
+	public static function getLanguages() : array
 	{
-		static $aCache = array();
-
-		if (isset($aCache[$bAdmin])) {
-			return $aCache[$bAdmin];
-		}
-
-		$aList = array();
-		foreach (\glob(APP_VERSION_ROOT_PATH . 'app/localization/*', GLOB_ONLYDIR) as $dir) {
-			if (\is_file($dir . ($bAdmin ? '/admin' : '/user') . '.json')) {
-				$aList[] = \basename($dir);
+		static $languages;
+		if (null === $languages) {
+			$languages = [];
+			foreach (\glob(APP_VERSION_ROOT_PATH . 'app/localization/*/user.json') as $file) {
+				$languages[] = \basename(\dirname($file));
 			}
+			\sort($languages);
 		}
-/*
-		foreach (\glob(APP_PLUGINS_PATH . 'language-*', GLOB_ONLYDIR) as $dir) {
-			if (\is_file($dir . ($bAdmin ? '/admin' : '/user') . '.json')) {
-				$aList[] = \substr(\basename($dir), 9);
-			}
-		}
-*/
-		\sort($aList);
-		$aCache[$bAdmin] = $aList;
-		return $aCache[$bAdmin];
+		return $languages;
 	}
 
-	public static function validLanguage(string $sLanguage, bool $bAdmin) : ?string
+	public static function validLanguage(string $sLanguage) : ?string
 	{
-		$aLang = static::getLanguages($bAdmin);
+		$aLang = static::getLanguages();
 		$sLanguage = \strtr($sLanguage, '_', '-');
 		if (!\in_array($sLanguage, $aLang)) {
 			if (\str_contains($sLanguage, '-')) {
@@ -48,7 +31,7 @@ abstract class L10n
 
 	/**
 	 * When $sLanguage is like 'sv-SE', it tries to load and merge (in order): en, sv and sv-SE
-	 * $sFile is either 'admin', 'static' or 'user'
+	 * $sFile is either 'static' or 'user'
 	 */
 	public static function load(string $sLanguage, string $sFile) : array
 	{
@@ -60,13 +43,6 @@ abstract class L10n
 			if (\is_file($file)) {
 				$aLang = \array_replace_recursive($aLang, \json_decode(\file_get_contents($file), true));
 			}
-/*			else {
-				$file = APP_PLUGINS_PATH."language-{$sLanguage}/{$sFile}.json";
-				if (\is_file($file)) {
-					$aLang = \array_replace_recursive($aLang, \json_decode(\file_get_contents($file), true));
-				}
-			}
-*/
 		}
 		return $aLang;
 	}

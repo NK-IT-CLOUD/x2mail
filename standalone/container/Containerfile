@@ -39,6 +39,8 @@ RUN chmod 0755 /usr/local/bin/x2w-entrypoint \
  && php -r 'foreach (["ctype","intl","mbstring","zip","gd","dom","xml","openssl","sodium","curl","fileinfo","zlib"] as $e) { if (!extension_loaded($e)) { fwrite(STDERR, "missing extension: $e\n"); exit(1); } }' \
  && test ! -e /srv/x2mail/standalone/tests \
  && test -f /srv/x2mail/standalone/vendor/autoload.php
+ARG RC_REVISION=
+ENV X2W_RC_REVISION=${RC_REVISION}
 ENV X2W_CONFIG=/etc/x2mail-webmail/webmail.toml
 USER www-data
 RUN php-fpm -t \

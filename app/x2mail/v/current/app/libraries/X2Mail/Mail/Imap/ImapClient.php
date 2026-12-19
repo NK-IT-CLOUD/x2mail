@@ -103,30 +103,23 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 	 * @throws \UnexpectedValueException
 	 * @throws \X2Mail\Mail\RuntimeException
 	 */
-	public function Login(Settings $oSettings) : self
+	public function Login(Settings $oSettings, #[\SensitiveParameter] string $accessToken) : self
 	{
 		if ($this->bIsLoggined) {
 			return $this;
 		}
 
 		$sLogin = $oSettings->username;
-		$sPassword = $oSettings->passphrase;
 
-		if (!\strlen($sLogin) || !\strlen($sPassword)) {
+		if (!\strlen($sLogin) || !\strlen($accessToken)) {
 			$this->writeLogException(new \UnexpectedValueException, \LOG_ERR);
 		}
 
-		$type = '';
-		foreach ($oSettings->SASLMechanisms as $sasl_type) {
-			if ($this->hasCapability("AUTH={$sasl_type}") && \X2Mail\Engine\SASL::isSupported($sasl_type)) {
-				$type = $sasl_type;
-				break;
-			}
-		}
-		if (!$type) {
+		$mechanism = \X2Mail\Engine\SASL::select(fn ($name) => $this->hasCapability("AUTH={$name}"));
+		if (null === $mechanism) {
 			if (!$this->Encrypted() && $this->hasCapability('STARTTLS')) {
 				$this->StartTLS();
-				return $this->Login($oSettings);
+				return $this->Login($oSettings, $accessToken);
 			}
 			throw new \X2Mail\Mail\RuntimeException('No supported SASL mechanism found, remote server wants: '
 				. \implode(', ', \array_filter($this->Capability() ?: [], function($var){
@@ -137,28 +130,21 @@ class ImapClient extends \X2Mail\Mail\Net\NetClient
 
 		$this->assertEncryptedForBearerAuth();
 
-		$SASL = \X2Mail\Engine\SASL::factory($type);
+		$type = $mechanism->name;
 
 		try
 		{
-			if ('OAUTHBEARER' === $type || 'XOAUTH2' === $type)
-			{
-				$sAuth = $SASL->authenticate($sLogin, $sPassword);
-				$this->logMask($sAuth);
-				$oResponse = $this->SendRequestGetResponse('AUTHENTICATE', array($type, $sAuth));
-				$oR = $oResponse->getLast();
-				if ($oR && Enumerations\ResponseType::CONTINUATION->value === $oR->ResponseType) {
-					if (!empty($oR->ResponseList[1]) && \preg_match('/^[a-zA-Z0-9=+\/]+$/', $oR->ResponseList[1])) {
-						$this->logWrite(\base64_decode($oR->ResponseList[1]), \LOG_WARNING);
-					}
-					// RFC 7628 §3.2.3 dummy response: a single ^A, empty for XOAUTH2
-					$this->sendRaw('OAUTHBEARER' === $type ? 'AQ==' : '');
-					$oResponse = $this->getResponse();
+			$sAuth = $mechanism->authenticate($sLogin, $accessToken);
+			$this->logMask($sAuth);
+			$oResponse = $this->SendRequestGetResponse('AUTHENTICATE', array($type, $sAuth));
+			$oR = $oResponse->getLast();
+			if ($oR && Enumerations\ResponseType::CONTINUATION->value === $oR->ResponseType) {
+				if (!empty($oR->ResponseList[1]) && \preg_match('/^[a-zA-Z0-9=+\/]+$/', $oR->ResponseList[1])) {
+					$this->logWrite(\base64_decode($oR->ResponseList[1]), \LOG_WARNING);
 				}
-			}
-			else
-			{
-				throw new \X2Mail\Mail\RuntimeException("Unsupported SASL mechanism: {$type}");
+				// RFC 7628 §3.2.3 dummy response: a single ^A, empty for XOAUTH2
+				$this->sendRaw($mechanism->errorResponse());
+				$oResponse = $this->getResponse();
 			}
 
 			$this->setCapabilities($oResponse);

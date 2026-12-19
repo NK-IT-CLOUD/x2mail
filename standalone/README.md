@@ -6,7 +6,7 @@ X2Mail without Nextcloud: OIDC login against a central IdP, one mail host for ev
 
 - `public/index.php` — front controller (only PHP entry point)
 - `bin/provision` — engine setup, run at container start and after every update
-- `engine-plugin/standalone/` — engine plugin, copied into the engine data dir by `bin/provision`
+- `integration/` — built-in standalone features loaded directly by StandaloneBridge
 - `src/` — config, rules, OIDC, session, engine glue
 
 ## Web server

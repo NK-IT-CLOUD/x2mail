@@ -1,5 +1,5 @@
 const { test, expect } = require('bun:test');
-const { x2wGuardFetch } = require('../../engine-plugin/standalone/js/session-guard.js');
+const { x2wGuardFetch } = require('../../integration/js/session-guard.js');
 
 function fakeLocation(origin) {
   return { origin, assigned: [], assign(u) { this.assigned.push(u); } };

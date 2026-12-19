@@ -30,6 +30,7 @@ class MessageListParams
 
 	public int
 		$iOffset = 0,
+		$iTargetUid = 0,
 		$iLimit = 0,
 		$iPrevUidNext = 0, // used to check for new messages
 		$iThreadUid = 0;
@@ -59,6 +60,7 @@ class MessageListParams
 		return \md5(\implode('-', [
 			$this->sFolderName,
 			$this->iOffset,
+			$this->iTargetUid,
 			$this->iLimit,
 			$this->bHideDeleted ? '1' : '0',
 			$this->sSearch,

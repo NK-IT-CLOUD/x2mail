@@ -51,19 +51,11 @@ enum Notifications: int
 	case DemoSendMessageError = 750;
 	case DemoAccountError = 751;
 
-	case AccountFilterError = 804;
 
 	case MailServerError = 901;
 	case ClientViewError = 902;
 	case InvalidInputArgument = 903;
 	case UnknownError = 999;
-
-	// Admin
-//	case CantInstallPackage = 701;
-//	case CantDeletePackage = 702;
-	case InvalidPluginPackage = 703;
-	case UnsupportedPluginPackage = 704;
-	case CantSavePluginSettings = 705;
 
 	static public function GetNotificationsMessage(int $iCode, ?\Throwable $oPrevious = null) : string
 	{

@@ -97,30 +97,14 @@ class EngineHelper
     {
         $this->loadApp();
 
-        $oConfig = \X2Mail\Engine\Api::Config();
+        \X2Mail\Engine\Api::Config();
 
         if (false !== \stripos(\php_sapi_name(), 'cli')) {
             return;
         }
 
         try {
-            $oActions = \X2Mail\Engine\Api::Actions();
-            $doLogin = !$oActions->getMainAccountFromToken(false);
-            $aCredentials = $this->getLoginCredentials();
-            if ($doLogin && $aCredentials[1] && $aCredentials[2]) {
-                try {
-                    $oActions->LoginProcess(
-                        $aCredentials[1],
-                        new \X2Mail\Engine\SensitiveString($aCredentials[2])
-                    );
-                } catch (\X2Mail\Engine\Exceptions\ClientException $e) {
-                    // OIDC login failure — no credentials to clear
-                    $this->logger->debug('X2Mail SSO login failed: ' . $e->getMessage());
-                } catch (\Throwable $e) {
-                    // Non-login errors — don't touch credentials
-                    $this->logger->warning('X2Mail engine login error: ' . $e->getMessage());
-                }
-            }
+            \X2Mail\Engine\Api::Actions()->getMainAccountFromToken(false);
 
             if ($handle) {
                 \header_remove('Content-Security-Policy');
@@ -314,6 +298,10 @@ class EngineHelper
 
     public function isOIDCLogin(): bool
     {
+        $uid = $this->getSsoUid();
+        if ($uid === null || $this->userSession->getUser()?->getUID() !== $uid) {
+            return false;
+        }
         if ($this->appManager->isEnabledForUser('user_oidc')) {
             if ($this->session->get('is_oidc')) {
                 if ($this->session->get('oidc_access_token')) {
@@ -437,16 +425,5 @@ class EngineHelper
             $this->logger->warning($message);
             return null;
         }
-    }
-
-    /** @return array{string, string, string} */
-    private function getLoginCredentials(): array
-    {
-        $sUID = $this->userSession->getUser()->getUID();
-        if ($this->session->get('x2mail-uid') === $sUID && $this->isOIDCLogin()) {
-            $sEmail = $this->getSsoEmail() ?? '';
-            return [$sUID, $sEmail, "oidc_login|{$sUID}"];
-        }
-        return [$sUID, '', ''];
     }
 }

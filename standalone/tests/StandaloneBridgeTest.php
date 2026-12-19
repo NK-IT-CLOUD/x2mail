@@ -21,6 +21,7 @@ class StandaloneBridgeTest extends TestCase
     {
         $b = new StandaloneBridge(new Identity('anna@kunde-a.at', 'anna', 'kunde-a', 'AT', [], 'Anna Muster'), 'sess-1');
         self::assertTrue($b->isSsoLogin());
+        self::assertSame('AT', $b->mailAccessToken());
         self::assertSame('Anna Muster', $b->ssoName());
         self::assertSame('anna@kunde-a.at', $b->ssoEmail());
         self::assertSame('anna', $b->ssoUid());
@@ -31,6 +32,7 @@ class StandaloneBridgeTest extends TestCase
     {
         $b = new StandaloneBridge(null, '');
         self::assertFalse($b->isSsoLogin());
+        self::assertNull($b->mailAccessToken());
         self::assertNull($b->ssoEmail());
         self::assertNull($b->ssoUid());
         self::assertNull($b->ssoName());

@@ -153,17 +153,8 @@ class Setup extends Command
         if (!$skipChecks) {
             $imapResult = $this->connectivityCheckService->checkImap($imapHost, $imapPort, $imapSsl);
             if ($imapResult['connected']) {
-                $authMethods = [];
-                $hasOAuth = false;
-                foreach ($imapResult['capabilities'] as $cap) {
-                    if (\str_starts_with($cap, 'AUTH=')) {
-                        $method = \substr($cap, 5);
-                        $authMethods[] = $method;
-                        if ($method === 'OAUTHBEARER' || $method === 'XOAUTH2') {
-                            $hasOAuth = true;
-                        }
-                    }
-                }
+                $authMethods = ConnectivityCheckService::imapAuthMethods($imapResult['capabilities']);
+                $hasOAuth = ConnectivityCheckService::oauthMechanism($authMethods) !== null;
                 $authStr = $authMethods ? \implode(', ', $authMethods) : 'no AUTH capability advertised';
                 $output->writeln("  <info>✓ IMAP  {$imapHost}:{$imapPort} ({$authStr})</info>");
 
@@ -194,8 +185,7 @@ class Setup extends Command
                     ? \implode(', ', $smtpResult['auth_methods'])
                     : 'no AUTH advertised';
                 $output->writeln("  <info>✓ SMTP  {$smtpHost}:{$smtpPort} ({$smtpAuthStr})</info>");
-                $smtpHasOAuth = \in_array('OAUTHBEARER', $smtpResult['auth_methods'], true)
-                    || \in_array('XOAUTH2', $smtpResult['auth_methods'], true);
+                $smtpHasOAuth = ConnectivityCheckService::oauthMechanism($smtpResult['auth_methods']) !== null;
                 if (!$smtpHasOAuth) {
                     $output->writeln(
                         '  <error>✗ SMTP server does not support OAUTHBEARER/XOAUTH2'
@@ -374,7 +364,7 @@ class Setup extends Command
         } else {
             $output->writeln('  Sieve:     disabled');
         }
-        $output->writeln('  Auth:      OAUTHBEARER (SSO)');
+        $output->writeln('  Auth:      OAUTHBEARER/XOAUTH2 (OIDC only)');
         $output->writeln('  OIDC:      ' . $oidcProvider);
 
         $output->writeln('');

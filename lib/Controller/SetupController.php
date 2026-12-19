@@ -68,7 +68,6 @@ class SetupController extends Controller
                 'smtp_host' => $raw['SMTP']['host'] ?? '',
                 'smtp_port' => $raw['SMTP']['port'] ?? 587,
                 'smtp_ssl' => DomainConfigService::sslToString($raw['SMTP']['type'] ?? 0),
-                'smtp_auth' => $raw['SMTP']['useAuth'] ?? false,
                 'sieve' => $raw['Sieve']['enabled'] ?? false,
                 'sieve_host' => $raw['Sieve']['host'] ?? '',
                 'sieve_port' => $raw['Sieve']['port'] ?? 4190,
@@ -158,17 +157,8 @@ class SetupController extends Controller
 
         // OAuth capability check
         if ($imapResult['connected']) {
-            $hasOAuth = false;
-            $authMethods = [];
-            foreach ($imapResult['capabilities'] as $cap) {
-                if (\str_starts_with($cap, 'AUTH=')) {
-                    $method = \substr($cap, 5);
-                    $authMethods[] = $method;
-                    if ($method === 'OAUTHBEARER' || $method === 'XOAUTH2') {
-                        $hasOAuth = true;
-                    }
-                }
-            }
+            $authMethods = ConnectivityCheckService::imapAuthMethods($imapResult['capabilities']);
+            $hasOAuth = ConnectivityCheckService::oauthMechanism($authMethods) !== null;
             $results['imap']['oauth_supported'] = $hasOAuth;
             $results['imap']['auth_methods'] = $authMethods;
         }
@@ -177,8 +167,7 @@ class SetupController extends Controller
         $results['smtp'] = $this->connectivityCheckService->checkSmtp($smtpHost, $smtpPort, $smtpSsl);
         if ($results['smtp']['connected']) {
             $smtpAuthMethods = $results['smtp']['auth_methods'];
-            $smtpHasOAuth = \in_array('OAUTHBEARER', $smtpAuthMethods, true)
-                || \in_array('XOAUTH2', $smtpAuthMethods, true);
+            $smtpHasOAuth = ConnectivityCheckService::oauthMechanism($smtpAuthMethods) !== null;
             $results['smtp']['oauth_supported'] = $smtpHasOAuth;
         }
 
@@ -403,7 +392,6 @@ class SetupController extends Controller
             $oConfig = \X2Mail\Engine\Api::Config();
             $oConfig->Set('login', 'default_domain', $domain);
             $oConfig->Set('webmail', 'allow_additional_identities', true);
-            $oConfig->Set('imap', 'show_login_alert', false);
             $oConfig->Set('defaults', 'autologout', 0);
             $oConfig->Set('defaults', 'contacts_autosave', false);
             if (!$oConfig->Save()) {
@@ -432,7 +420,7 @@ class SetupController extends Controller
     }
 
     /**
-     * Perform a real SSO OAUTHBEARER authentication test against IMAP/SMTP/Sieve.
+     * Perform a real SSO OAuth authentication test against IMAP/SMTP/Sieve.
      * Uses the admin's live OIDC access token — admin-only (no NoAdminRequired).
      */
     #[UserRateLimit(limit: 10, period: 60)]
@@ -507,7 +495,7 @@ class SetupController extends Controller
         $tokenInfo['scopes_requested'] = $scopes;
         $tokenInfo['exchanged'] = $audience !== '';
 
-        // Same identity as the real login for OAUTHBEARER (n,a=<email>,...)
+        // Same identity as the real login for OAuth
         $email = $this->engineHelper->getSsoEmail();
         if ($email === null) {
             return new JSONResponse([

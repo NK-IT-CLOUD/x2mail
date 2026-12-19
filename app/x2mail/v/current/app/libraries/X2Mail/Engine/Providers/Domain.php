@@ -1,91 +1,128 @@
 <?php
+/**
+ * Domain names are handled in lowercase punycode.
+ * Because internationalized domain names can have uppercase or titlecase characters.
+ */
 
 namespace X2Mail\Engine\Providers;
 
-use X2Mail\Engine\Notifications;
-use X2Mail\Engine\Exceptions\ClientException;
+use X2Mail\Engine\Providers\Domain\Wildcard;
+use X2Mail\Mail\Cache\CacheClient;
 
-class Domain extends AbstractProvider
+final class Domain
 {
-	private Domain\DomainInterface $oDriver;
+	private const CACHE_KEY = '/WildCardDomainsCache/';
 
-	private \X2Mail\Engine\Plugins\Manager $oPlugins;
+	private string $sDomainPath;
 
-	public function __construct(Domain\DomainInterface $oDriver, \X2Mail\Engine\Plugins\Manager $oPlugins)
+	private ?CacheClient $oCacher;
+
+	public function __construct(string $sDomainPath, ?CacheClient $oCacher = null)
 	{
-		$this->oDriver = $oDriver;
-		$this->oPlugins = $oPlugins;
+		$this->sDomainPath = \rtrim(\trim($sDomainPath), '\\/');
+		$this->oCacher = $oCacher;
 	}
 
-	public function Load(string $sName, bool $bFindWithWildCard = false, bool $bCheckDisabled = true, bool $bCheckAliases = true) : ?\X2Mail\Engine\Model\Domain
+	private static function decodeFileName(string $sName) : string
 	{
-		$oDomain = $this->oDriver->Load($sName, $bFindWithWildCard, $bCheckDisabled, $bCheckAliases);
-		$oDomain && $this->oPlugins->RunHook('filter.domain', array($oDomain));
-		return $oDomain;
+		return ('default' === $sName) ? '*' : \str_replace('_wildcard_', '*', $sName);
 	}
 
-	public function Save(\X2Mail\Engine\Model\Domain $oDomain) : bool
+	private static function encodeFileName(string $sName) : string
 	{
-		return $this->oDriver->Save($oDomain);
+		return ('*' === $sName) ? 'default' : \str_replace('*', '_wildcard_', \strtolower(\idn_to_ascii($sName)));
 	}
 
-	public function SaveAlias(string $sName, string $sAlias) : bool
+	private function getWildcardDomainsLine() : string
 	{
-		if ($this->Load($sName, false, false)) {
-			throw new ClientException(\X2Mail\Engine\Notifications::DomainAlreadyExists->value);
-		}
-		return $this->oDriver->SaveAlias($sName, $sAlias);
-	}
-
-	public function Delete(string $sName) : bool
-	{
-		return $this->oDriver->Delete($sName);
-	}
-
-	public function Disable(string $sName, bool $bDisabled) : bool
-	{
-		return $this->oDriver->Disable($sName, $bDisabled);
-	}
-
-	public function GetList(bool $bIncludeAliases = true) : array
-	{
-		return $this->oDriver->GetList($bIncludeAliases);
-	}
-
-	public function LoadOrCreateNewFromAction(\X2Mail\Engine\Actions $oActions, ?string $sNameForTest = null) : ?\X2Mail\Engine\Model\Domain
-	{
-		$sName = \mb_strtolower((string) $oActions->GetActionParam('name', ''));
-		if (\strlen($sName) && $sNameForTest && !\str_contains($sName, '*')) {
-			$sNameForTest = null;
-		}
-		if (\strlen($sName) || $sNameForTest) {
-			if (!$sNameForTest && !empty($oActions->GetActionParam('create', 0)) && $this->Load($sName)) {
-				throw new ClientException(\X2Mail\Engine\Notifications::DomainAlreadyExists->value);
+		if ($this->oCacher) {
+			$sResult = $this->oCacher->Get(static::CACHE_KEY);
+			if (\is_string($sResult)) {
+				return $sResult;
 			}
-			return \X2Mail\Engine\Model\Domain::fromArray($sNameForTest ?: $sName, [
-				'IMAP' => $oActions->GetActionParam('IMAP'),
-				'SMTP' => $oActions->GetActionParam('SMTP'),
-				'Sieve' => $oActions->GetActionParam('Sieve'),
-				'whiteList' => $oActions->GetActionParam('whiteList')
-			]);
 		}
+
+		$aNames = [];
+		foreach (['json', 'ini', 'alias'] as $extension) {
+			foreach (\glob($this->sDomainPath . '/*.' . $extension) ?: [] as $file) {
+				$name = \basename($file, '.' . $extension);
+				if ('default' === $name || \str_contains($name, '_wildcard_')) {
+					$aNames[] = self::decodeFileName($name);
+				}
+			}
+		}
+
+		$sResult = '';
+		if ($aNames) {
+			\rsort($aNames, SORT_STRING);
+			$sResult = \implode(' ', \array_unique($aNames));
+		}
+
+		$this->oCacher && $this->oCacher->Set(static::CACHE_KEY, $sResult);
+
+		return $sResult;
+	}
+
+	public function Load(string $sName, bool $bFindWithWildCard = false) : ?\X2Mail\Engine\Model\Domain
+	{
+		return $this->read($sName, $bFindWithWildCard, false);
+	}
+
+	private function read(string $sName, bool $bFindWithWildCard, bool $aliasTarget) : ?\X2Mail\Engine\Model\Domain
+	{
+		$sName = \strtolower(\idn_to_ascii($sName));
+		if (!$aliasTarget && \in_array($sName, $this->getDisabled())) {
+			return null;
+		}
+
+		$sRealFileBase = $this->sDomainPath . '/' . self::encodeFileName($sName);
+
+		if (\file_exists($sRealFileBase.'.json')) {
+			$aDomain = \json_decode(\file_get_contents($sRealFileBase.'.json'), true) ?: array();
+			return \X2Mail\Engine\Model\Domain::fromArray($sName, $aDomain);
+		}
+
+		if (\file_exists($sRealFileBase.'.ini')) {
+			$aDomain = \parse_ini_file($sRealFileBase.'.ini') ?: array();
+			return \X2Mail\Engine\Model\Domain::fromIniArray($sName, $aDomain);
+		}
+
+		if (!$aliasTarget && \file_exists($sRealFileBase.'.alias')) {
+			$sTarget = \trim(\file_get_contents($sRealFileBase.'.alias'));
+			if (!empty($sTarget)) {
+				$oDomain = $this->read($sTarget, false, true);
+				$oDomain && $oDomain->SetAliasName($sName);
+				return $oDomain;
+			}
+		}
+
+		if ($bFindWithWildCard) {
+			$sNames = $this->getWildcardDomainsLine();
+			$sFoundValue = '';
+			if (\strlen($sNames)
+			 && Wildcard::ValidateWildcardValues($sName, $sNames, $sFoundValue)
+			 && \strlen($sFoundValue)
+			) {
+				return $this->Load($sFoundValue);
+			}
+		}
+
 		return null;
 	}
 
-	public function IsActive() : bool
+	private function getDisabled() : array
 	{
-		return $this->oDriver instanceof Domain\DomainInterface;
-	}
-
-	public function getByEmailAddress(string $sEmail) : \X2Mail\Engine\Model\Domain
-	{
-		$oDomain = $this->Load(\X2Mail\Mail\Base\Utils::getEmailAddressDomain($sEmail), true);
-		if (!$oDomain) {
-			throw new ClientException(Notifications::DomainNotAllowed->value, null, "{$sEmail} has no domain configuration");
+		$sFile = '';
+		if (\file_exists($this->sDomainPath.'/disabled')) {
+			$sFile = \file_get_contents($this->sDomainPath.'/disabled');
 		}
-		if (!$oDomain->ValidateWhiteList($sEmail)) {
-			throw new ClientException(Notifications::AccountNotAllowed->value, null, "{$sEmail} not whitelisted");
+		$aDisabled = array();
+		// Legacy format used comma, we use newline
+		$sItem = \strtok($sFile, ",\n");
+		while (false !== $sItem) {
+			$aDisabled[] = \strtolower(\idn_to_ascii($sItem));
+			$sItem = \strtok(",\n");
 		}
-		return $oDomain;
+		return $aDisabled;
 	}
 }

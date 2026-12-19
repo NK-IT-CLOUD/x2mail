@@ -9,18 +9,13 @@ class KeyPathHelper
 		return '/ReadReceipt/'.$sEmail.'/'.$sFolderFullName.'/'.$iUid;
 	}
 
-	static public function LangCache(string $sLanguage, bool $bAdmim, string $sPluginsHash) : string
+	static public function LangCache(string $sLanguage, string $sIntegrationHash) : string
 	{
-		return '/LangCache/'.$sPluginsHash.'/'.$sLanguage.'/'.($bAdmim ? 'Admin' : 'App').'/'.APP_VERSION.'/';
+		return '/LangCache/'.$sIntegrationHash.'/'.$sLanguage.'/App/'.APP_VERSION.'/';
 	}
 
-	static public function PluginsJsCache(string $sPluginsHash) : string
+	static public function IntegrationJsCache(string $sIntegrationHash) : string
 	{
-		return '/PluginsJsCache/'.$sPluginsHash.'/'.APP_VERSION.'/';
-	}
-
-	static public function SessionAdminKey(string $sRand) : string
-	{
-		return '/Session/AdminKey/'.\md5($sRand).'/';
+		return '/IntegrationJsCache/'.$sIntegrationHash.'/'.APP_VERSION.'/';
 	}
 }

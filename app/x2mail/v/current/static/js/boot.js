@@ -3,7 +3,6 @@
 const
 	qUri = path => doc.location.pathname.replace(/\/+$/,'') + '/?/' + path,
 	eId = id => doc.getElementById('x2m-'+id),
-	admin = '1' == eId('app').dataset.admin,
 	mimeJSON = 'application/json',
 
 	toggle = div => {
@@ -16,20 +15,18 @@ const
 		toggle(div);
 	},
 
-	loadScript = src => src ? new Promise((resolve, reject) => {
+	loadScript = (src, priority = 'auto') => src ? new Promise((resolve, reject) => {
 			const script = doc.createElement('script');
 			script.onload = () => resolve();
 			script.onerror = () => reject('Failed loading ' + src);
 			script.src = src;
-//			script.async = true;
+			script.fetchPriority = priority;
 			doc.head.append(script);
 		}) : Promise.reject('src is empty');
 
 let RL_APP_DATA = {};
 
 window.rl = {
-	adminArea: () => admin,
-
 	settings: {
 		get: name => RL_APP_DATA[name],
 		set: (name, value) => RL_APP_DATA[name] = value,
@@ -38,11 +35,6 @@ window.rl = {
 
 	setTitle: title =>
 		doc.title = (title || '') + (RL_APP_DATA.title ? (title ? ' - ' : '') + RL_APP_DATA.title : ''),
-
-	setData: appData => {
-		RL_APP_DATA = appData;
-		rl.app.refresh();
-	},
 
 	loadScript: loadScript,
 
@@ -73,7 +65,6 @@ window.rl = {
 				});
 				if (asJSON) {
 					postData = object;
-//					postData.XToken = XToken;
 				} else {
 					XToken && postData.set('XToken', XToken);
 				}
@@ -85,7 +76,6 @@ window.rl = {
 			init.body = postData;
 		}
 		XToken && (init.headers['X-SM-Token'] = XToken);
-//		init.headers = new Headers(init.headers);
 		return fetch(resource, init);
 	},
 
@@ -95,26 +85,9 @@ window.rl = {
 		return rl.fetch(resource, init, postData).then(response => {
 			if (response.ok) {
 				const ct = response.headers.get('Content-Type');
-				if (!ct.startsWith(mimeJSON)) {
+				if (!ct?.startsWith(mimeJSON)) {
 					return Promise.reject(new Error(`Invalid Content-Type '${ct}' for url '${resource}'`));
 				}
-				/* TODO: use this for non-developers?
-				response.clone()
-				let data = response.text();
-				try {
-					return JSON.parse(data);
-				} catch (e) {
-					console.error(e);
-//					console.log(data);
-					return Promise.reject(Notifications.JsonParse);
-					return {
-						Result: false,
-						code: 952, // Notifications.JsonParse
-						message: e.message,
-						messageAdditional: data
-					}
-				}
-				*/
 				return response.json();
 			}
 			return Promise.reject(new Error('Network response error: ' + response.status));
@@ -127,21 +100,31 @@ if (!navigator.cookieEnabled) {
 } else if (![].flat) {
 	toggle(eId('BadBrowser'));
 } else {
-	rl.fetchJSON(qUri(`${admin ? 'Admin' : ''}AppData/0/${Math.random().toString().slice(2)}/`))
+	rl.fetchJSON(qUri(`AppData/0/${Math.random().toString().slice(2)}/`))
 	.then(appData => {
 		RL_APP_DATA = appData;
 		const url = appData.StaticLibsJs,
-			cb = () => rl.app.bootstart();
-		loadScript(url)
-			.then(() => loadScript(url.replace('/libs.', `/${admin?'admin':'app'}.`)))
-			.then(() => appData.PluginsLink ? loadScript(qUri(appData.PluginsLink)) : Promise.resolve())
-			.then(() => rl.app
-				? cb()
-				: doc.addEventListener('readystatechange', () => 'complete' == doc.readyState && cb())
-			)
-			.catch(e => {
-				showError(e);
-				throw e;
+			client = url.replace('/libs.', '/app.');
+		// Nextcloud already preloads both scripts in its authenticated page.
+		if (!Array.from(doc.querySelectorAll('link[rel="preload"][as="script"]'))
+			.some(link => link.getAttribute('href') === client)) {
+			const preload = doc.createElement('link');
+			preload.rel = 'preload';
+			preload.as = 'script';
+			preload.href = client;
+			doc.head.append(preload);
+		}
+		// Retry only a failed library download, never an executed client or an SSO request.
+		return loadScript(url)
+			.catch(error => {
+				if (!url) throw error;
+				return new Promise(resolve => setTimeout(resolve, 300)).then(() => loadScript(url));
+			})
+			.then(() => loadScript(client))
+			.then(() => appData.IntegrationLink ? loadScript(qUri(appData.IntegrationLink)) : Promise.resolve())
+			.then(() => {
+				if (!rl.app) throw new Error('X2Mail client did not initialize');
+				rl.app.bootstart();
 			});
 	})
 	.catch(e => showError(e));

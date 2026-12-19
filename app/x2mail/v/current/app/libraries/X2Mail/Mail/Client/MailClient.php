@@ -103,8 +103,6 @@ class MailClient
 			$aHeaders[] = MimeHeader::X_VIRUS_STATUS->value;
 		}
 
-		\X2Mail\Engine\Api::Actions()->Plugins()->RunHook('imap.message-headers', array(&$aHeaders));
-
 		return FetchType::BuildBodyCustomHeaderRequest($aHeaders, true);
 	}
 
@@ -793,7 +791,7 @@ class MailClient
 		$aUids = null;
 
 		$message_list_limit = $this->oImapClient->Settings->message_list_limit;
-		if (100 > $message_list_limit || $message_list_limit > $oInfo->MESSAGES) {
+		if ($oParams->iTargetUid > 0 || 100 > $message_list_limit || $message_list_limit > $oInfo->MESSAGES) {
 			$message_list_limit = 0;
 		}
 
@@ -854,6 +852,16 @@ class MailClient
 			if ($oParams->bUseThreads) {
 				$aAllThreads = $this->ThreadsMap($oParams->sThreadAlgorithm, $oMessageCollection, $oParams->oCacher);
 //				$iThreadLimit = $this->oImapClient->Settings->thread_limit;
+				// A collapsed conversation can hide the linked UID. Open the
+				// conversation so the reader has a real row to navigate from.
+				if ($oParams->iTargetUid > 0 && !$oParams->iThreadUid) {
+					foreach ($aAllThreads as $thread) {
+						if (\count($thread) > 1 && \in_array($oParams->iTargetUid, $thread)) {
+							$oMessageCollection->ThreadUid = $oParams->iThreadUid = $oParams->iTargetUid;
+							break;
+						}
+					}
+				}
 				if ($oParams->iThreadUid) {
 					// Only show the selected thread messages
 					foreach ($aAllThreads as $aMap) {
@@ -897,7 +905,15 @@ class MailClient
 		if (\is_array($aUids)) {
 			$oMessageCollection->totalEmails = \count($aUids);
 			if ($oMessageCollection->totalEmails) {
-				$aUids = \array_slice($aUids, $oParams->iOffset, $oParams->iLimit);
+				// Locate the requested message in the sorted, filtered result.
+				// Thread filtering may leave non-contiguous array keys.
+				if ($oParams->iTargetUid > 0) {
+					$index = \array_search($oParams->iTargetUid, \array_values($aUids));
+					if (false !== $index) {
+						$oMessageCollection->Offset = \intdiv($index, $oParams->iLimit) * $oParams->iLimit;
+					}
+				}
+				$aUids = \array_slice($aUids, $oMessageCollection->Offset, $oParams->iLimit);
 				$this->MessageListByRequestIndexOrUids($oMessageCollection, new SequenceSet($aUids), $aAllThreads, $aUnseenUIDs);
 			}
 		}

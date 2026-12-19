@@ -24,7 +24,8 @@ final class TestKeys
         $key = \openssl_pkey_new(['private_key_type' => \OPENSSL_KEYTYPE_EC, 'curve_name' => 'prime256v1']);
         \openssl_pkey_export($key, $pem);
         $d = \openssl_pkey_get_details($key);
-        $b64 = static fn (string $s): string => \rtrim(\strtr(\base64_encode($s), '+/', '-_'), '=');
+        // OpenSSL may omit leading zeroes. A P-256 JWK needs two 32-byte coordinates.
+        $b64 = static fn (string $s): string => \rtrim(\strtr(\base64_encode(\str_pad($s, 32, "\0", STR_PAD_LEFT)), '+/', '-_'), '=');
         self::$pem = $pem;
         self::$jwks = ['keys' => [[
             'kty' => 'EC', 'crv' => 'P-256', 'kid' => 'k1', 'alg' => 'ES256', 'use' => 'sig',

@@ -12,6 +12,10 @@ $uri = (string) ($_SERVER['REQUEST_URI'] ?? '/');
 if (\parse_url($uri, \PHP_URL_PATH) === '/healthz') {
     // Own process only — must not depend on the IdP or the config being loadable.
     \header('Content-Type: text/plain');
+    $revision = \getenv('X2W_RC_REVISION');
+    if (\is_string($revision) && \preg_match('/^[0-9a-f]{40}$/D', $revision)) {
+        \header('X-X2Mail-Revision: ' . $revision);
+    }
     echo 'ok';
     return;
 }

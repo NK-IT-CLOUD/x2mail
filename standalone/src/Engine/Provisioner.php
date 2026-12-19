@@ -9,15 +9,13 @@ use X2Mail\Standalone\Config\Config;
 /**
  * One-shot engine setup for the standalone webmail (container start):
  * engine data dir, release defaults, one OAuth domain for the mail host as
- * login.default_domain (every mail domain falls back to it, since 0.8.2),
- * and the bundled engine plugin. Idempotent.
+ * login.default_domain (every mail domain falls back to it, since 0.8.2). Idempotent.
  */
 final class Provisioner
 {
     public function __construct(
         private Config $config,
         private string $engineIndex,
-        private string $pluginSource,
     ) {
     }
 
@@ -33,7 +31,6 @@ final class Provisioner
         $oConfig->Set('webmail', 'theme', 'x2mail');
         $oConfig->Set('webmail', 'allow_additional_identities', true);
         $oConfig->Set('security', 'custom_server_signature', 'X2Mail');
-        $oConfig->Set('imap', 'show_login_alert', false);
         $oConfig->Set('defaults', 'autologout', 0);
         // Fixed value: the default min(upload_max_filesize, 25) would take the CLI's 2M here.
         $oConfig->Set('webmail', 'attachment_size_limit', 25);
@@ -44,18 +41,11 @@ final class Provisioner
         $oConfig->Set('security', 'auto_verify_signatures', true);
         $oConfig->Set('defaults', 'contacts_autosave', false);
         $oConfig->Set('login', 'default_domain', $this->config->mail->host);
-        $oConfig->Set('plugins', 'enable', true);
-        $list = \array_values(\array_filter(\array_map('trim', \explode(',', (string) $oConfig->Get('plugins', 'enabled_list', '')))));
-        if (!\in_array('standalone', $list, true)) {
-            $list[] = 'standalone';
-        }
-        $oConfig->Set('plugins', 'enabled_list', \implode(',', $list));
         if (!$oConfig->Save()) {
             throw new \RuntimeException('engine config could not be saved');
         }
 
         $this->writeDomain();
-        $this->installPlugin();
     }
 
     private function validateHost(): void
@@ -93,35 +83,6 @@ final class Provisioner
         $json = \json_encode(MailDomainConfig::build($this->config->mail), \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES | \JSON_THROW_ON_ERROR);
         if (\file_put_contents("{$dir}/{$host}.json", $json) === false) {
             throw new \RuntimeException("cannot write domain config for {$host}");
-        }
-    }
-
-    private function installPlugin(): void
-    {
-        if (!\is_dir($this->pluginSource) || !\is_readable($this->pluginSource)) {
-            throw new \RuntimeException("plugin source {$this->pluginSource} is not a readable directory");
-        }
-
-        $target = APP_PLUGINS_PATH . 'standalone';
-        if (\is_dir($target)) {
-            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($target, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::CHILD_FIRST) as $item) {
-                $path = $item->getPathname();
-                if ($item->isDir() ? !\rmdir($path) : !\unlink($path)) {
-                    throw new \RuntimeException("cannot remove {$path}");
-                }
-            }
-            if (!\rmdir($target)) {
-                throw new \RuntimeException("cannot remove {$target}");
-            }
-        }
-        if (!\is_dir($target) && !@\mkdir($target, 0750, true)) {
-            throw new \RuntimeException("cannot create {$target}");
-        }
-        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($this->pluginSource, \FilesystemIterator::SKIP_DOTS), \RecursiveIteratorIterator::SELF_FIRST) as $item) {
-            $dest = $target . '/' . \substr($item->getPathname(), \strlen($this->pluginSource) + 1);
-            if ($item->isDir() ? !\mkdir($dest, 0750, true) : !\copy($item->getPathname(), $dest)) {
-                throw new \RuntimeException("cannot install plugin file {$dest}");
-            }
         }
     }
 }

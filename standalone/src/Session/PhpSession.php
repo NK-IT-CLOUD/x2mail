@@ -73,15 +73,17 @@ final class PhpSession implements Session
         if (!@\session_regenerate_id(true)) {
             throw new \RuntimeException('session id could not be regenerated');
         }
+        // A public change marker for stale tabs. Never expose the session ID or identity.
+        \setcookie('__Host-x2w-view', \bin2hex(\random_bytes(16)), [
+            'path' => '/', 'secure' => true, 'samesite' => 'Lax',
+        ]);
     }
 
     public function destroy(): void
     {
         $this->ensureStarted();
         $_SESSION = [];
-        if (!@\session_regenerate_id(true)) {
-            throw new \RuntimeException('session id could not be regenerated');
-        }
+        $this->regenerate();
     }
 
     public function id(): string

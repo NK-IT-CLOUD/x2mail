@@ -1307,7 +1307,6 @@ html:not(.x2m-left-panel-disabled) #x2m-left {
   min-width: 155px;
   max-width: 350px;
 }
-#top-system-dropdown-id::after,
 #button-add-prop-dropdown-id::after {
   content: '▼';
   font-size: 80%;
@@ -1459,67 +1458,34 @@ html.x2m-left-panel-disabled #x2m-left .hide-on-panel-disabled {
     width: 220px;
   }
 }
-#top-system-dropdown-id {
-  padding: 0 6px;
-}
 .x2m-left-panel-disabled #more-list-dropdown-id + .dropdown-menu {
   position: fixed;
   top: 40px;
 }
-#V-SystemDropDown {
+#V-AudioPlayer {
   position: absolute;
   top: 0;
   right: 0;
   padding: 10px 8px;
   z-index: 103;
+  pointer-events: none;
 }
-#V-SystemDropDown .email-title {
-  text-overflow: ellipsis;
-  overflow: hidden;
+#V-AudioPlayer .audioPlace {
+  pointer-events: auto;
+  font-size: 24px;
+  width: 40px;
+  height: 40px;
+  padding: 0;
 }
-#V-SystemDropDown .audioPlace {
-  cursor: pointer;
-  display: inline-block;
-  font-size: 214%;
-  height: 1em;
-  margin-right: 10px;
-  width: 1em;
+#V-AudioPlayer .playIcon {
+  display: block;
 }
-#V-SystemDropDown .audioPlace .stopIcon {
-  color: orange;
+#V-AudioPlayer .stopIcon,
+#V-AudioPlayer .audioPlace:is(:hover, :focus-visible) .playIcon {
   display: none;
 }
-#V-SystemDropDown .audioPlace:hover .playIcon {
-  display: none;
-}
-#V-SystemDropDown .audioPlace:hover .stopIcon {
+#V-AudioPlayer .audioPlace:is(:hover, :focus-visible) .stopIcon {
   display: inline-block;
-}
-#V-SystemDropDown .accountPlace {
-  border-right: 1px solid var(--btn-border-clr, rgba(0, 0, 0, 0.2));
-  display: inline-block;
-  font-weight: 600;
-  line-height: 1.3;
-  margin: 0 6px -4px 0;
-  max-width: 25vw;
-  /*		max-width: calc(100vw - 300px);*/
-  overflow: hidden;
-  padding-right: 6px;
-  text-overflow: ellipsis;
-}
-#V-SystemDropDown a[data-unread]::after {
-  content: attr(data-unread);
-  background-color: var(--unread-count-bg-color, #999);
-  border-radius: 1em;
-  color: var(--unread-count-color, #fff);
-  font-size: 80%;
-  line-height: 1.5em;
-  min-width: 1.7em;
-  padding: 1px 4px;
-  text-align: center;
-  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.25);
-  position: absolute;
-  right: 3px;
 }
 @keyframes equaliserBar {
   0% {
@@ -2799,11 +2765,6 @@ html:not(.x2m-msgView-bottom):not(.x2m-msgView-side) .message-selected #V-MailMe
 html:not(.x2m-msgView-bottom):not(.x2m-msgView-side) #x2m-right:not(.message-selected) #V-MailMessageView {
   display: none;
 }
-@media screen and (max-width: 1400px) {
-  html.x2m-msgView-side #V-MailMessageView .top-toolbar {
-    visibility: hidden;
-  }
-}
 html.x2m-msgView-bottom #V-MailMessageView .top-toolbar {
   display: none;
 }
@@ -2816,7 +2777,7 @@ html.x2m-msgView-bottom .messageView {
 html.x2m-fullscreen #x2m-left,
 html.x2m-fullscreen #V-MailMessageList,
 html.x2m-fullscreen #V-SettingsPane,
-html.x2m-fullscreen #V-SystemDropDown,
+html.x2m-fullscreen #V-AudioPlayer,
 html.x2m-fullscreen #V-MailMessageView .top-toolbar {
   display: none !important;
 }
@@ -3103,14 +3064,6 @@ html.x2m-fullscreen .messageView {
   white-space: nowrap;
   width: 4em;
 }
-#V-PopupsCompose .b-header #identity-toggle {
-  color: var(--main-color);
-  margin-left: 6px;
-  text-decoration: none;
-}
-#V-PopupsCompose .b-header #identity-toggle::after {
-  content: '▼';
-}
 #V-PopupsCompose .b-header input[type="text"] {
   width: 100%;
 }
@@ -3293,14 +3246,15 @@ html.x2m-fullscreen .messageView {
 }
 #V-Settings-Accounts .identity-name {
   display: inline-block;
-  word-break: break-all;
+  overflow-wrap: anywhere;
   cursor: pointer;
 }
 #V-Settings-Accounts table {
   margin-top: 1em;
 }
 #V-Settings-Accounts tr {
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 #V-Settings-Accounts td + td + td {
   text-align: var(--right, right);
@@ -3327,7 +3281,7 @@ html.x2m-fullscreen .messageView {
 }
 #V-Settings-Security .key-user {
   margin: 0 0.5em;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 #V-Settings-Security .delete-key:not(:hover) {
   opacity: 0.7;
@@ -3670,16 +3624,9 @@ html[dir="rtl"] {
 [dir="rtl"] .messageListItem > div + div {
   padding: 5px 5px 5px 0;
 }
-[dir="rtl"] #V-SystemDropDown {
+[dir="rtl"] #V-AudioPlayer {
   right: unset;
   left: 0;
-}
-[dir="rtl"] #V-SystemDropDown .accountPlace {
-  border-right: 0;
-  border-left: 1px solid var(--btn-border-clr, rgba(0, 0, 0, 0.2));
-  margin: 0 0 -4px 6px;
-  padding-right: 0;
-  padding-left: 6px;
 }
 [dir="rtl"] #V-PopupsCompose .b-header td:first-child {
   padding: 0 0 0 10px;
@@ -3800,7 +3747,7 @@ input:-webkit-autofill:active {
   .message-selected #tags-dropdown-id,
   .message-selected .message-fixed-button-toolbar,
   .message-selected #V-MailMessageList,
-  .message-selected #V-SystemDropDown,
+  .message-selected #V-AudioPlayer,
   .message-selected .bodySubHeader {
     display: none;
   }

@@ -35,42 +35,6 @@ abstract class Upgrade
 		\X2Mail\Mail\Base\Utils::RecRmDir("{$sDataPath}/files");
 	}
 
-	public static function backup() : string
-	{
-//		$tar_destination = APP_DATA_FOLDER_PATH . APP_VERSION . '.tar';
-		$tar_destination = APP_DATA_FOLDER_PATH . 'backup-' . \date('YmdHis');
-		if (\class_exists('PharData')) {
-			$tar_destination .= '.tar';
-			$tar = new \PharData($tar_destination);
-		} else {
-			$tar_destination .= '.tgz';
-			$tar = new \X2Mail\Engine\Stream\TAR($tar_destination);
-		}
-		$files = new \RecursiveIteratorIterator(
-			new \RecursiveDirectoryIterator(APP_DATA_FOLDER_PATH . '_data_'),
-			\RecursiveIteratorIterator::SELF_FIRST
-		);
-		$l = \strlen(APP_DATA_FOLDER_PATH);
-		foreach ($files as $file) {
-			$file = \str_replace('\\', '/', $file);
-			if (\is_file($file) && !\strpos($file, '/cache/')) {
-				$tar->addFile($file, \substr($file, $l));
-			}
-		}
-		if ($tar instanceof \X2Mail\Engine\Stream\TAR) {
-			return $tar_destination;
-		}
-		$tar->compress(\Phar::GZ);
-		\unlink($tar_destination);
-		return $tar_destination . '.gz';
-	}
-
-	// X2Mail: in-app core update removed — managed via NC app store / CI
-	public static function core() : bool
-	{
-		return false;
-	}
-
 	// Prevents Apache access error due to directories being 0700
 	public static function fixPermissions($mode = 0755) : void
 	{

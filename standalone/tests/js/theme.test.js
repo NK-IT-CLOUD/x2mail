@@ -1,5 +1,5 @@
 const { test, expect } = require('bun:test');
-const { x2wApplyPrimaryColor } = require('../../engine-plugin/standalone/js/theme.js');
+const { x2wApplyPrimaryColor } = require('../../integration/js/theme.js');
 
 function fakeRoot() {
   return { props: {}, style: { setProperty(name, value) { this.owner.props[name] = value; } } };

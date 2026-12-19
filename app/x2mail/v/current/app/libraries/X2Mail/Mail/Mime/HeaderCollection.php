@@ -139,14 +139,12 @@ class HeaderCollection extends \X2Mail\Mail\Base\Collection
 					$sHeadersValue = \rtrim($sHeadersValue);
 				}
 
-				if ('=?' === \substr(\ltrim($sHeadersValue), 0, 2)) {
-					$sHeadersValue = \ltrim($sHeadersValue);
-				}
-
-				if ('=?' === \substr($sHeadersValue, 0, 2)) {
-					$sValue .= $sHeadersValue;
+				// RFC 5322 unfolding removes the line break and keeps the folding
+				// whitespace; RFC 2047 6.2 drops it only between two encoded words.
+				if ('=?' === \substr(\ltrim($sHeadersValue), 0, 2) && '?=' === \substr($sValue, -2)) {
+					$sValue .= \ltrim($sHeadersValue);
 				} else {
-					$sValue .= "\n".$sHeadersValue;
+					$sValue .= ' '.\ltrim($sHeadersValue);
 				}
 			} else {
 				if (null !== $sName) {
@@ -212,11 +210,17 @@ class HeaderCollection extends \X2Mail\Mail\Base\Collection
 			foreach ($aHeaders as $sLine) {
 				$aStatus = array();
 				$aHeader = array();
-				if (\preg_match("/(dkim|dmarc|spf)=([a-z0-9]+).*?(;|$)/Di", $sLine, $aStatus)
-				 && \preg_match('/(?:header\\.(?:d|i|from)|smtp.mailfrom)="?([^\\s;"]+)/i', $sLine, $aHeader)
-				) {
+				// A result starts with its method (RFC 8601 section 2.2). Comments are
+				// free text, a "dmarc=pass" in there is no result.
+				$sBare = \trim(\preg_replace('/\\([^()]*\\)/', ' ', $sLine));
+				if (\preg_match('/^(dkim|dmarc|spf)=([a-z0-9]+)/i', $sBare, $aStatus)) {
 					$sType = \strtolower($aStatus[1]);
-					$aResult[$sType][] = array(\strtolower($aStatus[2]), $aHeader[1], \trim($sLine));
+					\preg_match('/(?:header\\.(?:d|i|from)|smtp.mailfrom)="?([^\\s;"]+)/i', $sBare, $aHeader);
+					// A dkim result counts for its signer, so one without an identity says
+					// nothing. spf and dmarc may come without one (RFC 8601), as "spf=pass".
+					if ('dkim' !== $sType || isset($aHeader[1])) {
+						$aResult[$sType][] = array(\strtolower($aStatus[2]), $aHeader[1] ?? '', \trim($sLine));
+					}
 				}
 			}
 		}

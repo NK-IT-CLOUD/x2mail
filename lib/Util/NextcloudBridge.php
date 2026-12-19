@@ -17,6 +17,17 @@ final class NextcloudBridge implements HostBridge
     ) {
     }
 
+    public function mailAccessToken(): ?string
+    {
+        return $this->isSsoLogin() ? $this->helper->getOidcAccessToken() : null;
+    }
+
+    public function integration(): \X2Mail\Engine\HostIntegration
+    {
+        require_once __DIR__ . '/../../app/x2mail/v/current/app/integrations/nextcloud/index.php';
+        return new \NextcloudIntegration();
+    }
+
     public function isSsoLogin(): bool
     {
         return $this->helper->isOIDCLogin();

@@ -9,6 +9,7 @@ enum Route
     case Login;
     case Callback;
     case Logout;
+    case Expired;
     case Health;
     case Blocked;
     case Engine;

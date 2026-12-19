@@ -70,7 +70,7 @@ final class CardDavAddressBook implements AddressBookInterface
                 return false;
             }
             $vcard = $oContact->vCard;
-            if ($vcard === null) {
+            if ($vcard === null && $oContact->edits === null) {
                 return false;
             }
 
@@ -79,15 +79,25 @@ final class CardDavAddressBook implements AddressBookInterface
                 return false;
             }
 
-            $uid = $this->propertyValue($vcard, 'UID');
+            $uid = $vcard === null ? $oContact->IdContactStr : $this->propertyValue($vcard, 'UID');
             if ($uid === '') {
+                if ($vcard === null) {
+                    return false;
+                }
                 $uid = UUID::generate();
                 $vcard->remove('UID');
                 $vcard->add('UID', $uid);
             }
 
             $existing = $this->findCardByUid($book, $uid);
-            $vcardData = $vcard->serialize();
+            if ($oContact->edits !== null) {
+                if ($existing === null) {
+                    return false;
+                }
+                $vcardData = \X2Mail\Engine\Providers\AddressBook\CardEdit::apply($existing->vcard, $oContact);
+            } else {
+                $vcardData = $vcard->serialize();
+            }
             $saved = $existing !== null
                 ? $this->client->put($book, $this->lastSegment($existing->href), $vcardData, $existing->etag)
                 : $this->client->put($book, $this->filenameForUid($uid), $vcardData, null);
@@ -475,6 +485,7 @@ final class CardDavAddressBook implements AddressBookInterface
         $contact->ReadOnly = $book->href !== $this->personalBook()?->href;
         $contact->AddressBookName = $book->displayName !== '' ? $book->displayName : $book->name;
         $contact->Etag = $card->etag;
+        $contact->revision = \hash('sha256', $card->vcard);
         return $contact;
     }
 

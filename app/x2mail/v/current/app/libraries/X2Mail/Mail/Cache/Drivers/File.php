@@ -35,8 +35,11 @@ class File implements \X2Mail\Mail\Cache\DriverInterface
 	public function setPrefix(string $sKeyPrefix) : void
 	{
 		if (!empty($sKeyPrefix)) {
-			$sKeyPrefix = \str_pad(\preg_replace('/[^a-zA-Z0-9_]/', '_',
-				\rtrim(\trim($sKeyPrefix), '\\/')), 5, '_');
+			// Only [a-zA-Z0-9_] is kept, which maps a.b@ and a-b@ to one name:
+			// the hash of the exact prefix keeps their caches apart
+			$sKeyPrefix = \rtrim(\trim($sKeyPrefix), '\\/');
+			$sKeyPrefix = \preg_replace('/[^a-zA-Z0-9_]/', '_', $sKeyPrefix)
+				. '_' . \substr(\sha1($sKeyPrefix), 0, 12);
 			$this->sKeyPrefix = '__/'.
 				\substr($sKeyPrefix, 0, 2).'/'.\substr($sKeyPrefix, 2, 2).'/'.
 				$sKeyPrefix.'/';

@@ -4,7 +4,7 @@
 			<i class="icon-paper-plane"></i>
 			<span class="buttonComposeText" data-i18n="FOLDER_LIST/BUTTON_NEW_MESSAGE"></span>
 		</a>
-		<a class="btn buttonContacts fontastic" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS">📇</a>
+		<button type="button" data-icon-only class="btn buttonContacts fontastic" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS">📇</button>
 	</div>
 	<div class="b-content">
 		<ul class="b-folders-system" data-bind="foreach: systemFolders">
@@ -33,14 +33,10 @@
 		<div class="move-action-content-wrapper" data-bind="visible: moveAction"></div>
 	</div>
 	<div class="b-footer btn-toolbar">
-		<div class="btn-group">
-			<a class="btn fontastic toggleLeft" data-bind="click: toggleLeftPanel"></a>
-		</div>
-		<div class="btn-group hide-on-panel-disabled">
-			<a class="btn icon-folder-add" data-bind="click: createFolder" data-i18n="[title]POPUPS_CREATE_FOLDER/TITLE_CREATE_FOLDER"></a>
-			<a class="btn fontastic" data-bind="click: settingsClick" data-i18n="[title]TITLES/SETTINGS">⚙</a>
-			<a class="btn fontastic" data-bind="click: settingsHelp" data-i18n="[title]GLOBAL/HELP">🛈</a>
-			<a class="btn fontastic" data-bind="click: logoutClick" data-i18n="[title]GLOBAL/LOGOUT">⏻</a>
-		</div>
+		<button type="button" data-icon-only class="btn icon-folder-add" data-bind="click: createFolder" data-i18n="[title]POPUPS_CREATE_FOLDER/TITLE_CREATE_FOLDER"></button>
+		<button type="button" data-icon-only class="btn fontastic" data-bind="click: settingsClick" data-i18n="[title]TITLES/SETTINGS">⚙</button>
+		<button type="button" data-icon-only class="btn fontastic" data-bind="click: settingsHelp" data-i18n="[title]GLOBAL/HELP">🛈</button>
+		<button type="button" data-icon-only class="btn fontastic" data-bind="click: logoutClick" data-i18n="[title]GLOBAL/LOGOUT">⏻</button>
+		<button type="button" data-icon-only class="btn fontastic toggleLeft" data-bind="click: toggleLeftPanel, attr: {'aria-expanded': leftPanelDisabled() ? 'false' : 'true'}" data-i18n="[title]SETTINGS_FOLDERS/LEGEND_FOLDERS"></button>
 	</div>
 </div>

@@ -16,7 +16,6 @@ final class MailDomainConfig
 {
     private const SSL = 1;
     private const STARTTLS = 2;
-    private const SASL = ['OAUTHBEARER', 'XOAUTH2'];
 
     /** @return array<string, mixed> */
     public static function build(MailSettings $mail): array
@@ -36,7 +35,6 @@ final class MailDomainConfig
                 'type' => self::SSL,
                 'timeout' => 300,
                 'lowerLogin' => true,
-                'sasl' => self::SASL,
                 'ssl' => $ssl,
                 'use_expunge_all_on_delete' => false,
                 'fast_simple_search' => true,
@@ -54,9 +52,7 @@ final class MailDomainConfig
                 'type' => self::STARTTLS,
                 'timeout' => 60,
                 'lowerLogin' => true,
-                'sasl' => self::SASL,
                 'ssl' => $ssl,
-                'useAuth' => true,
             ],
             'Sieve' => [
                 'host' => $mail->host,
@@ -64,7 +60,6 @@ final class MailDomainConfig
                 'type' => self::STARTTLS,
                 'timeout' => 10,
                 'lowerLogin' => true,
-                'sasl' => self::SASL,
                 'ssl' => $ssl,
                 'enabled' => true,
                 'authLiteral' => true,

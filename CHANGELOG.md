@@ -4,6 +4,46 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.10.0] — 2026-12-17
+
+### Changed
+- Mobile settings now open a single overview with direct access to every settings page and a consistent way back.
+- Improved the inbox, message list and composer layout on smaller screens.
+- The reading pane adapts the subject, sender and date to the available space.
+- Simplified general settings and improved the readability of forms and labels.
+- The composer keeps formatting tools accessible on small screens and groups secondary actions in a menu.
+- Improved keyboard navigation and screen reader support for sidebar controls and audio playback.
+- Simplified the account interface for single sign-on users.
+
+### Fixed
+- Opening a message from the Nextcloud Dashboard or search results now selects it in the correct mailbox and displays the sender and message header correctly.
+- Previous and next message navigation works when opening messages from external links.
+- Closing a directly opened message returns to the corresponding message list and preserves the search or mailbox page.
+- Restored message navigation controls on smaller desktop screens.
+- Fixed overlapping settings menus and inaccessible controls in Nextcloud and standalone webmail.
+- The sender identity selector is accessible again when composing a message.
+- Sender identities remain visible until their deletion succeeds.
+- Existing mail filter scripts are preserved when the visual editor cannot interpret them. Changes made in the script editor are reflected immediately.
+- Fixed missing spaces in subjects and sender names containing special characters.
+- Long attachment names are displayed in full and plus signs are preserved.
+- Fixed character encoding issues in received and outgoing messages.
+- Fixed HTML messages appearing empty when they contain unsupported elements.
+- Replies correctly quote messages containing embedded HTML documents.
+- Forwarding or editing a message as new no longer includes the original digital signature file.
+- Plain-text messages no longer repeat links when the displayed text already matches the address.
+- Improved PDF preview availability in modern browsers.
+- Fixed folder sharing for folders with special characters in their names.
+- Improved the display of SPF and DMARC verification results.
+- Sending errors provide more accurate information about the underlying problem.
+- Fixed dialogs displaying outdated content when reopened quickly.
+- Editing a contact now preserves group memberships, photos, additional addresses, notes and custom vCard fields.
+
+### Security
+- Improved protection against malicious links and misleading content in plain-text and HTML messages.
+- Prevented messages from interfering with the surrounding webmail interface.
+- Improved mailbox isolation to prevent search results and conversations from appearing in another account.
+- Standalone webmail now protects previously opened mailbox views when navigating back after signing out or switching accounts.
+
 ## [0.9.0] — 2026-12-15
 
 ### Added

@@ -8,27 +8,11 @@ class SieveStorage implements FiltersInterface
 
 	const SIEVE_FILE_NAME = 'x2mail.user';
 
-	/**
-	 * @var \X2Mail\Engine\Plugins\Manager
-	 */
-	private $oPlugins;
-
-	/**
-	 * @var \X2Mail\Engine\Config\Application
-	 */
-	private $oConfig;
-
-	public function __construct($oPlugins, $oConfig)
-	{
-		$this->oPlugins = $oPlugins;
-		$this->oConfig = $oConfig;
-	}
-
 	protected function getConnection(\X2Mail\Engine\Model\Account $oAccount) : ?\X2Mail\Mail\Sieve\SieveClient
 	{
 		$oSieveClient = new \X2Mail\Mail\Sieve\SieveClient();
 		$oSieveClient->SetLogger($this->oLogger);
-		return $oAccount->SieveConnectAndLogin($this->oPlugins, $oSieveClient, $this->oConfig)
+		return $oAccount->SieveConnectAndLogin($oSieveClient)
 			 ? $oSieveClient
 			 : null;
 	}

@@ -137,7 +137,7 @@
 
 		<div class="messageItemHeader" data-bind="if: message, i18nUpdate: message">
 			<div class="subjectParent">
-				<span class="subject" data-bind="text: message().subject"></span>
+				<span class="subject" data-bind="text: message().subject, attr: { title: message().subject }"></span>
 				<span class="flagParent g-ui-user-select-none flagOff fontastic" data-bind="text: message().isFlagged() ? '★' : '☆', css: {flagOn: message().isFlagged(), flagOff: !message().isFlagged()}"></span>
 			</div>
 			<div class="senderRow">

@@ -35,11 +35,6 @@ class ServiceActions
 		return $this->oActions->Logger();
 	}
 
-	private function Plugins() : Plugins\Manager
-	{
-		return $this->oActions->Plugins();
-	}
-
 	private function Config() : Config\Application
 	{
 		return $this->oActions->Config();
@@ -72,7 +67,6 @@ class ServiceActions
 		return $this;
 	}
 
-
 	public function ServiceJson() : string
 	{
 		\ob_start();
@@ -90,8 +84,6 @@ class ServiceActions
 			$sAction = $this->aPaths[2];
 			$bPathAction = true;
 		}
-
-		$this->oActions->SetIsJson(true);
 
 		try
 		{
@@ -145,17 +137,14 @@ class ServiceActions
 			}
 
 			if (\method_exists($this->oActions, $sMethodName) && \is_callable(array($this->oActions, $sMethodName))) {
-				$this->Plugins()->RunHook("json.before-{$sAction}");
 				$aResponse = $this->oActions->{$sMethodName}();
-			} else if ($this->Plugins()->HasAdditionalJson($sMethodName)) {
-				$this->Plugins()->RunHook("json.before-{$sAction}");
-				$aResponse = $this->Plugins()->RunAdditionalJson($sMethodName);
+			} else {
+				$aResponse = $this->oActions->integration()->json($sMethodName);
 			}
 
 			if (\is_array($aResponse)) {
 				// Everything must converted to array
 				$aResponse = \json_decode(Utils::jsonEncode($aResponse), true);
-				$this->Plugins()->RunHook("json.after-{$sAction}", array(&$aResponse));
 			}
 
 			if (!\is_array($aResponse)) {
@@ -250,7 +239,6 @@ class ServiceActions
 				throw new Exceptions\ClientException(Notifications::UnknownError->value);
 			}
 
-			$this->Plugins()->RunHook('filter.upload-response', array(&$aResponse));
 		}
 		catch (\Throwable $oException)
 		{
@@ -413,18 +401,18 @@ class ServiceActions
 		\header('Content-Type: application/javascript; charset=utf-8');
 
 		if (!empty($this->aPaths[3])) {
-			$sLanguage = $this->oActions->ValidateLanguage($this->aPaths[3], '', false);
+			$sLanguage = $this->oActions->ValidateLanguage($this->aPaths[3]);
 
 			$bCacheEnabled = $this->Config()->Get('cache', 'system_data', true);
 			$sCacheFileName = '';
 			if ($bCacheEnabled) {
-				$sCacheFileName = KeyPathHelper::LangCache($sLanguage, false, $this->oActions->Plugins()->Hash());
+				$sCacheFileName = KeyPathHelper::LangCache($sLanguage, $this->oActions->integration()->hash());
 				$this->oActions->verifyCacheByKey(\md5($sCacheFileName));
 				$sResult = $this->Cacher()->Get($sCacheFileName);
 			}
 
 			if (!$sResult) {
-				$sResult = $this->oActions->compileLanguage($sLanguage, false);
+				$sResult = $this->oActions->compileLanguage($sLanguage);
 				if ($sCacheFileName) {
 					$this->Cacher()->Set($sCacheFileName, $sResult);
 				}
@@ -438,7 +426,7 @@ class ServiceActions
 		return $sResult;
 	}
 
-	public function ServicePlugins() : string
+	public function ServiceIntegration() : string
 	{
 		$sResult = '';
 
@@ -449,13 +437,13 @@ class ServiceActions
 		$bCacheEnabled = !$bAppDebug && $this->Config()->Get('cache', 'system_data', true);
 		$sCacheFileName = '';
 		if ($bCacheEnabled) {
-			$sCacheFileName = KeyPathHelper::PluginsJsCache($this->oActions->Plugins()->Hash());
+			$sCacheFileName = KeyPathHelper::IntegrationJsCache($this->oActions->integration()->hash());
 			$this->oActions->verifyCacheByKey(\md5($sCacheFileName));
 			$sResult = $this->Cacher()->Get($sCacheFileName);
 		}
 
 		if (!$sResult) {
-			$sResult = $this->Plugins()->CompileJs(false);
+			$sResult = $this->oActions->integration()->compileJs();
 			if ($sCacheFileName) {
 				$this->Cacher()->Set($sCacheFileName, $sResult);
 			}
@@ -488,7 +476,7 @@ class ServiceActions
 			$bCacheEnabled = !$bAppDebug && $this->Config()->Get('cache', 'system_data', true);
 			$sCacheFileName = '';
 			if ($bCacheEnabled) {
-				$sCacheFileName = '/CssCache/'.$this->oActions->Plugins()->Hash().'/'.$sTheme.'/'.APP_VERSION.'/';
+				$sCacheFileName = '/CssCache/'.$this->oActions->integration()->hash().'/'.$sTheme.'/'.APP_VERSION.'/';
 				$this->oActions->verifyCacheByKey(\md5($sCacheFileName . ($bJson ? 1 : 0)));
 				$sResult = $this->Cacher()->Get($sCacheFileName);
 			}
@@ -496,7 +484,7 @@ class ServiceActions
 			if (!$sResult) {
 				try
 				{
-					$sResult = $this->oActions->compileCss($sTheme, false);
+					$sResult = $this->oActions->compileCss($sTheme);
 					if ($sCacheFileName) {
 						$this->Cacher()->Set($sCacheFileName, $sResult);
 					}
@@ -570,7 +558,7 @@ class ServiceActions
 		\header('Content-Type: application/json; charset=utf-8');
 		$this->oHttp->ServerNoCache();
 		try {
-			return Utils::jsonEncode($this->oActions->AppData(false));
+			return Utils::jsonEncode($this->oActions->AppData());
 		} catch (\Throwable $oException) {
 			$this->Logger()->WriteExceptionShort($oException);
 			\X2Mail\Mail\Base\Http::StatusHeader(500);
@@ -590,7 +578,7 @@ class ServiceActions
 			}
 		}
 
-		$this->oActions->Plugins()->CompileTemplate($aTemplates, false);
+		$this->oActions->integration()->addTemplates($aTemplates);
 
 		$sHtml = '';
 		foreach ($aTemplates as $sName => $sFile) {

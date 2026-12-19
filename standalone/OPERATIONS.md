@@ -180,3 +180,11 @@ Requirements outside the webmail's own configuration, without which it will not 
 | Every page returns HTTP 500 `configuration error`, but `/healthz` stays green | A recent `webmail.toml` edit broke config validation (unknown key, wrong type, failed rule) — the config is re-read and re-validated on every request, so the break is live immediately. Check `docker compose logs php` for the `config error: …` line naming the key. |
 | Container exits before `php-fpm` starts, exit code 1, message `mkdir: can't create directory '/var/lib/x2mail-webmail/sessions': Permission denied` (raw busybox message, **not** prefixed `provisioning failed:`) | The data volume is not owned by uid/gid 82 (`www-data`) — the `mkdir` in `entrypoint.sh` runs before `bin/provision` and fails first. Fix ownership on the host/volume and restart. |
 | No contacts show up | Any of: the DAV rule (`[dav.<name>] requires`) does not match for the current token; the tenant is invalid or missing (see section 5), which disables `{tenant}`-based DAV entries; or the DAV backend returned 401/403, which blocks that user's DAV access for 300 seconds — check the log for a DAV warning and wait, or fix the underlying auth issue. |
+
+## Rollback rehearsal
+
+Record the current image digest for both roles and take a consistent snapshot of
+the configuration and data volume before an upgrade. Test restoration on an
+isolated copy. Pin both web and PHP to the previous digest, restore compatible
+data if the format changed, then check provisioning, the OIDC callback and inbox.
+Keep the test redirect URI, session store and volume separate from production.

@@ -332,12 +332,41 @@ class AppTest extends TestCase
         self::assertNull($this->session->get('x2w.redirects'));
     }
 
+    public function testExpiredTabDoesNotRedirectOrEndTheCurrentLogin(): void
+    {
+        $this->loggedIn();
+        $tokens = $this->session->get('x2w.tokens');
+        $response = $this->app()->handle('/oidc/expired', [], []);
+        self::assertSame(200, $response['status']);
+        self::assertSame('no-store', $response['headers']['Cache-Control']);
+        self::assertStringContainsString('/oidc/login', $response['body']);
+        self::assertSame($tokens, $this->session->get('x2w.tokens'));
+        self::assertFalse($this->engineRan);
+    }
+
     public function testLogoutRedirectsToIdp(): void
     {
         $this->loggedIn();
         $r = $this->app()->handle('/oidc/logout', [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
         self::assertSame(302, $r['status']);
         self::assertStringStartsWith(self::ISS . '/logout?', $r['headers']['Location']);
+    }
+
+    public function testOpenTabCannotReachEngineAfterLogoutInAnotherTab(): void
+    {
+        $this->loggedIn();
+        $json = '/?/Json/&q[]=/0/';
+        $query = ['/Json/&q' => ['/0/']];
+        self::assertNull($this->app()->handle($json, $query, []));
+        self::assertTrue($this->engineRan);
+
+        $this->engineRan = false;
+        $this->app()->handle('/oidc/logout', [], ['HTTP_SEC_FETCH_SITE' => 'same-origin']);
+        self::assertNull($this->session->get('x2w.tokens'));
+        $response = $this->app()->handle($json, $query, []);
+        self::assertSame(401, $response['status']);
+        self::assertArrayNotHasKey('Location', $response['headers']);
+        self::assertFalse($this->engineRan);
     }
 
     public function testLogoutTypedIntoAddressBarRedirectsToIdp(): void

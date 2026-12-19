@@ -12,7 +12,7 @@ use X2Mail\Standalone\Engine\Provisioner;
 $path = \getenv('X2W_CONFIG') ?: '/etc/x2mail-webmail/webmail.toml';
 try {
     $config = Config::fromFile($path);
-    (new Provisioner($config, \dirname(__DIR__, 2) . '/app/index.php', \dirname(__DIR__) . '/engine-plugin/standalone'))->run();
+    (new Provisioner($config, \dirname(__DIR__, 2) . '/app/index.php'))->run();
 } catch (ConfigException $e) {
     \fwrite(\STDERR, "config error: {$e->getMessage()}\n");
     exit(2);

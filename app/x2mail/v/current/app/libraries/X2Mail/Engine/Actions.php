@@ -40,15 +40,7 @@ class Actions
 	 */
 	protected $oMailClient = null;
 
-	/**
-	 * @var \X2Mail\Engine\Plugins\Manager
-	 */
-	protected $oPlugins = null;
-
-	/**
-	 * @var \X2Mail\Mail\Log\Logger
-	 */
-	protected $oLoggerAuth;
+	private ?HostIntegration $integration = null;
 
 	/**
 	 * @var array of \X2Mail\Mail\Cache\CacheClient
@@ -90,11 +82,6 @@ class Actions
 	 */
 	protected $oConfig = null;
 
-	/**
-	 * @var bool
-	 */
-	protected $bIsJson = false;
-
 	function __construct()
 	{
 		$this->oConfig = Api::Config();
@@ -130,20 +117,6 @@ class Actions
 			);
 		}
 
-		$this->oPlugins = new Plugins\Manager($this);
-		$this->oPlugins->RunHook('filter.application-config', array($this->oConfig));
-	}
-
-	public function SetIsJson(bool $bIsJson): self
-	{
-		$this->bIsJson = $bIsJson;
-
-		return $this;
-	}
-
-	public function GetIsJson(): bool
-	{
-		return $this->bIsJson;
 	}
 
 	public function Config(): Config\Application
@@ -154,63 +127,19 @@ class Actions
 	/**
 	 * @return mixed
 	 */
-	protected function fabrica(string $sName, ?Model\Account $oAccount = null)
+	protected function fabrica(string $sName)
 	{
-		$mResult = null;
-		$this->oPlugins->RunHook('main.fabrica', array($sName, &$mResult), false);
-
-		if (null === $mResult) {
-			switch ($sName) {
-				case 'files':
-					// X2Mail\Engine\Providers\Files\IFiles
-					$mResult = new Providers\Files\FileStorage(APP_PRIVATE_DATA . 'storage');
-					break;
-				case 'storage':
-				case 'storage-local':
-					// X2Mail\Engine\Providers\Storage\IStorage
-					$mResult = new Providers\Storage\FileStorage(
-						APP_PRIVATE_DATA . 'storage', 'storage-local' === $sName);
-					break;
-				case 'settings':
-					// X2Mail\Engine\Providers\Settings\ISettings
-					$mResult = new Providers\Settings\DefaultSettings($this->StorageProvider());
-					break;
-				case 'settings-local':
-					// X2Mail\Engine\Providers\Settings\ISettings
-					$mResult = new Providers\Settings\DefaultSettings($this->LocalStorageProvider());
-					break;
-				case 'domain':
-					// Providers\Domain\DomainInterface
-					$mResult = new Providers\Domain\DefaultDomain(APP_PRIVATE_DATA . 'domains', $this->Cacher());
-					break;
-				case 'filters':
-					// Providers\Filters\FiltersInterface
-					$mResult = new Providers\Filters\SieveStorage(
-						$this->oPlugins, $this->oConfig
-					);
-					break;
-				case 'address-book':
-					// NC plugin overrides via main.fabrica hook -> NextcloudAddressBook
-					// No standalone fallback — X2Mail requires Nextcloud
-					break;
-				case 'identities':
-				case 'suggestions':
-					$mResult = [];
-					break;
-/*				// See function Cacher
-				case 'cache':
-					$mResult = new \X2Mail\Mail\Cache\Drivers\File(
-						\trim($this->oConfig->Get('cache', 'path', '')) ?: APP_PRIVATE_DATA . 'cache'
-					);
-					break;
-*/
-			}
-		}
-
-		// Always give the file provider as last for identities, it is the override
-		if ('identities' === $sName) {
-			$mResult[] = new Providers\Identities\FileIdentities($this->LocalStorageProvider());
-		}
+		$mResult = match ($sName) {
+			'files' => new Providers\Files\FileStorage(APP_PRIVATE_DATA . 'storage'),
+			'storage', 'storage-local' => new Providers\Storage\FileStorage(
+				APP_PRIVATE_DATA . 'storage', 'storage-local' === $sName),
+			'settings' => new Providers\Settings\DefaultSettings($this->StorageProvider()),
+			'settings-local' => new Providers\Settings\DefaultSettings($this->LocalStorageProvider()),
+			'filters' => new Providers\Filters\SieveStorage(),
+			'address-book' => $this->integration()->addressBook(),
+			'identities' => [new Providers\Identities\FileIdentities($this->LocalStorageProvider())],
+			'suggestions' => [],
+		};
 
 		foreach (\is_array($mResult) ? $mResult : array($mResult) as $oItem) {
 			if ($oItem && \method_exists($oItem, 'SetLogger')) {
@@ -218,23 +147,9 @@ class Actions
 			}
 		}
 
-		$this->oPlugins->RunHook('filter.fabrica', array($sName, &$mResult, $oAccount), false);
-
 		return $mResult;
 	}
 
-	public function BootEnd(): void
-	{
-/*
-		try {
-			if (!\X2Mail\Engine\Shutdown::count() && $this->ImapClient()->IsLoggined()) {
-				$this->ImapClient()->Disconnect();
-			}
-		} catch (\Throwable $oException) {
-			unset($oException);
-		}
-*/
-	}
 
 	protected function compileLogParams(string $sLine, ?Model\Account $oAccount = null, array $aAdditionalParams = array()): string
 	{
@@ -361,14 +276,6 @@ class Actions
 		return $sFileName;
 	}
 
-	/**
-	 * @throws \X2Mail\Engine\Exceptions\ClientException
-	 */
-	public function GetAccount(bool $bThrowExceptionOnFalse = false): ?Model\Account
-	{
-		return $this->getAccountFromToken($bThrowExceptionOnFalse);
-	}
-
 	public function Http(): \X2Mail\Mail\Base\Http
 	{
 		if (null === $this->oHttp) {
@@ -442,18 +349,10 @@ class Actions
 
 	public function DomainProvider(): Providers\Domain
 	{
-		if (null === $this->oDomainProvider) {
-			$this->oDomainProvider = new Providers\Domain(
-				$this->fabrica('domain'), $this->oPlugins);
-		}
-
-		return $this->oDomainProvider;
+		return $this->oDomainProvider ??= new Providers\Domain(APP_PRIVATE_DATA . 'domains', $this->Cacher());
 	}
 
-	/**
-	 * bForceFile is only used by admin session token
-	 */
-	public function Cacher(?Model\Account $oAccount = null, bool $bForceFile = false): \X2Mail\Mail\Cache\CacheClient
+	public function Cacher(?Model\Account $oAccount = null): \X2Mail\Mail\Cache\CacheClient
 	{
 		$sKey = '';
 		if ($oAccount) {
@@ -461,19 +360,13 @@ class Actions
 		}
 
 		$sIndexKey = empty($sKey) ? '_default_' : $sKey;
-		if ($bForceFile) {
-			$sIndexKey .= '/_files_';
-		}
 
 		if (!isset($this->aCachers[$sIndexKey])) {
 			$this->aCachers[$sIndexKey] = new \X2Mail\Mail\Cache\CacheClient();
 
-			$oDriver = $bForceFile ? null : $this->fabrica('cache');
-			if (!($oDriver instanceof \X2Mail\Mail\Cache\DriverInterface)) {
-				$oDriver = new \X2Mail\Mail\Cache\Drivers\File(
-					\trim($this->oConfig->Get('cache', 'path', '')) ?: APP_PRIVATE_DATA . 'cache'
-				);
-			}
+			$oDriver = new \X2Mail\Mail\Cache\Drivers\File(
+				\trim($this->oConfig->Get('cache', 'path', '')) ?: APP_PRIVATE_DATA . 'cache'
+			);
 			$oDriver->setPrefix($sKey);
 
 			$this->aCachers[$sIndexKey]->SetDriver($oDriver);
@@ -483,59 +376,12 @@ class Actions
 		return $this->aCachers[$sIndexKey];
 	}
 
-	public function Plugins(): Plugins\Manager
+	public function integration(): HostIntegration
 	{
-		return $this->oPlugins;
+		return $this->integration ??= Host::get()->integration();
 	}
 
-	protected function LoggerAuthHelper(?Model\Account $oAccount, string $sLogin = '', bool $admin = false): void
-	{
-		if ($sLogin) {
-			$sHost = $admin ? $this->Http()->GetHost(true, true) : \X2Mail\Mail\Base\Utils::getEmailAddressDomain($sLogin);
-			$aAdditionalParams = array(
-				'{imap:login}' => $sLogin,
-				'{imap:host}' => $sHost,
-				'{smtp:login}' => $sLogin,
-				'{smtp:host}' => $sHost,
-				'{user:email}' => $sLogin,
-				'{user:login}' => $admin ? $sLogin : \X2Mail\Mail\Base\Utils::getEmailAddressLocalPart($sLogin),
-				'{user:domain}' => $sHost,
-			);
-		} else {
-			$aAdditionalParams = array();
-		}
-		$sLine = $this->oConfig->Get('logs', 'auth_logging_format', '');
-		if (!empty($sLine)) {
-			if (!$this->oLoggerAuth) {
-				$this->oLoggerAuth = new \X2Mail\Mail\Log\Logger(false);
-				if ($this->oConfig->Get('logs', 'auth_logging', false)) {
-//					$this->oLoggerAuth->SetLevel(\LOG_WARNING);
-
-					$sAuthLogFileFullPath = (\trim($this->oConfig->Get('logs', 'path', '') ?: \APP_PRIVATE_DATA . 'logs'))
-						. '/' . $this->compileLogFileName($this->oConfig->Get('logs', 'auth_logging_filename', ''));
-					$sLogFileDir = \dirname($sAuthLogFileFullPath);
-					\is_dir($sLogFileDir) || \mkdir($sLogFileDir, 0755, true);
-					$this->oLoggerAuth->append(
-						(new \X2Mail\Mail\Log\Drivers\File($sAuthLogFileFullPath))
-							->DisableTimePrefix()
-							->DisableGuidPrefix()
-							->DisableTypedPrefix()
-					);
-				}
-			}
-			$this->oLoggerAuth->Write($this->compileLogParams($sLine, $oAccount, $aAdditionalParams), \LOG_WARNING);
-		}
-		if (($this->oConfig->Get('logs', 'auth_logging', false) || $this->oConfig->Get('logs', 'auth_syslog', false))
-		 && \openlog('x2mail', 0, \LOG_AUTHPRIV)) {
-			\syslog(\LOG_ERR, $this->compileLogParams(
-				$admin ? 'Admin Auth failed: ip={request:ip} user={user:login}' : 'Auth failed: ip={request:ip} user={imap:login}',
-				$oAccount, $aAdditionalParams
-			));
-			\closelog();
-		}
-	}
-
-	public function AppData(bool $bAdmin): array
+	public function AppData(): array
 	{
 		$oAccount = null;
 		$oConfig = $this->oConfig;
@@ -544,11 +390,10 @@ class Actions
 			'Auth' => false,
 			'title' => $oConfig->Get('webmail', 'title', 'X2Mail'),
 			'loadingDescription' => $oConfig->Get('webmail', 'loading_description', 'X2Mail'),
-			'Plugins' => array(),
 			'System' => array(
 				'version' => APP_VERSION,
 				'token' => Utils::GetCsrfToken(),
-				'languages' => \X2Mail\Engine\L10n::getLanguages(false),
+				'languages' => \X2Mail\Engine\L10n::getLanguages(),
 				'webPath' => \X2Mail\Engine\Utils::WebPath(),
 				'webVersionPath' => \X2Mail\Engine\Utils::WebVersionPath()
 			),
@@ -581,7 +426,6 @@ class Actions
 						'DesktopNotifications' => true,
 						'Layout' => (int) $oConfig->Get('defaults', 'view_layout', Enumerations\Layout::SIDE_PREVIEW->value),
 						'EditorDefaultType' => \str_replace('Forced', '', $oConfig->Get('defaults', 'view_editor_type', '')),
-						'editorWysiwyg' => 'Squire',
 						'UseCheckboxesInList' => (bool) $oConfig->Get('defaults', 'view_use_checkboxes', true),
 						'showNextMessage' => (bool) $oConfig->Get('defaults', 'view_show_next_message', false),
 						'AutoLogout' => (int) $oConfig->Get('defaults', 'autologout', 30),
@@ -632,7 +476,6 @@ class Actions
 					}
 
 					$aResult['EditorDefaultType'] = \str_replace('Forced', '', $oSettings->GetConf('EditorDefaultType', $aResult['EditorDefaultType']));
-					$aResult['editorWysiwyg'] = $oSettings->GetConf('editorWysiwyg', $aResult['editorWysiwyg']);
 					$aResult['requestReadReceipt'] = (bool) $oSettings->GetConf('requestReadReceipt', false);
 					$aResult['requestDsn'] = (bool) $oSettings->GetConf('requestDsn', false);
 					$aResult['requireTLS'] = (bool) $oSettings->GetConf('requireTLS', false);
@@ -695,7 +538,7 @@ class Actions
 			$aResult['autoVerifySignatures'] = (bool)$oConfig->Get('security', 'auto_verify_signatures', false);
 			$aResult['allowLanguagesOnSettings'] = (bool) $oConfig->Get('webmail', 'allow_languages_on_settings', true);
 			$aResult['minRefreshInterval'] = (int) $oConfig->Get('webmail', 'min_refresh_interval', 5);
-			$aResult['Capa'] = $this->Capa($bAdmin, $oAccount);
+			$aResult['Capa'] = $this->Capa($oAccount);
 			$value = \ini_get('upload_max_filesize');
 			$upload_max_filesize = \intval($value);
 			switch (\strtoupper(\substr($value, -1))) {
@@ -711,18 +554,15 @@ class Actions
 			$aResult['System']['themes'] = $this->GetThemes();
 		}
 
-		$aResult['Theme'] = $this->GetTheme($bAdmin);
+		$aResult['Theme'] = $this->GetTheme();
 
 		$aResult['language'] = $this->GetLanguage();
-		$aResult['clientLanguage'] = $this->ValidateLanguage($this->detectClientLanguage($bAdmin), '', false, true);
+		$aResult['clientLanguage'] = $this->ValidateLanguage($this->detectClientLanguage(), '', true);
 
-		$aResult['PluginsLink'] = $this->oPlugins->HaveJs($bAdmin)
-			? 'Plugins/0/' . ($bAdmin ? 'Admin' : 'User') . '/' . $this->etag($this->oPlugins->Hash()) . '/'
-			: '';
-
+		$aResult['IntegrationLink'] = 'Integration/0/User/' . $this->etag($this->integration()->hash()) . '/';
 		$aResult['StaticLibsJs'] = Utils::WebStaticVersionedPath('js/libs.js');
 
-		$this->oPlugins->InitAppData($bAdmin, $aResult, $oAccount);
+		$this->integration()->appData($aResult);
 
 		return $aResult;
 	}
@@ -779,15 +619,14 @@ class Actions
 		return $this->DefaultResponse($aResponse);
 	}
 
-	public function Capa(bool $bAdmin, ?Model\Account $oAccount = null): array
+	public function Capa(?Model\Account $oAccount = null): array
 	{
 		static $aResult;
 		if (!$aResult) {
 			$oConfig = $this->oConfig;
 			$aResult = array(
 				Capa::ATTACHMENT_THUMBNAILS->value => (bool) $oConfig->Get('interface', 'show_attachment_thumbnail', true)
-					&& ($bAdmin
-						|| \extension_loaded('gd')
+					&& (\extension_loaded('gd')
 						|| \extension_loaded('gmagick')
 						|| \extension_loaded('imagick')
 					),
@@ -800,16 +639,16 @@ class Actions
 				Capa::SIEVE->value               => false,
 				Capa::THEMES->value              => (bool) $oConfig->Get('webmail', 'allow_themes', false),
 				Capa::USER_BACKGROUND->value     => (bool) $oConfig->Get('webmail', 'allow_user_background', false),
-				'Kolab'                   => false, // See Kolab plugin
+				'Kolab'                   => false,
 			);
 		}
-		$aResult[Capa::SIEVE->value] = $bAdmin || ($oAccount && $oAccount->Domain()->SieveSettings()->enabled);
+		$aResult[Capa::SIEVE->value] = $oAccount && $oAccount->Domain()->SieveSettings()->enabled;
 		return $aResult;
 	}
 
 	public function GetCapa(string $sName, ?Model\Account $oAccount = null): bool
 	{
-		return !empty($this->Capa(false, $oAccount)[$sName]);
+		return !empty($this->Capa($oAccount)[$sName]);
 	}
 
 	public function etag(string $sKey): string
@@ -849,7 +688,7 @@ class Actions
 
 		if ($oAccount && !$this->ImapClient()->IsLoggined()) {
 			try {
-				$oAccount->ImapConnectAndLogin($this->oPlugins, $this->ImapClient(), $this->oConfig);
+				$oAccount->ImapConnectAndLogin($this->ImapClient(), $this->oConfig);
 			} catch (\X2Mail\Mail\Net\Exceptions\ConnectionException
 				| \X2Mail\Mail\Net\Exceptions\SocketReadException
 				| \X2Mail\Mail\Net\Exceptions\SocketReadTimeoutException
@@ -887,7 +726,6 @@ class Actions
 
 	public function SetActionParams(array $aCurrentActionParams, string $sMethodName = ''): self
 	{
-		$this->oPlugins->RunHook('filter.action-params', array($sMethodName, &$aCurrentActionParams));
 
 		$this->aCurrentActionParams = $aCurrentActionParams;
 

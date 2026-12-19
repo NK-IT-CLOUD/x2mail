@@ -90,21 +90,10 @@ if (defined('APP_VERSION')) {
 		clearstatcache();
 	}
 
-	foreach (array('configs', 'domains', 'plugins', 'storage') as $sName) {
+	foreach (array('configs', 'domains', 'storage') as $sName) {
 		if (!is_dir(APP_PRIVATE_DATA.$sName)) {
 			mkdir(APP_PRIVATE_DATA.$sName, 0700, true);
 		}
-	}
-
-	if (defined('X2MAIL_UPDATE_PLUGINS')) {
-		// Update plugins
-		$asApi = !empty($_ENV['X2MAIL_INCLUDE_AS_API']);
-		$_ENV['X2MAIL_INCLUDE_AS_API'] = true;
-		$aList = \X2Mail\Engine\Repository::getEnabledPackagesNames();
-		foreach ($aList as $sId) {
-			\X2Mail\Engine\Repository::installPackage('plugin', $sId);
-		}
-		$_ENV['X2MAIL_INCLUDE_AS_API'] = $asApi;
 	}
 
 }

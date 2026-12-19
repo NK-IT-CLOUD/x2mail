@@ -4,36 +4,36 @@ namespace X2Mail\Engine\Actions;
 
 trait Localization
 {
-	public function GetLanguage(bool $bAdmin = false): string
+	public function GetLanguage(): string
 	{
 		$oConfig = $this->Config();
 		$sLanguage = $oConfig->Get('webmail', 'language', 'en');
 		if ($oAccount = $this->getAccountFromToken(false)) {
-			$sLanguage = $this->ValidateLanguage($this->detectClientLanguage($bAdmin), $sLanguage, false);
+			$sLanguage = $this->ValidateLanguage($this->detectClientLanguage(), $sLanguage);
 			if ($oConfig->Get('webmail', 'allow_languages_on_settings', true)
 			 && ($oSettings = $this->SettingsProvider()->Load($oAccount))) {
 				$sLanguage = $oSettings->GetConf('language', $sLanguage);
 			}
 		}
-		$sHookLanguage = $sLanguage = $this->ValidateLanguage($sLanguage, '', $bAdmin) ?: 'en';
-		$this->Plugins()->RunHook('filter.language', array(&$sHookLanguage, $bAdmin));
-		return $this->ValidateLanguage($sHookLanguage, $sLanguage, $bAdmin);
+		$sHookLanguage = $sLanguage = $this->ValidateLanguage($sLanguage) ?: 'en';
+		$this->integration()->language($sHookLanguage);
+		return $this->ValidateLanguage($sHookLanguage, $sLanguage);
 	}
 
-	public function ValidateLanguage(string $sLanguage, string $sDefault = '', bool $bAdmin = false, bool $bAllowEmptyResult = false): string
+	public function ValidateLanguage(string $sLanguage, string $sDefault = '', bool $bAllowEmptyResult = false): string
 	{
-		$sResult = \X2Mail\Engine\L10n::validLanguage($sLanguage, $bAdmin)
-		?: \X2Mail\Engine\L10n::validLanguage($sDefault, $bAdmin);
+		$sResult = \X2Mail\Engine\L10n::validLanguage($sLanguage)
+		?: \X2Mail\Engine\L10n::validLanguage($sDefault);
 
 		if ($sResult || $bAllowEmptyResult) {
 			return $sResult ?: '';
 		}
 
 		$sResult = $this->Config()->Get('webmail', 'language', 'en');
-		return \X2Mail\Engine\L10n::validLanguage($sResult, $bAdmin) ? $sResult : 'en';
+		return \X2Mail\Engine\L10n::validLanguage($sResult) ? $sResult : 'en';
 	}
 
-	public function detectClientLanguage(bool $bAdmin): string
+	public function detectClientLanguage(): string
 	{
 		$aLangs = $aList = array();
 
@@ -48,7 +48,7 @@ trait Localization
 		}
 
 		foreach (\array_keys($aLangs) as $sLang) {
-			$sLang = $this->ValidateLanguage($sLang, '', $bAdmin, true);
+			$sLang = $this->ValidateLanguage($sLang, '', true);
 			if (!empty($sLang)) {
 				return $sLang;
 			}
@@ -69,27 +69,27 @@ trait Localization
 		if (null === $aLang) {
 			$sLang = $this->ValidateLanguage($sLang, 'en');
 			$aLang = \X2Mail\Engine\L10n::load($sLang, 'static');
-			$this->Plugins()->ReadLang($sLang, $aLang);
+			$this->integration()->translations($sLang, $aLang);
 		}
 
 		return $aLang[$sKey] ?? $sKey;
 	}
 
-	public function compileLanguage(string $sLanguage, bool $bAdmin = false) : string
+	public function compileLanguage(string $sLanguage) : string
 	{
 		$sLanguage = \strtr($sLanguage, '_', '-');
 
 		$aResultLang = \json_decode(\file_get_contents(APP_VERSION_ROOT_PATH.'app/localization/langs.json'), true);
-		$langs = \array_flip(\X2Mail\Engine\L10n::getLanguages($bAdmin));
+		$langs = \array_flip(\X2Mail\Engine\L10n::getLanguages());
 		$aResultLang['LANGS_NAMES'] = \array_intersect_key($aResultLang['LANGS_NAMES'], $langs);
 		$aResultLang['LANGS_NAMES_EN'] = \array_intersect_key($aResultLang['LANGS_NAMES_EN'], $langs);
 
 		$aResultLang = \array_replace_recursive(
 			$aResultLang,
-			\X2Mail\Engine\L10n::load($sLanguage, ($bAdmin ? 'admin' : 'user'))
+			\X2Mail\Engine\L10n::load($sLanguage, 'user')
 		);
 
-		$this->Plugins()->ReadLang($sLanguage, $aResultLang);
+		$this->integration()->translations($sLanguage, $aResultLang);
 
 		$sResult = \json_encode($aResultLang, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_NUMERIC_CHECK);
 

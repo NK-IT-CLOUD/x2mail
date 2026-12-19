@@ -69,7 +69,6 @@ unset($sCustomConfiguration);
 //$sData = is_file(APP_DATA_FOLDER_PATH.'DATA.php') ? file_get_contents(APP_DATA_FOLDER_PATH.'DATA.php') : '';
 //define('APP_PRIVATE_DATA', APP_DATA_FOLDER_PATH.'_data_'.($sData ? md5($sData) : '').'/'.APP_PRIVATE_DATA_NAME.'/');
 define('APP_PRIVATE_DATA', APP_DATA_FOLDER_PATH.'_data_/'.APP_PRIVATE_DATA_NAME.'/');
-define('APP_PLUGINS_PATH', APP_PRIVATE_DATA.'plugins/');
 
 ini_set('default_charset', 'UTF-8');
 ini_set('internal_encoding', 'UTF-8');
@@ -95,7 +94,6 @@ if (!defined('X2MAIL_LIBRARIES_PATH')) {
 	/** X2Mail\Engine lowercase-filename autoloader
 	 *  Handles engine classes that use lowercase file/directory names
 	 *  e.g. X2Mail\Engine\Crypt → X2Mail/Engine/crypt.php
-	 *       X2Mail\Engine\SASL\Plain → X2Mail/Engine/sasl/Plain.php (lowercase dir, PascalCase file)
 	 */
 	spl_autoload_register(function($sClassName){
 		if (str_starts_with($sClassName, 'X2Mail\\Engine\\')) {
@@ -107,7 +105,6 @@ if (!defined('X2MAIL_LIBRARIES_PATH')) {
 				return;
 			}
 			// Try lowercase directories but preserve filename case
-			// e.g. X2Mail\Engine\SASL\XOAuth2 → X2Mail/Engine/sasl/XOAuth2.php
 			$parts = explode('\\', substr($sClassName, 14));
 			$fileName = array_pop($parts);
 			$dirPath = implode(DIRECTORY_SEPARATOR, array_map('strtolower', $parts));
@@ -153,11 +150,6 @@ if (isset($_SERVER['REQUEST_SCHEME']) && 'https' === $_SERVER['REQUEST_SCHEME'])
 }
 if (isset($_SERVER['HTTPS']) && !headers_sent()) {
 	header('Strict-Transport-Security: max-age=31536000');
-}
-
-// cPanel login auto-config
-if (!empty($_ENV['CPANEL']) && !is_dir(APP_PLUGINS_PATH.'login-remote')) {
-	require __DIR__ . '/cpanel.php';
 }
 
 if (empty($_ENV['X2MAIL_INCLUDE_AS_API'])) {

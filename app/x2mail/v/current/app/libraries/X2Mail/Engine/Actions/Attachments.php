@@ -132,21 +132,6 @@ trait Attachments
 						} else {
 							$bError = !$oZip->close();
 						}
-/*
-					} else {
-						@\unlink($sZipFileName);
-						$oZip = new \X2Mail\Engine\Stream\ZIP($sZipFileName);
-//						$oZip->setArchiveComment('X2Mail/'.APP_VERSION);
-						foreach ($aData as $aItem) {
-							if ($aItem['fileHash']) {
-								$sFullFileNameHash = $oFilesProvider->GetFileName($oAccount, $aItem['fileHash']);
-								if (!$oZip->addFile($sFullFileNameHash, $aItem['fileName'])) {
-									$bError = true;
-								}
-							}
-						}
-						$oZip->close();
-*/
 					} else {
 						@\unlink($sZipFileName);
 						$oZip = new \PharData($sZipFileName . '.zip', 0, null, \Phar::ZIP);
@@ -189,7 +174,7 @@ trait Attachments
 				$data->items = $aData;
 				$data->filesProvider = $oFilesProvider;
 				$data->account = $oAccount;
-				$this->Plugins()->RunHook('json.attachments', array($data));
+				$this->integration()->attachments($data);
 				$mResult = $data->result;
 				break;
 		}
