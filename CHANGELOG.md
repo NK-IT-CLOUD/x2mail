@@ -4,6 +4,14 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.11.2] — 2026-12-19
+
+### Changed
+- Nextcloud App Store and README: the description covers the conversation view, undo for Trash, contact groups, OpenPGP and S/MIME, and Assistant search.
+
+### Fixed
+- Nextcloud App Store: the listing shows the current screenshots of the inbox, the calendar import and the setup wizard instead of outdated ones.
+
 ## [0.11.1] — 2026-12-19
 
 ### Changed

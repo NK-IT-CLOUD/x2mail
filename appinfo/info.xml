@@ -7,23 +7,29 @@
 
 You need an OpenID Connect identity provider and a mail server that accepts OAuth 2.0 access tokens for both IMAP and SMTP submission. Your provider signs you in. Your mail server stores and delivers your messages. X2Mail has no password fallback.
 
-Write a reply while keeping the original message in view. Move or expand the composer, switch sender identities and return to automatically saved drafts. On a phone, open a message and navigate back to the list.
+### Read and write mail
+- Read a whole conversation in the reading pane and reply while the original message stays in view.
+- Move, resize or minimize the composer and switch sender identities. Drafts save automatically.
+- Undo moving messages to Trash from the notice that follows.
+- Sign and encrypt messages with OpenPGP or S/MIME.
+- Sort incoming mail with server-side filters when your mail server provides ManageSieve.
+- On a phone, the message list, the composer and the settings adapt to the small screen.
 
 ### Work with your Nextcloud apps
-- Open messages from the Dashboard and Unified Search.
-- Look up recipients, edit contacts and add senders to your address book.
+- See unread mail on the Dashboard and find messages with Unified Search.
+- Browse contacts by group with their photos and Nextcloud profile pictures, and add a sender to your address book directly from a message.
 - Attach files from Nextcloud or save attachments to Files.
-- With Calendar enabled, import an event from an email in your local time zone. Saving a copy sends no response to the organizer.
-- Create server-side filters when ManageSieve is available.
+- With Calendar enabled, import an event from an email in your local time zone. X2Mail recognizes invitations that are already in your calendar. Saving a copy sends no response to the organizer.
+- With Context Chat installed, the Nextcloud Assistant can search your mail. This is off until the administrator allows it and you switch it on.
 
 ### Before installing
-- Use Nextcloud 33–35 with 64-bit PHP 8.3 or later and the user_oidc app.
+- Use Nextcloud 33 to 35 with 64-bit PHP 8.3 or later and the user_oidc app.
 - Make sure the email address from your identity provider matches an existing mailbox.
-- Enable OAUTHBEARER or XOAUTH2 on both mail services. The mail server must trust the token issuer and accept the token’s audience.
+- Enable OAUTHBEARER or XOAUTH2 on both mail services. The mail server must trust the token issuer and accept the token's audience.
 
 Administrators can configure the mail server and test their own mailbox in the X2Mail setup wizard.
 	]]></description>
-	<version>0.11.1</version>
+	<version>0.11.2</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/NK-IT-CLOUD/x2mail">NK-IT Dev</author>
 	<namespace>X2Mail</namespace>
@@ -36,13 +42,13 @@ Administrators can configure the mail server and test their own mailbox in the X
 	<website>https://github.com/NK-IT-CLOUD/x2mail</website>
 	<bugs>https://github.com/NK-IT-CLOUD/x2mail/issues</bugs>
 	<repository type="git">https://github.com/NK-IT-CLOUD/x2mail</repository>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-inbox.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-compose.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-contacts.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-calendar.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-mobile.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-filters.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-wizard.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-inbox.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-compose.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-contacts.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-calendar.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-mobile.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-filters.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/v0.11.2/img/screenshot-wizard.png</screenshot>
 	<dependencies>
 		<php min-version="8.3" min-int-size="64" />
 		<lib>mbstring</lib>

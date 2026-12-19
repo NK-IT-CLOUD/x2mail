@@ -8,7 +8,9 @@ Both modes require an existing mailbox, an OpenID Connect (OIDC) identity provid
 
 ## Writing and organizing mail
 
-- Move or expand the composer while you refer to another message. Drafts save automatically.
+- Read a whole conversation in the reading pane. Undo moving messages to Trash from the notice that follows.
+- Move, resize or minimize the composer while you refer to another message. Drafts save automatically.
+- Sign and encrypt messages with OpenPGP or S/MIME.
 - Find a contact, edit their details or add a sender to your address book.
 - Open mail from the Dashboard or Unified Search and continue browsing the mailbox.
 - Save attachments to Files and copy an event from an invitation to Nextcloud Calendar. Saving a copy sends no RSVP.
@@ -21,7 +23,7 @@ Both modes require an existing mailbox, an OpenID Connect (OIDC) identity provid
 
 ![Contact details in dark mode](img/screenshot-contacts.png)
 
-![Calendar attachment with the event time in the reader’s time zone](img/screenshot-calendar.png)
+![Calendar attachment with the event time in the reader's time zone](img/screenshot-calendar.png)
 
 ![Mail filters in execution order](img/screenshot-filters.png)
 
@@ -34,19 +36,19 @@ Both modes require an existing mailbox, an OpenID Connect (OIDC) identity provid
 ### For both deployment modes
 
 - **Identity provider** — Configure an OIDC provider such as [Keycloak](docs/configs/keycloak.md). The email address in the identity must match the mailbox.
-- **Mail server** — Configure both IMAP and SMTP submission to accept OAuth 2.0 access tokens via OAUTHBEARER or XOAUTH2. The server must trust the token issuer and accept the token’s audience. X2Mail has no password fallback.
+- **Mail server** — Configure both IMAP and SMTP submission to accept OAuth 2.0 access tokens via OAUTHBEARER or XOAUTH2. The server must trust the token issuer and accept the token's audience. X2Mail has no password fallback.
 
 See the setup examples for [Dovecot and Postfix](docs/configs/dovecot-postfix-oauthbearer.md) and [Stalwart](docs/configs/stalwart-oauthbearer.md).
 
 ### For the Nextcloud app
 
-Use Nextcloud 33–35 with 64-bit PHP 8.3 or later and the [OpenID Connect user backend](https://apps.nextcloud.com/apps/user_oidc). If your mail server requires a different token audience, configure token exchange with your identity provider and set the target audience in X2Mail.
+Use Nextcloud 33 to 35 with 64-bit PHP 8.3 or later and the [OpenID Connect user backend](https://apps.nextcloud.com/apps/user_oidc). If your mail server requires a different token audience, configure token exchange with your identity provider and set the target audience in X2Mail.
 
 ## Setup
 
 1. Install [X2Mail from the Nextcloud App Store](https://apps.nextcloud.com/apps/x2mail) and enable it.
 2. Open **Administration settings → X2Mail**. Enter the mail domain, hosts, ports and security modes. Enable Sieve only if your server provides it.
-3. Choose **Check connectivity** to inspect server capabilities. **Test SSO mail login** uses the signed-in administrator’s mailbox and requires TLS.
+3. Choose **Check connectivity** to inspect server capabilities. **Test SSO mail login** uses the signed-in administrator's mailbox and requires TLS.
 4. Save the configuration. X2Mail uses a single domain profile. Saving a different domain replaces the previous profile.
 5. Sign in again through OIDC and open Email. Verify that you can read and send a message.
 
