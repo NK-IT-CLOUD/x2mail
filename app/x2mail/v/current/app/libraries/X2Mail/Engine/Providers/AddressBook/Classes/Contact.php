@@ -28,6 +28,7 @@ class Contact implements \JsonSerializable
 	public string $uri = '';
 	public string $revision = '';
 	public ?array $edits = null;
+	public bool $importing = false;
 
 	protected ?VCard $vCard = null;
 
@@ -89,7 +90,17 @@ class Contact implements \JsonSerializable
 	#[\ReturnTypeWillChange]
 	public function jsonSerialize()
 	{
+		$groups = [];
+		foreach ($this->vCard?->select('CATEGORIES') ?? [] as $property) {
+			foreach ($property->getParts() as $group) {
+				if (\is_string($group) && $group !== '') {
+					$groups[] = $group;
+				}
+			}
+		}
 		$data = array(
+			'groups' => \array_values(\array_unique($groups)),
+			'formattedName' => (string) $this->vCard?->FN,
 			'@Object' => 'Object/Contact',
 			'id' => $this->id,
 			'readOnly' => $this->ReadOnly,

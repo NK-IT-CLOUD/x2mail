@@ -1,0 +1,40 @@
+.x2m-preferences { max-width: 820px; overflow-wrap: anywhere; }
+.x2m-preferences .x2m-profile-link {
+	display: flex;
+	align-items: center;
+	gap: 14px;
+	padding: 14px;
+	border: 1px solid var(--color-border);
+	border-radius: 16px;
+	color: var(--color-main-text);
+}
+.x2m-preferences .x2m-profile-link:is(:hover, :focus-visible) {
+	background: var(--color-primary-element-light);
+	color: var(--color-primary-element-light-text);
+}
+.x2m-preferences .x2m-profile-link svg {
+	box-sizing: border-box;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	padding: 10px;
+	background: #d3ebff;
+	border-radius: 50%;
+	stroke: #14517c;
+	stroke-width: 1.8;
+	fill: none;
+}
+.x2m-preferences .x2m-profile-link strong { font-size: 16px; }
+.x2m-preferences .x2m-profile-link small {
+	display: block;
+	font-size: 14px;
+	margin-top: 4px;
+	color: var(--color-text-maxcontrast);
+}
+.x2m-preferences .x2m-profile-link span:last-child { margin-inline-start: auto; font-size: 24px; }
+[dir=rtl] .x2m-preferences .x2m-profile-link span:last-child { transform: scaleX(-1); }
+.x2m-preferences .section p { margin-block: 12px; line-height: 1.55; }
+.x2m-preferences .section :is(button,select) { min-height: 44px; max-width: 100%; }
+.x2m-preferences .section button { border-radius: var(--border-radius-pill, 100px); }
+.x2m-preferences .x2m-profile-link + .x2m-profile-link { margin-top: 10px; }
+.x2m-preferences .x2m-profile-link + .x2m-profile-link svg { background: #d8f3e7; stroke: #186146; }

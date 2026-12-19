@@ -45,8 +45,20 @@
 	let template = document.getElementById('PopupsCompose');
 	const uploadBtn = template.content.querySelector('#composeUploadButton');
 	if (uploadBtn) {
-		uploadBtn.after(Element.fromHTML(`<a class="btn fontastic" data-bind="click: nextcloudAttach"
-			data-i18n="[title]NEXTCLOUD/ATTACH_FILES">◦◯◦</a>`));
+		const picker = Element.fromHTML(`<div class="dropdown" data-bind="visible: addAttachmentEnabled, registerBootstrapDropdown: true">
+			<button class="btn dropdown-toggle" type="button" aria-haspopup="menu" data-icon-only data-i18n="[title]COMPOSE/ATTACH_FILES"></button>
+			<menu class="dropdown-menu right-edge" role="menu">
+				<li><button type="button" role="menuitem" data-bind="click: nextcloudAttach" data-i18n="NEXTCLOUD/ATTACH_FILES"></button></li>
+			</menu>
+		</div>`);
+		uploadBtn.replaceWith(picker);
+		picker.querySelector('button').append(uploadBtn.querySelector('svg'));
+		uploadBtn.removeAttribute('data-icon-only');
+		uploadBtn.setAttribute('role', 'menuitem');
+		uploadBtn.setAttribute('data-i18n', 'COMPOSE/ATTACH_FILES');
+		const local = document.createElement('li');
+		local.append(uploadBtn);
+		picker.querySelector('menu').prepend(local);
 	}
 
 /**

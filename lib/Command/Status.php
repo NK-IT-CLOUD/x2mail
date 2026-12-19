@@ -60,6 +60,12 @@ class Status extends Command
                     $output->writeln("    IMAP: {$imapHost}:{$imapPort} ({$imapSsl})");
                     $output->writeln("    SMTP: {$smtpHost}:{$smtpPort} ({$smtpSsl})");
                     $output->writeln("    Auth: OAUTHBEARER/XOAUTH2 (OIDC only)");
+                    if ($sieve === 'yes') {
+                        $server = $config['Sieve'];
+                        $type = $server['type'] ?? 0;
+                        $mode = \is_int($type) ? DomainConfigService::sslToString($type) : 'custom';
+                        $sieve .= ' ' . ($server['host'] ?? '?') . ':' . ($server['port'] ?? '?') . " ({$mode})";
+                    }
                     $output->writeln("    Sieve: {$sieve}");
                 } else {
                     $output->writeln("  {$domain} (config unreadable)");
@@ -145,7 +151,8 @@ class Status extends Command
         $debugEnabled = $this->logService->isEnabled();
         $output->writeln('  Status: ' . ($debugEnabled ? '<info>enabled</info>' : 'disabled'));
         $output->writeln('  File: ' . $this->domainService->getDataPath() . '/x2mail.log');
-        $output->writeln('  Toggle: occ config:app:set x2mail debug_log --value=1|0');
+        $output->writeln('  Enable: occ config:app:set x2mail debug_log --value=1');
+        $output->writeln('  Disable: occ config:app:set x2mail debug_log --value=0');
 
         $output->writeln('');
         $output->writeln('  Data path: ' . $this->domainService->getDataPath());

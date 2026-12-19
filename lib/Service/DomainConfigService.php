@@ -84,6 +84,15 @@ class DomainConfigService
      */
     public function writeDomainConfig(string $domain, array $config): void
     {
+        $json = \json_encode($config, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
+        if ($json === false) {
+            throw new \RuntimeException('Failed to encode domain config as JSON: ' . \json_last_error_msg());
+        }
+        $this->writeDomainBytes($domain, $json);
+    }
+
+    private function writeDomainBytes(string $domain, string $json): void
+    {
         $this->validateDomain($domain);
         $domainsPath = $this->getDomainsPath();
         if (!\is_dir($domainsPath)) {
@@ -91,13 +100,20 @@ class DomainConfigService
         }
 
         $file = $domainsPath . '/' . $domain . '.json';
-        $json = \json_encode($config, \JSON_PRETTY_PRINT | \JSON_UNESCAPED_SLASHES);
-        if ($json === false) {
-            throw new \RuntimeException('Failed to encode domain config as JSON: ' . \json_last_error_msg());
+        $tmp = \tempnam($domainsPath, 'domain-');
+        if ($tmp === false) {
+            throw new \RuntimeException('Cannot stage domain config');
         }
-        if (\file_put_contents($file, $json) === false) {
-            throw new \RuntimeException('Failed to write domain config to ' . $file);
+        try {
+            if (\file_put_contents($tmp, $json) === \strlen($json) && \rename($tmp, $file)) {
+                return;
+            }
+        } finally {
+            if (\file_exists($tmp)) {
+                \unlink($tmp);
+            }
         }
+        throw new \RuntimeException('Failed to write domain config to ' . $file);
     }
 
     /**
@@ -262,5 +278,29 @@ class DomainConfigService
             ],
             'whiteList' => '',
         ];
+    }
+
+    /** Preserve even malformed JSON so setup can repair it or roll back byte for byte. */
+    public function snapshotDomain(string $domain): ?string
+    {
+        $this->validateDomain($domain);
+        $file = $this->getDomainsPath() . '/' . $domain . '.json';
+        if (!\file_exists($file)) {
+            return null;
+        }
+        $bytes = \file_get_contents($file);
+        if ($bytes === false) {
+            throw new \RuntimeException('Cannot back up domain configuration');
+        }
+        return $bytes;
+    }
+
+    public function restoreDomain(string $domain, ?string $previous): void
+    {
+        if ($previous === null) {
+            $this->deleteDomainConfig($domain);
+        } else {
+            $this->writeDomainBytes($domain, $previous);
+        }
     }
 }

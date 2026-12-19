@@ -30,6 +30,11 @@ class AddressBook extends AbstractProvider
 		return $this->IsActive() ? $this->oDriver->Sync() : false;
 	}
 
+	public function CanWrite() : bool
+	{
+		return $this->IsActive() && $this->oDriver->CanWrite();
+	}
+
 	public function Export(string $sType = 'vcf') : bool
 	{
 		return $this->IsActive() ? $this->oDriver->Export($sType) : false;

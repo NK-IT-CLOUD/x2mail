@@ -386,7 +386,7 @@
 /* #region button — NC33 NcButton pattern */
 
 #x2m-app .btn,
-#x2m-app button,
+#x2m-app button:where(:not(#V-PopupsContacts *)),
 #x2m-app button.btn:not(.button-vue) {
 	min-height: 36px;
 	height: 36px;
@@ -396,7 +396,7 @@
 	color: var(--nc-color-main-text);
 	background-color: var(--nc-color-main-background);
 	border: 1px solid var(--nc-color-border-dark) !important;
-	border-radius: var(--nc-border-radius-large);
+	border-radius: var(--nc-border-radius-pill);
 	font-size: var(--nc-default-font-size);
 	font-weight: 400;
 	text-shadow: none;
@@ -430,11 +430,6 @@
 #x2m-app button:focus:not(:focus-visible),
 #x2m-app span.fontastic:focus:not(:focus-visible) {
 	outline: none;
-}
-
-#x2m-app .btn.fontastic,
-#x2m-app button.fontastic {
-	border-radius: var(--nc-border-radius-large);
 }
 
 #x2m-app .btn.btn-thin,
@@ -509,7 +504,7 @@
 #x2m-app span.fontastic {
 	padding: 6px;
 	height: fit-content;
-	border-radius: var(--nc-border-radius);
+	border-radius: var(--nc-border-radius-pill);
 }
 
 #x2m-app span.fontastic:hover {
@@ -560,121 +555,8 @@
 
 /* #endregion */
 
-/* #region button group */
-
-#x2m-app .btn-group .btn:nth-child(1 of :not([style*="display: none;"])) {
-	margin-right: 0.5px;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:first-of-type {
-	margin-right: 0.5px;
-}
-
-#x2m-app .btn-group .btn:nth-last-child(1 of :not([style*="display: none;"])) {
-	margin-left: 0.5px;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:last-of-type {
-	margin-left: 0.5px;
-}
-
-#x2m-app .btn-group .btn:nth-child(n+2 of :not([style*="display: none;"])):nth-last-child(n+2 of :not([style*="display: none;"])) {
-	border-radius: 0 !important;
-	margin-right: 0.5px;
-	margin-left: 0.5px;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:not(:first-of-type):not(:last-of-type) {
-	border-radius: 0;
-	margin: 0 0.5px;
-}
-
-#x2m-app .btn-group .btn:nth-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn:nth-last-child(1 of :not([style*="display: none;"])) {
-	border-radius: 0 !important;
-	border-top-left-radius: var(--nc-border-radius-large) !important;
-	border-bottom-left-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:first-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn:last-of-type {
-	border-radius: 0;
-	border-top-left-radius: var(--nc-border-radius-large);
-	border-bottom-left-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .btn-group .btn:nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn:nth-child(1 of :not([style*="display: none;"])) {
-	border-radius: 0 !important;
-	border-top-right-radius: var(--nc-border-radius-large) !important;
-	border-bottom-right-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:last-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn:first-of-type {
-	border-radius: 0;
-	border-top-right-radius: var(--nc-border-radius-large);
-	border-bottom-right-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .btn-group .btn:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])) {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn:first-of-type:last-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn:first-of-type:last-of-type {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-#x2m-app .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:nth-last-child(1 of :not([style*="display: none;"])) {
-	border-radius: 0 !important;
-	border-top-left-radius: var(--nc-border-radius-large) !important;
-	border-bottom-left-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn.fontastic:first-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:last-of-type {
-	border-radius: 0;
-	border-top-left-radius: var(--nc-border-radius-large);
-	border-bottom-left-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .btn-group .btn.fontastic:nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])) {
-	border-radius: 0 !important;
-	border-top-right-radius: var(--nc-border-radius-large) !important;
-	border-bottom-right-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn.fontastic:last-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:first-of-type {
-	border-radius: 0;
-	border-top-right-radius: var(--nc-border-radius-large);
-	border-bottom-right-radius: var(--nc-border-radius-large);
-}
-
-#x2m-app .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])),
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:nth-child(1 of :not([style*="display: none;"])):nth-last-child(1 of :not([style*="display: none;"])) {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-/* fallback */
-#x2m-app .btn-group .btn.fontastic:first-of-type:last-of-type,
-[dir="rtl"] #x2m-app .btn-group .btn.fontastic:first-of-type:last-of-type {
-	border-radius: var(--nc-border-radius-large) !important;
-}
-
-/* #endregion */
+/* Groups share spacing only. Each action keeps its own shape. */
+#x2m-app .btn-group > .btn + .btn { margin-inline-start: 2px; }
 
 /* #region input & select */
 
@@ -1269,8 +1151,7 @@ html.x2m-mobile.x2m-left-panel-disabled #x2m-app #x2m-left {
 	}
 }
 
-#x2m-app #V-AdminPane>.b-toolbar,
-#x2m-app #V-SettingsMenu>.b-toolbar {
+#x2m-app #V-AdminPane>.b-toolbar {
 	top: 0;
 	left: 0;
 	height: auto !important;
@@ -1279,69 +1160,247 @@ html.x2m-mobile.x2m-left-panel-disabled #x2m-app #x2m-left {
 	font-weight: bold;
 }
 
+/* Local SVG masks follow the host foreground, including hover and dark mode. */
+#x2m-app :is(#V-MailFolderList, #V-MailMessageList, #V-MailMessageView) [data-ui-icon]::before {
+	content: "";
+	display: inline-block;
+	width: var(--mail-icon-size, 20px);
+	height: var(--mail-icon-size, 20px);
+	vertical-align: middle;
+	background-color: var(--action-color, currentColor);
+	mask: var(--mail-icon) center / contain no-repeat;
+	flex: none;
+	pointer-events: none;
+}
+
+[data-ui-icon="lock"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3'/%3E%3C/svg%3E"); }
+[data-ui-icon="seal"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0ZM8 15l-1 7 5-3 5 3-1-7'/%3E%3C/svg%3E"); }
+.attachmentChips .icon-file-certificate,
+[data-ui-icon="certificate"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 2h10l4 4v5M5 2v19h6M9 7h3M9 11h2M20 15a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM15 18v4l2-1 2 1v-4'/%3E%3C/svg%3E"); }
+.attachmentChips .icon-attachment,
+[data-ui-icon="paperclip"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M20 11l-8 8a6 6 0 0 1-9-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8'/%3E%3C/svg%3E"); }
+[data-ui-icon="warning"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 3 2 21h20ZM12 10v4m0 3v.1'/%3E%3C/svg%3E"); }
+[data-ui-icon="link"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2'/%3E%3C/svg%3E"); }
+[data-ui-icon="all"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M8 5l-6 6 6 6M14 5l-6 6 6 6v-4q5 0 8 6Q22 9 14 9z'/%3E%3C/svg%3E"); }
+[data-ui-icon="archive"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 4h18v5H3zM5 9v11h14V9M10 13h4'/%3E%3C/svg%3E"); }
+[data-ui-icon="back"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M20 12H4m7-7-7 7 7 7'/%3E%3C/svg%3E"); }
+[data-ui-icon="book"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M15 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0M9 17q4-6 8 0'/%3E%3C/svg%3E"); }
+.attachmentChips .icon-file-calendar,
+[data-ui-icon="calendar"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 5h18v16H3zM7 3v4m10-4v4M3 10h18M7 14h1m4 0h1m4 0h.1M7 17h1m4 0h1'/%3E%3C/svg%3E"); }
+[data-ui-icon="check"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 4h16v16H4zM8 12l3 3 5-6'/%3E%3C/svg%3E"); }
+[data-ui-icon="close"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 5l14 14M5 19 19 5'/%3E%3C/svg%3E"); }
+.attachmentChips .icon-file-code,
+[data-ui-icon="code"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M7 7l-5 5 5 5M17 7l5 5-5 5M14 3l-4 18'/%3E%3C/svg%3E"); }
+[data-ui-icon="contrast"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M12 2v20M16 6v12m3-9v6'/%3E%3C/svg%3E"); }
+[data-ui-icon="copy"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M9 9h12v12H9zM15 6V3H3v12h3'/%3E%3C/svg%3E"); }
+[data-ui-icon="date-asc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 6h11v13H2zM5 4v4m5-4v4M2 11h11M19 19V5l-3 3m3-3 3 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="date-desc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 6h11v13H2zM5 4v4m5-4v4M2 11h11M19 5v14l-3-3m3 3 3-3'/%3E%3C/svg%3E"); }
+[data-ui-icon="down"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 9l7 7 7-7'/%3E%3C/svg%3E"); }
+[data-ui-icon="download"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5'/%3E%3C/svg%3E"); }
+[data-ui-icon="draft"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M14 3H5v18h14V8zM14 3v6h5M9 13h6M9 17h4'/%3E%3C/svg%3E"); }
+[data-ui-icon="empty"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 4h16v16H4z'/%3E%3C/svg%3E"); }
+[data-ui-icon="expand"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6'/%3E%3C/svg%3E"); }
+[data-ui-icon="external"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M9 4H4v16h16v-5M14 3h7v7M21 3 10 14'/%3E%3C/svg%3E"); }
+[data-ui-icon="eye"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 12Q12-4 22 12 12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="fold"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 4h18v16H3zM9 4v16'/%3E%3C/svg%3E"); }
+[data-ui-icon="folder"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 5h7l2 2h9v13H3z'/%3E%3C/svg%3E"); }
+[data-ui-icon="forward"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M14 5l7 6-7 6v-4c-5 0-8 1-11 6 1-8 4-10 11-10z'/%3E%3C/svg%3E"); }
+[data-ui-icon="from-asc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M11 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M2 19q5-10 11 0M19 19V5l-3 3m3-3 3 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="from-desc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M11 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M2 19q5-10 11 0M19 5v14l-3-3m3 3 3-3'/%3E%3C/svg%3E"); }
+[data-ui-icon="gear"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M10 2h4l.6 2.7 2 .9 2.4-1.1 2 3.5-2 2v4l2 2-2 3.5-2.4-1.1-2 .9L14 22h-4l-.6-2.7-2-.9L5 19.5 3 16l2-2v-4L3 8l2-3.5 2.4 1.1 2-.9zM15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="help"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3l-1 1v1m0 3v.1'/%3E%3C/svg%3E"); }
+.attachmentChips .icon-file-image,
+[data-ui-icon="image"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 3h18v18H3zM3 17l5-5 4 4 4-5 5 5M14 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="inbox"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 13 6 4h12l3 9v7H3zM3 13h5l2 3h4l2-3h5'/%3E%3C/svg%3E"); }
+[data-ui-icon="info"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M11 11h1v6m-1 0h2M12 7v.1'/%3E%3C/svg%3E"); }
+[data-ui-icon="logout"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M10 4H4v16h6M9 12h12l-4-4m4 4-4 4'/%3E%3C/svg%3E"); }
+[data-ui-icon="more"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 11a1 1 0 1 0 .01 0M12 11a1 1 0 1 0 .01 0M19 11a1 1 0 1 0 .01 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="move"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 19V5h7l2 3h9v11H3Zm6-6h7m-3-3 3 3-3 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="next"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M9 5l7 7-7 7'/%3E%3C/svg%3E"); }
+[data-ui-icon="partial"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 4h16v16H4zM8 12h8'/%3E%3C/svg%3E"); }
+[data-ui-icon="pen"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 20l5-1L21 7l-4-4L5 15zM14 6l4 4'/%3E%3C/svg%3E"); }
+[data-ui-icon="plus"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M5 12h14M12 5v14'/%3E%3C/svg%3E"); }
+[data-ui-icon="prev"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M15 5l-7 7 7 7'/%3E%3C/svg%3E"); }
+[data-ui-icon="print"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6zM17 11.5h.3'/%3E%3C/svg%3E"); }
+[data-ui-icon="read"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 9l9-6 9 6v11H3zM3 9l9 6 9-6'/%3E%3C/svg%3E"); }
+[data-ui-icon="refresh"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M20 5v6h-6M20 10a8 8 0 1 0-1 6'/%3E%3C/svg%3E"); }
+[data-ui-icon="reply"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M10 5 3 11l7 6v-4c5 0 8 1 11 6-1-8-4-10-11-10z'/%3E%3C/svg%3E"); }
+[data-ui-icon="restore"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 10a9 9 0 1 1 2 8M3 4v6h6M12 7v5l3 2'/%3E%3C/svg%3E"); }
+[data-ui-icon="safe"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M12 2 3 6v5q0 7 9 11 9-4 9-11V6zM8 12l3 3 5-6'/%3E%3C/svg%3E"); }
+[data-ui-icon="sent"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 10 21 3l-7 18-3-8zM11 13 21 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="shrink"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 10h6V4m4 0v6h6m0 4h-6v6m-4 0v-6H4'/%3E%3C/svg%3E"); }
+[data-ui-icon="size-asc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 19h11M2 14h8M2 9h5M19 19V5l-3 3m3-3 3 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="size-desc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 19h11M2 14h8M2 9h5M19 5v14l-3-3m3 3 3-3'/%3E%3C/svg%3E"); }
+[data-ui-icon="spam"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M8 3h8l5 5v8l-5 5H8l-5-5V8zM12 7v6m0 3v.2'/%3E%3C/svg%3E"); }
+[data-ui-icon="star"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m12 3 3 6 6.5 1-4.8 4.65 1.15 6.5L12 18l-5.85 3.15 1.15-6.5L2.5 10 9 9Z'/%3E%3C/svg%3E"); }
+[data-ui-icon="subject-asc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 6h11M2 12h8M2 18h11M19 19V5l-3 3m3-3 3 3'/%3E%3C/svg%3E"); }
+[data-ui-icon="subject-desc"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2 6h11M2 12h8M2 18h11M19 5v14l-3-3m3 3 3-3'/%3E%3C/svg%3E"); }
+[data-ui-icon="tag"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 3h9l10 10-9 9L3 12zM8 7a1 1 0 1 0 .01 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="trash"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'/%3E%3C/svg%3E"); }
+[data-ui-icon="unread"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M13 5H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6M3 7l9 6 5-3M19 2a3 3 0 1 0 .01 0'/%3E%3C/svg%3E"); }
+[data-ui-icon="unsorted"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 6h17M8 11h10M3 3l18 18M4 16h6'/%3E%3C/svg%3E"); }
+[data-ui-icon="unstar"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M3 3l18 18M9 6l3-4 3 7 6 1-3 3M5 10H2l5 5-1 6 6-3 3 2'/%3E%3C/svg%3E"); }
+
 #x2m-app .b-folders .b-toolbar {
-	height: unset;
 	display: flex;
-	flex-direction: row;
-	padding: 8px;
-}
-
-html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar {
 	flex-direction: column;
+	flex: none;
+	height: auto;
+	gap: 2px;
+	padding: 10px 10px 4px;
+	border-bottom: 1px solid var(--nc-color-border);
 }
 
-#x2m-app .b-folders .b-toolbar .btn.buttonCompose,
-#x2m-app .b-folders .b-toolbar .btn.buttonContacts,
-#x2m-app .b-folders .b-toolbar .btn.buttonCalendar,
-#x2m-app .b-footer .btn {
+#x2m-app #x2m-left .b-folders .b-toolbar .btn {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
 	box-sizing: border-box;
-	padding: 4px 14px;
-	line-height: 36px;
-	height: 44px;
-	min-width: fit-content;
-	width: stretch;
-	width: -moz-available;
-	width: -webkit-fill-available;
-	margin: 3px !important;
-
+	margin: 0;
+	padding: 0 12px;
+	width: 100%;
+	max-width: none;
+	min-width: 0;
+	min-height: 44px;
+	max-height: none;
+	border-radius: 24px;
 	font-size: var(--nc-default-font-size);
 }
 
-#x2m-app .b-folders .b-toolbar .btn.buttonCompose {
-	min-width: 16px;
-	max-width: 100%;
-	padding-left: 10px;
-	padding-right: 10px;
-	font-weight: bold;
-	box-sizing: content-box !important;
+#x2m-app #x2m-left .b-folders .b-toolbar .buttonCompose {
+	justify-content: center;
+	font-weight: 600;
 }
 
-#x2m-app .b-folders .b-toolbar .btn.buttonContacts,
-#x2m-app .b-folders .b-toolbar .btn.buttonCalendar {
-	width: 38px;
-	min-width: 38px;
-	padding: 4px 0;
-	margin: 3px 2px !important;
-	text-align: center;
+#x2m-app #x2m-left .b-folders .b-toolbar .btn:not(.buttonCompose) {
+	color: var(--nc-color-main-text);
+	background: transparent;
+	border: 0 !important;
+	box-shadow: none;
 }
 
-/* The icon rail keeps contacts and calendar below the compose button */
-html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonContacts,
-html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCalendar {
-	display: block;
+/* Pair the Nextcloud shortcuts beneath Compose, keeping the narrow rail vertical. */
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) {
+	flex-flow: row wrap;
+	gap: 8px 0;
+	padding-bottom: 10px;
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .btn:not(.buttonCompose) {
+	--mail-icon-size: 18px;
+	flex: 1 1 44px;
+	justify-content: center;
+	gap: 5px;
+	padding: 0 5px;
+	font-size: 13px;
+	font-weight: 500;
+	background: color-mix(in srgb, var(--nc-color-main-text) 6%, var(--nc-color-main-background));
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .buttonContacts {
+	position: relative;
+	border-start-end-radius: 0;
+	border-end-end-radius: 0;
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .buttonCalendar {
+	border-start-start-radius: 0;
+	border-end-start-radius: 0;
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .buttonContacts::after {
+	content: "";
+	position: absolute;
+	inset-inline-end: 0;
+	width: 1px;
+	height: 20px;
+	background: var(--nc-color-border-dark);
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .btn:not(.buttonCompose):is(:hover, :focus-visible) {
+	background: var(--nc-color-primary-light);
+}
+
+html:not(.x2m-left-panel-disabled) #x2m-app #x2m-left .b-toolbar:has(.buttonCalendar) .btn span {
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}
+
+#x2m-app #x2m-left .b-folders .b-toolbar .btn:not(.buttonCompose):hover,
+#x2m-app .b-folders .folder-heading .btn:hover {
+	background: var(--nc-color-background-hover);
+}
+
+#x2m-app .b-folders .folder-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	padding-inline-start: 14px;
+	font-size: 13px;
+	font-weight: 600;
+	color: var(--nc-color-text-maxcontrast);
+}
+
+#x2m-app .b-folders .folder-heading .btn {
+	padding: 0;
 	width: 44px;
-	margin: 3px !important;
+	height: 44px;
+	background: transparent;
+	border: 0 !important;
+	box-shadow: none;
+}
+
+#x2m-app #V-MailFolderList .e-checkbox {
+	display: flex;
+	align-items: center;
+	gap: 0;
+	padding-inline-start: 13px;
+	min-height: 40px;
+}
+
+#x2m-app .b-folders .b-folders-system {
+	font-weight: normal;
+}
+
+#x2m-app .b-folders li a {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#x2m-app .b-folders .b-folders-system a::before,
+#x2m-app .b-folders .b-folders-user i,
+#x2m-app .b-folders .e-checkbox i {
+	margin-inline-end: 10px;
+}
+
+#x2m-app .b-folders li a.selectable.selected {
+	font-weight: 600;
+}
+
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-folders .b-toolbar .btn,
+html.x2m-left-panel-disabled #x2m-app .b-folders .folder-heading {
+	justify-content: center;
+	padding: 0;
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders :is(.b-toolbar, .folder-heading, .b-footer) span {
+	display: none;
+}
+
+html.x2m-left-panel-disabled #x2m-app .b-folders .e-checkbox i {
+	margin: 0;
 }
 
 #x2m-app #V-AdminMenu nav,
-#x2m-app #V-SettingsMenu nav,
 #x2m-app .b-folders .b-content {
 	padding: calc(var(--nc-default-grid-baseline) * 2);
 }
 
 #x2m-app .b-folders .b-content {
-	top: 60px;
-	bottom: 162px;
+	flex: 1 1 auto;
+	min-height: 0;
 	color: unset;
 }
 
@@ -1351,8 +1410,6 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCalendar 
 
 #x2m-app #V-AdminMenu nav a,
 #x2m-app #V-AdminPane>.b-toolbar,
-#x2m-app #V-SettingsMenu nav a,
-#x2m-app #V-SettingsMenu>.b-toolbar,
 #x2m-app .b-folders li a.selectable {
 	margin: 2px;
 	padding: 0 2em 0 15px;
@@ -1364,16 +1421,13 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCalendar 
 }
 
 #x2m-app #V-AdminMenu nav a,
-#x2m-app #V-AdminPane>.b-toolbar,
-#x2m-app #V-SettingsMenu nav a,
-#x2m-app #V-SettingsMenu>.b-toolbar {
+#x2m-app #V-AdminPane>.b-toolbar {
 	height: 44px;
 	min-height: 44px;
 	line-height: 44px !important;
 }
 
 #x2m-app #V-AdminMenu nav a.selected,
-#x2m-app #V-SettingsMenu nav a.selected,
 #x2m-app .b-folders li a.selectable.selected {
 	color: unset;
 	background-color: var(--nc-color-primary-light);
@@ -1381,12 +1435,18 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-toolbar .btn.buttonCalendar 
 
 #x2m-app #V-AdminMenu nav a:not(.selected):hover,
 #x2m-app #V-AdminMenu nav a:not(.selected):focus,
-#x2m-app #V-SettingsMenu nav a:not(.selected):hover,
-#x2m-app #V-SettingsMenu nav a:not(.selected):focus,
 #x2m-app .b-folders li a.selectable:not(.selected):hover,
 #x2m-app .b-folders li a.selectable:not(.selected):focus {
 	color: unset;
 	background-color: var(--nc-color-background-hover);
+}
+
+/* Drop target while dragging messages; replaces the dark fallback from app.css. */
+#x2m-app .b-folders li a.selectable.droppableHover,
+#x2m-app .b-folders li a.selectable.droppableHover:hover {
+	color: unset;
+	background-color: var(--nc-color-primary-light);
+	box-shadow: inset 0 0 0 2px var(--nc-color-primary-element);
 }
 
 #x2m-app .b-folders .b-folders-system a[data-unread]::after,
@@ -1419,8 +1479,7 @@ html.x2m-left-panel-disabled #x2m-app #x2m-left .b-content {
 
 html.x2m-left-panel-disabled #x2m-app #x2m-left .search-input-wrp,
 html.x2m-left-panel-disabled #x2m-app #x2m-left .e-checkbox > span,
-html.x2m-left-panel-disabled #x2m-app #x2m-left .b-folders-user:not(.railOpen),
-html.x2m-left-panel-disabled #x2m-app #x2m-left .flag-icon {
+html.x2m-left-panel-disabled #x2m-app #x2m-left .b-folders-user:not(.railOpen) {
 	display: none !important;
 }
 
@@ -1506,7 +1565,7 @@ html.x2m-left-panel-disabled #x2m-app .b-folders .b-footer .btn {
 }
 
 #x2m-app .b-folders hr {
-	border-top: solid var(--nc-color-main-text);
+	border-top: 1px solid var(--nc-color-main-text);
 	border-radius: var(--nc-border-radius-large);
 	opacity: .1;
 }
@@ -1549,6 +1608,22 @@ html.x2m-left-panel-disabled #x2m-app #V-MailFolderList .b-footer.btn-toolbar {
 	text-align: center;
 }
 
+html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer .btn[data-ui-icon="gear"] {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 10px;
+	flex: 1 1 40px;
+	min-width: 40px;
+	padding-inline-start: 14px;
+	font-size: var(--nc-default-font-size);
+}
+
+#x2m-app #V-MailFolderList .b-footer .btn span {
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
 #x2m-app #V-MailFolderList .b-footer .btn:hover {
 	background: var(--nc-color-background-hover);
 }
@@ -1564,6 +1639,105 @@ html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer.btn-tool
 /* #endregion */
 
 /* #region message list & view */
+/* Keep action colours tied to the host foreground in both themes. */
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) {
+	--mail-icon-size: 22px;
+	--action-blue: color-mix(in srgb, #0078ed 72%, var(--nc-color-main-text));
+	--action-teal: color-mix(in srgb, #009e86 72%, var(--nc-color-main-text));
+	--action-amber: color-mix(in srgb, #df8000 72%, var(--nc-color-main-text));
+	--action-red: color-mix(in srgb, #eb3347 76%, var(--nc-color-main-text));
+}
+
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) :is([data-ui-icon="reply"], [data-ui-icon="all"], [data-ui-icon="forward"], [data-ui-icon="book"], [data-ui-icon="unread"]) { --action-color: var(--action-blue); }
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) :is([data-ui-icon="archive"], [data-ui-icon="safe"], [data-ui-icon="restore"], [data-ui-icon="move"], [data-ui-icon="copy"]) { --action-color: var(--action-teal); }
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) [data-ui-icon="spam"] { --action-color: var(--action-amber); }
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) [data-ui-icon="trash"] { --action-color: var(--action-red); }
+
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) .dropdown-menu {
+	--mail-icon-size: 20px;
+	font-size: var(--nc-default-font-size);
+	width: max-content;
+	max-width: min(320px, 94vw);
+	border-radius: 16px;
+	padding: 6px;
+	max-height: 65dvh;
+	box-sizing: border-box;
+	overscroll-behavior: contain;
+	overflow-y: auto;
+}
+
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) .dropdown-menu li > a {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 40px;
+	height: auto;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	box-sizing: border-box;
+	padding: 5px 12px;
+	border-radius: 10px;
+	line-height: 1.4;
+}
+
+
+
+@media (min-width: 800px) {
+	#x2m-app :is(#more-list-dropdown-id, #more-view-dropdown-id) + .dropdown-menu {
+		width: min(380px, 42vw);
+		max-width: none;
+		max-height: max(160px, 100dvh - 200px);
+	}
+	#x2m-app #more-list-dropdown-id + .dropdown-menu {
+		max-height: max(160px, 100dvh - 140px);
+	}
+}
+
+@media (pointer: fine) {
+	#x2m-app :is(#more-list-dropdown-id, #more-view-dropdown-id) + .dropdown-menu li > a {
+		min-height: 34px;
+		padding-block: 4px;
+	}
+}
+
+/* Anchor desktop menus to their triggers, even with the icon rail open. */
+@media (min-width: 800px) {
+	#x2m-app #V-MailMessageList .btn-toolbar .dropdown-menu {
+		position: absolute;
+		inset: 100% auto auto 0;
+	}
+}
+
+@media (max-width: 799px) {
+	#x2m-app :is(#V-MailMessageList, #V-MailMessageView) :is(#more-list-dropdown-id, #sort-list-dropdown-id, #more-view-dropdown-id, #tags-dropdown-id) + .dropdown-menu {
+		position: fixed;
+		inset: auto 0 0;
+		width: 100%;
+		max-width: none;
+		margin: 0;
+		padding-bottom: max(6px, env(safe-area-inset-bottom));
+		border-radius: 18px 18px 0 0;
+	}
+}
+
+@media (pointer: coarse) {
+	#x2m-app .b-folders li a.selectable {
+		height: 44px;
+		line-height: 44px !important;
+	}
+
+	#x2m-app #V-MailFolderList .e-checkbox,
+	#x2m-app :is(#V-MailMessageList, #V-MailMessageView) .dropdown-menu li > a {
+		min-height: 44px;
+	}
+
+	#x2m-app #V-MailFolderList .b-footer .btn {
+		flex-basis: 44px;
+		min-width: 44px;
+		min-height: 44px;
+	}
+}
+
 
 #x2m-app .messageList,
 #x2m-app .messageView {
@@ -1581,12 +1755,6 @@ html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer.btn-tool
 	margin-top: 5px;
 }
 
-/* fallback */
-#x2m-app #V-MailMessageList .btn-toolbar .btn-group .btn,
-#x2m-app #V-MailMessageView .btn-toolbar .btn-group .btn {
-	border-radius: var(--nc-border-radius-large);
-}
-
 /* #endregion */
 
 /* #region message list */
@@ -1596,7 +1764,7 @@ html:not(.x2m-left-panel-disabled) #x2m-app #V-MailFolderList .b-footer.btn-tool
 }
 
 #x2m-app #V-MailMessageList .btn-toolbar {
-	background: var(--nc-color-primary-light);
+	background: var(--nc-color-main-background);
 	border-radius: var(--nc-border-radius-large);
 	margin: 5px 5px 0 5px;
 	text-align: start;
@@ -1607,8 +1775,23 @@ html.x2m-msgView-side #V-MailMessageList .btn-toolbar {
 }
 
 #x2m-app #V-MailMessageList .btn-toolbar .btn:not(.btn-success) {
-	background: var(--nc-color-main-background);
+	background: transparent;
+	border: 0 !important;
+	box-shadow: none;
+	color: var(--nc-color-main-text);
 }
+
+#x2m-app #V-MailMessageList .btn-toolbar .btn:not(.btn-success):is(:hover, :focus-visible) {
+	background: var(--nc-color-background-hover);
+}
+
+#x2m-app :is(#V-MailMessageList, #V-MailMessageView) > .btn-toolbar .btn {
+	padding-inline: 0;
+	width: 36px;
+	min-width: 36px;
+	border-radius: 50%;
+}
+
 
 @media screen and (min-width: 800px) {
 	#x2m-app #V-MailMessageList .messageList {
@@ -1657,7 +1840,6 @@ html:not(.x2m-mobile) #x2m-app .hideMessageListCheckbox .checkboxCheckAll {
 
 #x2m-app .messageList .btn.buttonMoreSearch {
 	background: unset;
-	border-radius: var(--nc-border-radius-large);
 	margin: 0 0 0 8px;
 	line-height: 20px !important;
 }
@@ -1669,22 +1851,46 @@ html:not(.x2m-mobile) #x2m-app .hideMessageListCheckbox .checkboxCheckAll {
 	line-height: 28px;
 }
 
-#x2m-app .messageList .b-content .listThreadUidDesc {
-	margin: 8px;
-	color: var(--nc-color-main-text);
-	background: unset;
-	border: solid 1px;
-	border-radius: var(--nc-border-radius-large);
-	border-color: var(--nc-color-border-dark);
+#x2m-app .messageList .thread-nav {
+	display: flex;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: 6px;
+	padding: 4px 12px 4px 4px;
+	border-bottom: 1px solid var(--nc-color-border);
 }
 
-#x2m-app .messageList .b-content .listThreadUidDesc:hover,
-#x2m-app .messageList .b-content .listThreadUidDesc:focus {
+#x2m-app .thread-nav .thread-back {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	min-height: 36px;
+	height: auto;
+	margin: 0;
+	padding: 4px 10px;
+	border: 0 !important;
+	border-radius: 24px;
+	background: transparent;
+	color: var(--nc-color-main-text);
+	text-align: start;
+	font-family: inherit;
+	font-size: 14px;
+	line-height: 20px;
+	font-weight: 600;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	cursor: pointer;
+	--mail-icon-size: 18px;
+}
+
+#x2m-app .thread-nav .thread-back:is(:hover, :focus-visible) {
 	background: var(--nc-color-background-hover);
 }
 
-#x2m-app .messageList .b-content .listThreadUidDesc:active {
-	background-color: var(--nc-color-primary-element-light);
+@media (pointer: coarse) {
+	#x2m-app .thread-nav .thread-back { min-height: 44px; }
 }
 
 #x2m-app .messageList .b-content .listSearchDesc {
@@ -1763,22 +1969,44 @@ html:not(.x2m-mobile) #x2m-app .hideMessageListCheckbox .checkboxCheckAll {
 	background-color: var(--nc-color-primary-light-hover);
 }
 
+#x2m-app .thread-nav .thread-total,
 #x2m-app .messageListItem .threads-len {
-	color: var(--nc-color-text-light);
-	border-color: var(--nc-color-text-light);
-	padding: 0 4px;
-	margin-right: 5px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 3px;
+	flex: none;
+	min-width: 22px;
+	padding: 0 7px;
+	border: 0;
+	border-radius: 16px;
+	background: var(--nc-color-primary-element-light);
+	color: var(--nc-color-primary-element-light-text);
+	font-size: 12px;
+	font-weight: 600;
+	line-height: 22px;
 }
 
-#x2m-app .messageListItem .threads-len:hover,
-#x2m-app .messageListItem .threads-len:focus {
-	background-color: var(--nc-color-background-darker);
-	border-color: unset;
+#x2m-app .messageListItem .threads-len {
+	margin-inline-end: 5px;
+	cursor: pointer;
 }
 
-#x2m-app .messageListItem .threads-len:active {
-	background-color: var(--nc-color-primary-element-light-hover);
+#x2m-app .messageListItem .threads-len::after {
+	content: "";
+	width: 5px;
+	height: 5px;
+	border-block-start: 1.5px solid;
+	border-inline-end: 1.5px solid;
+	transform: rotate(45deg);
+	margin-inline-end: 2px;
 }
+
+#x2m-app .messageListItem .threads-len:hover {
+	background: var(--nc-color-primary-element);
+	color: var(--nc-color-primary-element-text);
+}
+
 
 #x2m-app .messageListItem {
 	padding: 8px;
@@ -1821,16 +2049,8 @@ html:not(.x2m-mobile) #x2m-app .hideMessageListCheckbox .checkboxCheckAll {
 	border-color: var(--nc-color-primary-hover);
 }
 
-#x2m-app .messageListItem [data-unseen] {
-	border-color: var(--nc-color-primary-element);
-	background-color: var(--nc-color-primary-element-light);
-	border-width: 2px;
+#x2m-app .messageListItem .threads-len[data-unseen] {
 	font-weight: 700;
-}
-
-#x2m-app .messageListItem [data-unseen]:hover {
-	border-color: var(--nc-color-primary-element-hover);
-	background-color: var(--nc-color-primary-element-light-hover);
 }
 
 #x2m-app .messageListItem.checked {
@@ -1871,17 +2091,31 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 	height: 100%;
 }
 
-#x2m-app .messageView .b-message .message-fixed-button-toolbar .btn.buttonEdit {
-	padding: 4px 8px;
-	min-height: 28px;
-	height: 28px;
-	opacity: 0.8;
+/* Only the bottom pane and fullscreen hide the main edit action. */
+html:not(.x2m-msgView-bottom, .x2m-fullscreen) #x2m-app .message-fixed-button-toolbar .buttonEdit {
+	display: none;
 }
 
-#x2m-app .messageView .b-message .message-fixed-button-toolbar .btn.buttonEdit:hover,
-#x2m-app .messageView .b-message .message-fixed-button-toolbar .btn.buttonEdit:focus,
-#x2m-app .messageView .b-message .message-fixed-button-toolbar .btn.buttonEdit:active {
-	opacity: unset;
+#x2m-app #V-MailMessageView .top-toolbar.empty-reader {
+	visibility: hidden;
+}
+
+#x2m-app .messageView .b-message-view-desc:not(.error) {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	max-width: 32ch;
+	height: fit-content;
+	padding: 0 16px;
+	font-size: 15px;
+	line-height: 1.5;
+	text-wrap: balance;
+	--mail-icon-size: 32px;
+}
+
+#x2m-app #V-MailMessageView .b-message-view-desc[data-ui-icon]::before {
+	display: block;
+	margin: 0 auto 12px;
 }
 
 #x2m-app .messageView .b-message-view-desc,
@@ -1951,16 +2185,29 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 #x2m-app #messageItem .readReceipt,
 #x2m-app #messageItem .showImages {
 	margin: 8px;
-	padding: 10px;
+	height: auto;
 	color: var(--nc-color-main-text);
-	border: solid 1px var(--nc-color-primary);
-	background-color: var(--nc-color-primary-light);
-	border-radius: var(--nc-border-radius-large);
+	--mail-icon-size: 18px;
 }
 
-#x2m-app #messageItem .showImages>.btn,
-#x2m-app #messageItem .showImages>.btn-group {
-	margin: 2px;
+#x2m-app #messageItem .showImages .btn-group {
+	max-width: 100%;
+}
+
+#x2m-app #messageItem .showImages .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	width: auto;
+	max-width: 100%;
+	height: auto;
+	min-height: 44px;
+	padding: 6px 12px;
+	box-sizing: border-box;
+	line-height: 1.4;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	border-radius: 24px;
 }
 
 #x2m-app #messageItem .readReceipt:hover {
@@ -2011,10 +2258,6 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 	border: none;
 }
 
-#x2m-app #V-SettingsMenu h2,
-#x2m-app #V-SettingsPane > .settings-back {
-	display: none;
-}
 
 #x2m-app #V-SettingsPane :is(#V-Settings-General, #V-Settings-Security) .form-horizontal {
 	max-width: 760px;
@@ -2070,6 +2313,7 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 }
 
 #x2m-app #V-SettingsPane .editMainIdentity {
+	min-height: 44px;
 	height: auto;
 	padding: 8px 12px;
 	text-align: start;
@@ -2080,14 +2324,6 @@ html.x2m-msgView-bottom #x2m-app .messageView {
 @media screen and (max-width: 799px) {
 	#x2m-app #V-SettingsPane {
 		padding: 8px 14px 20px;
-	}
-
-	#x2m-app #V-SettingsPane > .settings-back {
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-		min-height: 40px;
-		margin-bottom: 16px;
 	}
 
 	#x2m-app #V-SettingsPane .control-group > label {
@@ -2249,6 +2485,164 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	margin: 0 0 0 5px;
 }
 
+#x2m-app > .trash-notice {
+	position: fixed;
+	z-index: 2999;
+	inset-inline-start: 16px;
+	bottom: max(16px, env(safe-area-inset-bottom));
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	max-width: calc(100vw - 32px);
+	box-sizing: border-box;
+	padding: 8px 14px;
+	border-radius: 16px;
+	background: var(--nc-color-main-text);
+	color: var(--nc-color-main-background);
+	box-shadow: 0 4px 18px var(--nc-color-box-shadow);
+	font: 14px/1.4 var(--nc-font-face);
+}
+
+#x2m-app > .trash-notice button {
+	background: transparent;
+	color: inherit;
+	border: 0;
+	min-height: 44px;
+	font-weight: 600;
+	text-decoration: underline;
+	cursor: pointer;
+}
+
+/* Shared confirmation and key prompts. Keep the dialog opacity transition
+   so AbstractViewPopup can restore focus and close the native dialog. */
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) {
+	inset: 0;
+	margin: auto;
+	width: min(440px, 100% - 24px);
+	max-height: calc(100dvh - 24px);
+	border-radius: 18px;
+	box-sizing: border-box;
+	font: 14px/1.5 var(--nc-font-face);
+	transition: opacity .15s ease;
+}
+
+#x2m-app .confirm-body {
+	display: flex;
+	align-items: flex-start;
+	gap: 14px;
+	padding: 22px 22px 0;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app .confirm-body h3 {
+	margin: 0;
+	font-size: 17px;
+	line-height: 1.35;
+	font-weight: 650;
+}
+
+#x2m-app .confirm-body p {
+	margin: 6px 0 0;
+	color: var(--nc-color-text-light);
+	white-space: pre-line;
+}
+
+#x2m-app .confirm-body [role=alert] { color: var(--nc-color-text-error); }
+
+#x2m-app .confirm-mark {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 40px;
+	height: 40px;
+	border-radius: 50%;
+	color: var(--nc-color-text-error);
+	background: var(--nc-color-error);
+}
+
+#x2m-app .confirm-mark[data-ui-icon="warning"] {
+	color: var(--nc-color-text-warning);
+	background: var(--nc-color-warning);
+}
+
+#x2m-app .confirm-mark[data-ui-icon="lock"] {
+	color: var(--nc-color-primary-element-light-text);
+	background: var(--nc-color-primary-element-light);
+}
+
+#x2m-app .confirm-mark::before {
+	content: "";
+	width: 22px;
+	height: 22px;
+	mask: var(--mail-icon) center / contain no-repeat;
+	background: currentColor;
+}
+
+#x2m-app #AskForm {
+	display: grid;
+	gap: 10px;
+	padding: 16px 22px 0;
+}
+
+#x2m-app #AskForm > label { display: grid; gap: 5px; }
+#x2m-app #AskForm input:not([type=checkbox]) {
+	width: 100%;
+	min-height: 40px;
+	padding: 6px 10px;
+	box-sizing: border-box;
+	border-radius: 10px;
+}
+
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) > footer {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: flex-end;
+	gap: 8px;
+	border: 0;
+	padding: 20px 22px;
+}
+
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer button {
+	margin: 0;
+	padding: 8px 16px;
+	height: auto;
+	border: 0 !important;
+	border-radius: var(--nc-border-radius-pill);
+	font: 600 14px/1.4 var(--nc-font-face);
+	min-height: 38px;
+	color: var(--nc-color-main-text);
+	background: var(--nc-color-background-hover);
+	white-space: normal;
+	cursor: pointer;
+}
+
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer .buttonYes {
+	background: var(--nc-color-primary-element);
+	color: var(--nc-color-primary-element-text);
+}
+
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer .confirm-danger {
+	background: #bc2639;
+	color: #fff;
+}
+
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer button:hover { filter: brightness(.92); }
+#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer button:focus-visible {
+	box-shadow: none;
+	outline: 2px solid var(--nc-color-primary-element);
+	outline-offset: 2px;
+}
+
+@media (pointer: coarse), (max-width: 480px) {
+	#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer button { min-height: 44px; }
+}
+
+@media (max-width: 380px) {
+	#x2m-app .confirm-body { gap: 10px; padding: 18px 16px 0; }
+	#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) > footer { padding: 16px; }
+	#x2m-app :is(#V-PopupsAsk, #V-PopupsFolderClear) footer button { width: 100%; }
+}
+
 #x2m-app #V-PopupsPlugin .help-block {
 	margin-left: 5px;
 }
@@ -2279,11 +2673,161 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	border-color: var(--nc-color-primary-element);
 }
 
-@media screen and (max-width: 480px) {
-	#x2m-app #V-PopupsAdvancedSearch .e-component.e-checkbox {
-		margin-left: -100%;
-	}
+/* Advanced search keeps both actions in view when the criteria scroll. */
+#x2m-app #V-PopupsAdvancedSearch {
+	inset: 0;
+	margin: auto;
+	width: calc(100% - 24px);
+	max-width: 660px;
+	max-height: calc(100dvh - 24px);
+	box-sizing: border-box;
+	border-radius: 20px;
+	overflow: hidden;
+}
 
+#x2m-app #V-PopupsAdvancedSearch > :is(header, footer) {
+	display: flex;
+	align-items: center;
+	flex: none;
+	gap: 8px;
+	padding: 12px 22px;
+}
+
+#x2m-app #V-PopupsAdvancedSearch h3 {
+	flex: 1;
+	font-size: 20px;
+	line-height: 1.25;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #V-PopupsAdvancedSearch > footer {
+	justify-content: flex-end;
+	background: transparent;
+}
+
+#x2m-app #V-PopupsAdvancedSearch .btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	gap: 8px;
+	padding: 0 18px;
+	margin: 0;
+	border-radius: 24px;
+}
+
+#x2m-app #V-PopupsAdvancedSearch .search-close {
+	width: 44px;
+	padding: 0;
+	flex: none;
+	background: var(--nc-color-background-hover);
+	border: none !important;
+}
+
+#x2m-app #V-PopupsAdvancedSearch svg {
+	width: 19px;
+	height: 19px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2;
+	stroke-linecap: round;
+}
+
+#x2m-app #advancedsearchform {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 16px 20px;
+	padding: 20px 22px;
+	min-height: 0;
+	overscroll-behavior: contain;
+}
+
+#x2m-app #advancedsearchform label {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+	margin: 0;
+	font-size: 14px;
+	font-weight: 500;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app #advancedsearchform > label {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 5px;
+}
+
+#x2m-app #advancedsearchform > label:has(+ .search-flags):nth-child(odd) {
+	grid-column: 1 / -1;
+}
+
+#x2m-app #advancedsearchform :is(input[type=text], select) {
+	width: 100%;
+	min-width: 0;
+	height: 44px;
+	box-sizing: border-box;
+	margin: 0;
+	border-radius: 12px;
+	padding: 0 12px;
+	border-width: 1px;
+	font-size: 15px;
+}
+
+#x2m-app #advancedsearchform select {
+	background-image: none;
+	appearance: auto;
+}
+
+#x2m-app #advancedsearchform .search-flags {
+	grid-column: 1 / -1;
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 4px;
+}
+
+#x2m-app #advancedsearchform .search-flags label {
+	padding: 0 14px;
+	min-height: 44px;
+	box-sizing: border-box;
+	border-radius: 24px;
+	cursor: pointer;
+	background: var(--nc-color-background-hover);
+}
+
+#x2m-app #advancedsearchform .search-flags label:has(:checked) {
+	background: var(--nc-color-primary-light);
+}
+
+#x2m-app #advancedsearchform .search-flags input {
+	margin: 0;
+	padding: 0;
+	border-radius: 5px;
+	border-color: var(--nc-color-text-maxcontrast);
+}
+
+#x2m-app #advancedsearchform .search-flags input:checked {
+	background: var(--nc-color-primary-light-text);
+}
+
+#x2m-app #advancedsearchform .search-flags label:has(:focus-visible) {
+	outline: 2px solid var(--nc-color-primary-element);
+}
+
+@media (max-width: 580px) {
+	#x2m-app #advancedsearchform {
+		grid-template-columns: minmax(0, 1fr);
+		padding: 14px 16px;
+		gap: 12px;
+	}
+	#x2m-app #advancedsearchform :is(input[type=text], select) { font-size: 16px; }
+	#x2m-app #V-PopupsAdvancedSearch > :is(header, footer) { padding: 8px 12px; }
+	#x2m-app #V-PopupsAdvancedSearch footer .btn { flex: 1; padding-inline: 8px; }
+}
+
+@media screen and (max-width: 480px) {
 	#x2m-app #V-PopupsLanguages label {
 		margin-left: 0;
 		margin-right: 0;
@@ -2303,129 +2847,128 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 
 /* #endregion */
 
-/* #region popup contacts */
-
-#x2m-app #V-PopupsContacts .right,
-#x2m-app #V-PopupsContacts .b-list-toolbar,
-#x2m-app #V-PopupsContacts .b-list-footer-toolbar,
-#x2m-app #V-PopupsContacts .b-view-content-toolbar {
-	border-color: var(--nc-color-border);
-}
-
-#x2m-app #V-PopupsContacts .b-list-toolbar {
-	height: 55px;
-}
-
-#x2m-app #V-PopupsContacts .b-list-toolbar .e-search {
-	margin: 9px 5px;
-	width: calc(100% - 2*5px);
-}
-
-#x2m-app #V-PopupsContacts .b-view-content {
-	margin-top: 20px;
-	height: calc(100% - 72px);
-	overflow: hidden;
-}
-
-#x2m-app #V-PopupsContacts .b-list-content {
-	height: calc(100% - 35px - 72px);
-}
-
-#x2m-app #V-PopupsContacts .b-list-content .listClear {
-	box-shadow: none;
-}
-
-#x2m-app #V-PopupsContacts .tabs {
-	height: 100%;
-}
-
-#x2m-app #V-PopupsContacts .tab-content {
-	overflow: auto;
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item {
-	padding: 4px;
-	margin: 2px 4px;
-	max-height: unset;
-	border-bottom: 0 !important;
-	border-radius: var(--nc-border-radius);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item,
-#x2m-app #V-PopupsContacts .e-contact-item.focused {
-	background-color: var(--nc-color-background);
-	border-color: var(--nc-color-border);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item:hover,
-#x2m-app #V-PopupsContacts .e-contact-item.focused:hover {
-	background-color: var(--nc-color-background-hover);
-	border-color: var(--nc-color-primary-light-hover);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item.selected,
-#x2m-app #V-PopupsContacts .e-contact-item.selected:hover {
-	background-color: var(--nc-color-primary-light);
-	border-color: var(--nc-color-primary-light-text);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item.checked {
-	background-color: unset;
-	border-color: var(--nc-color-primary-light-text);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item.checked.focused {
-	background-color: inherit;
-	border-color: var(--nc-color-primary-light-text);
-}
-
-#x2m-app #V-PopupsContacts .e-contact-item.checked:hover,
-#x2m-app #V-PopupsContacts .e-contact-item.checked.focused:hover {
-	background-color: var(--nc-color-background-hover);
-	border-color: inherit;
-}
-
-@media screen and (max-width: 799px) {
-	#x2m-app #V-PopupsContacts .modal-body {
-		flex-direction: column;
-	}
-
-	#x2m-app #V-PopupsContacts .left {
-		max-width: unset;
-		height: 40%;
-	}
-
-	#x2m-app #V-PopupsContacts .b-list-footer-toolbar {
-		display: none;
-	}
-
-	#x2m-app #V-PopupsContacts .b-list-content {
-		height: calc(100% - 55px);
-		border-bottom: 1px solid var(--nc-color-border);
-	}
-
-	#x2m-app #V-PopupsContacts .right {
-		height: 60%;
-		border-left: unset;
-	}
-
-	#x2m-app #V-PopupsContacts .control-group {
-		margin-right: 1em;
-	}
-}
-
-/* #endregion */
-
 /* #region popup compose */
 
 #x2m-app #V-PopupsCompose header {
-	background-color: unset;
-	color: unset;
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	padding: 10px 16px;
+	flex: none;
+	color: var(--nc-color-main-text);
+	background: var(--nc-color-main-background);
+}
+#x2m-app #V-PopupsCompose header .pull-right {
+	margin-inline-start: auto;
+	display: flex;
+	align-items: center;
+	gap: inherit;
+}
+#x2m-app #V-PopupsCompose header .saved-text {
+	flex: 1;
+	min-width: 0;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#x2m-app #V-PopupsCompose :is(header,.compose-files,.compose-recipient,.compose-security) svg {
+	width: 20px;
+	height: 20px;
+	display: block;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	pointer-events: none;
+}
+#x2m-app #V-PopupsCompose header .dropdown-toggle svg { stroke-width: 4; }
+#x2m-app #V-PopupsCompose :is(header,.compose-files,.compose-recipient,.compose-security) button,
+#x2m-app #V-PopupsCompose #identity-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	gap: 7px;
+	min-width: 44px;
+	height: 44px;
+	padding: 0 10px;
+	margin: 0;
+	border: 0 !important;
+	font-weight: 600;
+}
+#x2m-app #V-PopupsCompose :is(header,.compose-files,.compose-recipient,.compose-security) button:not(.btn-success,.btn-danger,.btn-warning,.compose-send) {
+	color: var(--nc-color-main-text);
+	background: var(--nc-color-background-hover);
+}
+#x2m-app #V-PopupsCompose header button.compose-send:not(.btn-danger,.btn-warning) {
+	color: var(--nc-color-primary-element-text);
+	background: var(--nc-color-primary-element);
+	padding-inline: 18px;
+}
+#x2m-app #V-PopupsCompose :is(header,.compose-files,.compose-recipient,.compose-security) button:hover { filter: brightness(.92); }
+/* Keep the action row stable during a draft write. Commands stay disabled. */
+#x2m-app #V-PopupsCompose header .compose-delete.unavailable { visibility: hidden; }
+#x2m-app #V-PopupsCompose header.draftSaving :is(.compose-send,.compose-delete):disabled { opacity: 1; }
+#x2m-app #V-PopupsCompose header .saved-text { min-height: 1.25em; font-variant-numeric: tabular-nums; }
+#x2m-app #V-PopupsCompose header .compose-delete:hover { color: var(--nc-color-text-error); }
+#x2m-app #V-PopupsCompose .compose-files {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	flex-wrap: wrap;
 }
 
-#x2m-app #V-PopupsCompose header .close,
-#x2m-app #V-PopupsCompose header .minimize-custom {
-	border-color: unset;
+#x2m-app #V-PopupsCompose .tabs > input[type=radio] {
+	display: block;
+	width: 1px;
+	height: 1px;
+	clip-path: inset(50%);
+	inset: auto;
+	opacity: 0;
+}
+#x2m-app #V-PopupsCompose .tabs > label {
+	display: flex;
+	justify-content: center;
+	align-items: center;
+	min-height: 44px;
+	box-sizing: border-box;
+	border: 0;
+	border-radius: var(--nc-border-radius-pill);
+	margin: 2px 6px 6px;
+	font-weight: 600;
+	opacity: 1;
+	overflow-wrap: anywhere;
+}
+#x2m-app #V-PopupsCompose .tabs:has(#tab-mailvelope:disabled) > :is(label,input) {
+	display: none;
+}
+#x2m-app #V-PopupsCompose .tabs > input:checked + label:not(.btn-danger),
+#x2m-app #V-PopupsCompose #identity-toggle {
+	background: var(--nc-color-primary-element-light);
+	color: var(--nc-color-primary-element-light-text);
+}
+#x2m-app #V-PopupsCompose .tabs > input:focus-visible + label,
+#x2m-app #V-PopupsCompose button:focus-visible {
+	outline: 2px solid var(--nc-color-primary-element);
+	outline-offset: -2px;
+}
+@media (max-width: 799px) {
+	#x2m-app #V-PopupsCompose {
+		width: 100%;
+		max-width: 100%;
+		max-height: 100dvh;
+		border: 0;
+		border-radius: 0;
+	}
+	#x2m-app #V-PopupsCompose header { gap: 2px; padding: 6px 8px; }
+	#x2m-app #V-PopupsCompose header button.hide-mobile { display: none; }
+	#x2m-app #V-PopupsCompose header button.compose-send:not(.btn-danger,.btn-warning) { padding-inline: 8px; }
+	#x2m-app #V-PopupsCompose header .btn-group { margin: 0; }
+	#x2m-app #V-PopupsCompose .b-header input[type=text] { font-size: 16px; }
+}
+@media (max-width: 339px) {
+	#x2m-app #V-PopupsCompose header { padding-inline: 4px; gap: 0; }
 }
 
 #x2m-app #V-PopupsCompose .b-header {
@@ -2437,18 +2980,8 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	color: var(--nc-color-text-error);
 }
 
-#x2m-app #V-PopupsCompose .pull-right>.btn,
-#x2m-app #V-PopupsCompose .pull-right>.btn-group {
-	margin-left: 3px;
-}
-
 #x2m-app #V-PopupsCompose .no-attachments-desc {
 	text-shadow: unset;
-}
-
-#x2m-app #V-PopupsCompose .attachmentAreaParent .attachmentItem:hover,
-#x2m-app #V-PopupsCompose .attachmentAreaParent .attachmentItem:active {
-	background-color: var(--nc-color-background-dark);
 }
 
 #x2m-app #V-PopupsCompose .b-attachment-place {
@@ -2460,38 +2993,9 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	border-color: var(--nc-color-border);
 }
 
-#x2m-app #V-PopupsCompose .tabs label[for="tab-attachments"] b {
-	padding: 2px 6px;
-	border-radius: 1em;
-	color: var(--nc-color-primary-element);
-	background-color: var(--nc-color-primary-element-light);
-	font-size: 12px;
-}
-
 /* #endregion */
 
 /* #region popup nextcloud files */
-
-#x2m-app #V-PopupsCompose .btn[data-bind*="nextcloudAttach"] {
-	font-size: 0;
-}
-
-#x2m-app #V-PopupsCompose .btn[data-bind*="nextcloudAttach"]::before {
-	display: block;
-	content: "";
-	height: 100%;
-	width: 30px;
-	--nc-logo: url("data:image/svg+xml,<svg height='29' width='64' fill-rule='evenodd' stroke-linecap='round' stroke-linejoin='round' version='1.1' xmlns='http://www.w3.org/2000/svg'><path d='m32.028 0c-6.6304 0-12.249 4.4952-13.991 10.564-1.5172-3.259-4.7762-5.5066-8.5971-5.5066-5.1694 0-9.4398 4.2704-9.4398 9.496s4.2704 9.4961 9.496 9.4961c3.7647 0 7.0799-2.2476 8.5971-5.5066 1.6856 6.0685 7.3046 10.564 13.935 10.564 6.5742 0 12.193-4.4389 13.991-10.451 1.5171 3.1466 4.7761 5.338 8.4846 5.338 5.2257 0 9.4961-4.2704 9.4961-9.4961s-4.2704-9.4398-9.4961-9.4398c-3.7085 0-6.9675 2.1914-8.4846 5.338-1.7981-5.9561-7.3608-10.395-13.991-10.395zm0 5.5628c5.0009 0 8.9903 3.9894 8.9903 8.9903s-3.9894 8.9904-8.9903 8.9904-8.9903-3.9895-8.9903-8.9904 3.9894-8.9903 8.9903-8.9903zm-22.532 5.057c2.1914 0 3.9333 1.7419 3.9333 3.9333s-1.7419 3.9333-3.9333 3.9333-3.9332-1.7419-3.9332-3.9333 1.7419-3.9333 3.9332-3.9333zm45.008 0c2.1915 0 3.9333 1.7419 3.9333 3.9333s-1.7418 3.9333-3.9333 3.9333-3.9332-1.7419-3.9332-3.9333c0.0562-2.1914 1.7418-3.9333 3.9332-3.9333z' fill-rule='nonzero'></path></svg>");
-	-webkit-mask-image: var(--nc-logo);
-	mask-image: var(--nc-logo);
-	-webkit-mask-position: center;
-	mask-position: center;
-	-webkit-mask-repeat: no-repeat;
-	mask-repeat: no-repeat;
-	-webkit-mask-size: 30px;
-	mask-size: 30px;
-	background-color: var(--nc-color-main-text);
-}
 
 #x2m-app #V-PopupsNextcloudFiles {
 	user-select: none;
@@ -2693,10 +3197,13 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	border-left: solid 5px gray;
 }
 
-#x2m-app .b-folders .is-flagged .flag-icon::after,
-#x2m-app .messageListItem.hasFlaggedSubMessage .flagParent::after,
-#x2m-app .messageListItem.msgflag-\\flagged .flagParent::after {
-	color: var(--msgflag-\\flagged-color);
+/* Sender-colored HTML often assumes a white page but supplies only the ink.
+   Scope the paper to the reader, leaving plain text and replies theme-aware. */
+#x2m-app #messageItem .b-text-part.html.sender-colors:not(.swapColors):has([style*="color" i], [color], [bgcolor], style) {
+	background-color: #fff;
+	color: #222;
+	color-scheme: light;
+	--link-color: #00639a;
 }
 
 #x2m-app #messageItem .b-text-part.swapColors {
@@ -2723,13 +3230,12 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	min-height: 34px;
 	padding: 0 8px;
 	border-color: transparent !important;
-	border-radius: var(--nc-border-radius-large) !important;
 	background-color: transparent;
 	box-shadow: none;
 	color: var(--nc-color-main-text);
 	font-size: 16px;
 	line-height: 32px;
-	opacity: .8;
+	opacity: 1;
 }
 
 #x2m-app #V-MailMessageView .top-toolbar .btn:hover,
@@ -2742,6 +3248,17 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 
 #x2m-app #V-MailMessageView .top-toolbar .btn-group + .btn-group {
 	margin-left: 12px;
+}
+
+@media (pointer: coarse) {
+	#x2m-app :is(#V-MailMessageList, #V-MailMessageView) > .btn-toolbar .btn,
+	#x2m-app #V-MailMessageView .message-fixed-button-toolbar .btn {
+		width: 44px;
+		min-width: 44px;
+		min-height: 44px;
+		line-height: 42px;
+		padding-block: 0;
+	}
 }
 
 /* Size the header to the resizable reading pane, independently of the viewport. */
@@ -2788,6 +3305,250 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 	flex: 0 0 auto;
 	font-size: 18px;
 	line-height: 34px;
+}
+
+/* Mailbox search and bulk actions stay in the list. Single-message actions
+   belong to the reader, even when a thread is expanded. */
+[data-ui-icon="search"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' fill='none'%3E%3Ccircle cx='10' cy='10' r='7'/%3E%3Cpath d='m15 15 6 6'/%3E%3C/svg%3E"); }
+[data-ui-icon="filter"] { --mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='black' stroke-width='2' fill='none'%3E%3Cpath d='M2 7h6m6 0h8M2 17h10m6 0h4'/%3E%3Ccircle cx='11' cy='7' r='3'/%3E%3Ccircle cx='15' cy='17' r='3'/%3E%3C/svg%3E"); }
+
+#x2m-app #V-MailMessageList .search-input-wrp {
+	position: relative;
+	--mail-icon-size: 17px;
+}
+
+#x2m-app #V-MailMessageList .search-input-wrp::before {
+	position: absolute;
+	inset-inline-start: 12px;
+	top: calc(50% - 8px);
+	color: var(--nc-color-text-maxcontrast);
+}
+
+#x2m-app #V-MailMessageList .search-input-wrp input.inputSearch {
+	padding-inline: 37px 30px;
+	background: var(--nc-color-background-hover);
+	border: 1px solid transparent;
+	border-radius: 22px;
+	min-height: 36px;
+}
+
+#x2m-app #V-MailMessageList .search-input-wrp input.inputSearch:focus {
+	border-color: var(--nc-color-primary-element);
+	background: var(--nc-color-main-background);
+}
+
+@media (min-width: 800px) and (pointer: fine) {
+	html.x2m-msgView-side #x2m-app #V-MailMessageList .btn-toolbar:not(.hasChecked) > .onCheckedShow {
+		display: none;
+	}
+
+	#x2m-app .b-folders li a.selectable {
+		height: 34px;
+		line-height: 34px !important;
+		margin-block: 1px;
+	}
+
+	#x2m-app .messageListItem {
+		padding: 7px 10px;
+		margin: 0;
+		border-radius: 0;
+		border-inline-start: 3px solid transparent;
+		box-shadow: inset 0 -1px var(--nc-color-border);
+		font-size: 13px;
+	}
+
+	#x2m-app .messageListItem.selected {
+		border-inline-start-color: var(--nc-color-primary-element) !important;
+		background-color: var(--nc-color-primary-element-light) !important;
+	}
+
+	#x2m-app .messageListItem.unseen .senderParent::before {
+		content: "";
+		display: inline-block;
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		margin-inline-end: 6px;
+		vertical-align: middle;
+		background: var(--nc-color-primary-element);
+	}
+}
+
+/* Conversation summaries share the reader scroll area. */
+#x2m-app .messageView #messageItem .messageItemHeader.active-sender {
+	padding: 0 20px;
+	border: 0;
+	color: var(--nc-color-main-text);
+}
+
+#x2m-app .conversation {
+	margin-inline: 20px;
+	--mail-icon-size: 16px;
+}
+
+#x2m-app .conversation-bar,
+#x2m-app .conversation-actions {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	flex-wrap: wrap;
+}
+
+#x2m-app .conversation-bar {
+	margin-block: 4px;
+	font-size: 13px;
+}
+
+#x2m-app .conversation-card {
+	border: 1px solid var(--nc-color-border);
+	border-radius: 12px;
+	overflow: hidden;
+	margin-bottom: 8px;
+}
+
+#x2m-app .conversation button,
+#x2m-app .conversation-actions button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	min-width: 0;
+	max-width: 100%;
+	min-height: 34px;
+	height: auto;
+	margin: 0;
+	padding: 6px 12px;
+	background: transparent;
+	border: 0 !important;
+	color: var(--nc-color-main-text);
+	font-size: 13px;
+	font-weight: 500;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	--mail-icon-size: 16px;
+}
+
+#x2m-app .conversation .conversation-all {
+	margin-inline-start: auto;
+	color: var(--nc-color-primary-element-light-text);
+}
+
+#x2m-app .conversation .conversation-summary {
+	width: 100%;
+	gap: 10px;
+	text-align: start;
+	border-radius: 0;
+	padding: 10px 12px;
+}
+
+#x2m-app .conversation .conversation-lines {
+	flex: 1;
+	min-width: 0;
+}
+
+#x2m-app .conversation-lines > * {
+	display: block;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+#x2m-app .conversation-lines > span,
+#x2m-app .conversation-summary time {
+	color: var(--nc-color-text-maxcontrast);
+	font-size: 12px;
+	font-weight: 400;
+}
+
+#x2m-app .conversation-content {
+	padding: 6px 14px 14px;
+	overflow-wrap: anywhere;
+}
+
+#x2m-app .conversation-content > [dir] {
+	white-space: pre-wrap;
+	line-height: 1.55;
+}
+
+#x2m-app .conversation-actions {
+	margin-block-start: 12px;
+}
+
+#x2m-app .conversation-actions button {
+	background: var(--nc-color-background-hover);
+	border-radius: 24px;
+}
+
+#x2m-app #messageItem .reader-actions {
+	margin: 16px 20px 24px;
+}
+
+#x2m-app #messageItem .reader-actions button:first-child {
+	background: var(--nc-color-primary-element);
+	color: var(--nc-color-primary-element-text);
+}
+
+#x2m-app #messageItem .reader-actions button:first-child:hover {
+	background: var(--nc-color-primary-element-hover);
+}
+
+@container reader (max-width: 520px) {
+	#x2m-app .conversation { margin-inline: 12px; }
+	#x2m-app .messageView #messageItem .messageItemHeader.active-sender { padding-inline: 12px; }
+	#x2m-app .conversation .conversation-summary { gap: 6px; padding: 8px; }
+	#x2m-app .conversation .conversation-summary .senderAvatar { display: none; }
+}
+
+@media (pointer: coarse) {
+	#x2m-app .conversation button,
+	#x2m-app .conversation-actions button { min-height: 44px; }
+}
+
+#x2m-app #V-MailMessageView .reader-actions button:first-child {
+	--action-color: currentColor;
+}
+
+#x2m-app .messageListItem.selected .threads-len {
+	background: var(--nc-color-primary-element);
+	color: var(--nc-color-primary-element-text);
+}
+
+/* Fit search, filter and list controls into one row when there is no batch selection. */
+@media (min-width: 800px) and (pointer: fine) {
+	html.x2m-msgView-side #x2m-app #V-MailMessageList > .btn-toolbar:not(.hasChecked) {
+		position: absolute;
+		inset: 10px 8px auto auto;
+		display: flex;
+		margin: 0;
+		padding: 0;
+		z-index: 3;
+	}
+
+	html.x2m-msgView-side #x2m-app #V-MailMessageList > .btn-toolbar:not(.hasChecked) .btn-group {
+		margin-inline: 0;
+		position: static;
+	}
+
+	html.x2m-msgView-side #x2m-app #V-MailMessageList > .btn-toolbar:not(.hasChecked) .dropdown-menu {
+		inset: 100% 0 auto auto;
+		max-width: min(350px, 42vw);
+	}
+
+	html.x2m-msgView-side #x2m-app #V-MailMessageList > .btn-toolbar:not(.hasChecked) + .messageList {
+		height: 100%;
+	}
+
+	html.x2m-msgView-side #x2m-app #V-MailMessageList > .btn-toolbar:not(.hasChecked) + .messageList .second-toolbar {
+		padding-inline-end: 128px;
+	}
+
+	#x2m-app #more-view-dropdown-id + menu li:has(> [data-bind="command: replyCommand"], > [data-bind="command: replyAllCommand"], > [data-bind="command: forwardCommand"]) {
+		display: none;
+	}
+
+	#x2m-app #V-MailMessageList .messageListItem:not(.unseen, .selected, .focused, .checked) {
+		border-inline-start-color: transparent;
+	}
 }
 
 /* --- open mail: sender with avatar, date on the right --- */
@@ -2839,6 +3600,42 @@ html.x2m-mobile #x2m-app #V-AdminPane>.b-toolbar {
 #x2m-app .icon-file-text,
 #x2m-app .icon-filter {
 	background-image: none;
+}
+
+/* Mail status indicators in both list layouts and the reading pane. */
+#x2m-app .messageListItem { --mail-icon-size: 17px; }
+#x2m-app .messageListItem .checkboxMessage { --mail-icon-size: 20px; color: var(--nc-color-text-maxcontrast); }
+#x2m-app .messageListItem .checkboxMessage[data-ui-icon="check"] { color: var(--nc-color-primary-element); }
+#x2m-app .messageListItem .flagParent { color: var(--nc-color-text-maxcontrast); }
+#x2m-app .messageListItem .flagParent:hover { color: #ce8700; }
+#x2m-app .messageListItem:is(.msgflag-\\flagged,.hasFlaggedSubMessage) .flagParent,
+#x2m-app #V-MailMessageView .flagParent.flagOn {
+	color: #db9200;
+	--mail-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='black' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='m12 3 3 6 6.5 1-4.8 4.65 1.15 6.5L12 18l-5.85 3.15 1.15-6.5L2.5 10 9 9Z'/%3E%3C/svg%3E");
+}
+
+.messageListItem:not(.msgflag-\\answered) .answered-mark,
+.messageListItem:not(.msgflag-\$forwarded) .forwarded-mark { display: none; }
+#x2m-app .senderParent [data-ui-icon] { margin-inline-end: 4px; --mail-icon-size: 16px; }
+#x2m-app .senderParent .forwarded-mark { --action-color: var(--action-teal); }
+#x2m-app [data-ui-icon="lock"] { color: var(--action-blue); }
+#x2m-app [data-ui-icon="certificate"],
+#x2m-app [data-ui-icon="seal"] { color: color-mix(in srgb, #9862dd 72%, var(--nc-color-main-text)); }
+#x2m-app [data-ui-icon="seal"].verified,
+#x2m-app .crypto-control.success [data-ui-icon="seal"] { color: var(--action-teal); }
+#x2m-app .crypto-control.unknown [data-ui-icon],
+#x2m-app .crypto-control [data-ui-icon="warning"] { color: var(--action-amber); }
+#x2m-app .crypto-control.error [data-ui-icon],
+#x2m-app .crypto-control .alert-error[data-ui-icon] { color: var(--action-red); }
+#x2m-app .crypto-control [data-ui-icon]::before { margin-inline-end: 7px; --mail-icon-size: 18px; }
+#x2m-app .messageListItem .attachmentChips i::before {
+	content: "";
+	display: inline-block;
+	vertical-align: middle;
+	width: 15px;
+	height: 15px;
+	background: currentColor;
+	mask: var(--mail-icon, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' d='M5 2h9l5 5v15H5zM14 2v6h5M8 12h8M8 16h6'/%3E%3C/svg%3E")) center / contain no-repeat;
 }
 
 /* attachment chips: the type icon in the colour of its kind of file */
@@ -3009,6 +3806,12 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	border-color: var(--nc-color-border-dark);
 	color: var(--nc-color-main-text);
 	font-size: 12px;
+}
+
+@media (pointer: coarse) {
+	#x2m-app .messageView .messageItemHeader .subjectParent {
+		padding-inline-end: 206px;
+	}
 }
 
 @container reader (max-width: 680px) {
@@ -3248,7 +4051,7 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	min-width: 28px;
 	height: 28px;
 	padding: 0 6px;
-	border-radius: var(--nc-border-radius-large);
+	border-radius: var(--nc-border-radius-pill);
 	box-sizing: border-box;
 	color: var(--nc-color-main-text);
 	font-size: 13px;
@@ -3346,7 +4149,7 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	min-height: 32px;
 	margin: 0 1px;
 	border: 0 !important;
-	border-radius: var(--nc-border-radius-large) !important;
+	border-radius: var(--nc-border-radius-pill);
 	background-color: transparent;
 	box-shadow: none;
 }
@@ -3438,8 +4241,8 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 
 	#x2m-app #V-PopupsCompose .squire-toolbar button,
 	#x2m-app #V-PopupsCompose .squire-toolbar select {
-		min-width: 38px;
-		min-height: 40px;
+		min-width: 44px;
+		min-height: 44px;
 	}
 
 	#x2m-app #V-PopupsCompose .b-header table {
@@ -3480,22 +4283,7 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 		max-width: 40vw;
 	}
 
-	#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) .btn-group:not(#squire-toolgroup-mode):not(#squire-toolgroup-inline),
-	#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) #squire-toolgroup-inline > :nth-child(n+4) {
-		display: none;
-	}
 
-	#x2m-app #V-PopupsCompose #squire-toolgroup-mode,
-	#x2m-app #V-PopupsCompose #squire-toolgroup-inline {
-		order: -2;
-	}
-
-	#x2m-app #V-PopupsCompose .squire-mode-wysiwyg .squire-more,
-	#x2m-app #V-PopupsCompose .squire-mode-source .squire-more {
-		display: block;
-		order: -1;
-		margin-left: auto;
-	}
 }
 
 @media screen and (max-width: 380px) {
@@ -3503,10 +4291,13 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 		padding-inline: 8px;
 	}
 
-	#x2m-app #V-PopupsCompose header .btn,
-	#x2m-app #V-MailMessageList .btn-toolbar .btn {
-		padding-inline: 6px;
-		margin-inline: 1px;
+	#x2m-app :is(#V-MailMessageList, #V-MailMessageView) .btn-toolbar {
+		padding-inline: 4px;
+		font-size: 0;
+	}
+
+	#x2m-app #V-MailMessageView .top-toolbar .btn-group + .btn-group {
+		margin-inline: 2px;
 	}
 }
 
@@ -3522,6 +4313,10 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 	gap: 6px;
 }
 
+#x2m-app #V-PopupsCompose .compose-sender > input:not(:focus) {
+	text-overflow: ellipsis;
+}
+
 #x2m-app #V-PopupsCompose .compose-sender > :is(input, .e-identity) {
 	flex: 1 1 0;
 	min-width: 0;
@@ -3534,8 +4329,8 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 }
 
 #x2m-app #V-PopupsCompose #identity-toggle {
-	min-width: 40px;
-	min-height: 40px;
+	min-width: 44px;
+	min-height: 44px;
 	font-size: 18px;
 }
 
@@ -3595,28 +4390,6 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 		display: none;
 	}
 
-	#x2m-app #V-SettingsMenu > .b-toolbar {
-		display: flex;
-		align-items: center;
-		gap: 16px;
-	}
-
-	#x2m-app #V-SettingsMenu h2 {
-		display: block;
-		font-size: 19px;
-		margin: 0;
-	}
-
-	#x2m-app #V-SettingsMenu nav a {
-		font-size: 16px;
-		max-height: none;
-	}
-
-	#x2m-app #V-SettingsMenu nav a::after {
-		content: '›';
-		float: var(--right, right);
-	}
-
 	#x2m-app #V-SettingsPane {
 		scroll-padding-top: 60px;
 	}
@@ -3627,4 +4400,666 @@ html.x2m-mobile #x2m-app .messageListItem .attachmentChips:not(:empty) {
 		z-index: 1;
 		background-color: var(--nc-color-main-background);
 	}
+}
+
+/* Settings use the same list, selection and action colours as the address book. */
+#x2m-app #V-SettingsMenu > .b-toolbar {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	padding: 10px 12px;
+	border-bottom: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-SettingsMenu h2 {
+	margin: 0;
+	font-size: 19px;
+	font-weight: 650;
+}
+#x2m-app #V-SettingsMenu nav { padding-block: 10px; }
+#x2m-app #V-SettingsMenu nav a {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-height: 60px;
+	max-height: none;
+	padding: 8px 14px;
+	border-inline-start: 4px solid transparent;
+	font-size: 15px;
+	font-weight: 600;
+	line-height: 1.4;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	color: var(--nc-color-main-text);
+}
+#x2m-app #V-SettingsMenu nav a::before {
+	content: '';
+	width: 38px;
+	height: 38px;
+	flex: none;
+	border-radius: 50%;
+	background: #d3ebff var(--section-icon) center / 21px no-repeat;
+}
+#x2m-app #V-SettingsMenu nav a:nth-child(3n+2)::before { background-color: #d8f3e7; }
+#x2m-app #V-SettingsMenu nav a:nth-child(3n)::before { background-color: #eee3fc; }
+#x2m-app #V-SettingsMenu nav a.selected {
+	color: var(--nc-color-primary-element-light-text);
+	background: var(--nc-color-primary-element-light);
+	border-inline-start-color: var(--nc-color-primary-element);
+}
+#x2m-app #V-SettingsMenu nav a:not(.selected):is(:hover,:focus-visible) {
+	color: var(--nc-color-main-text);
+	background: var(--nc-color-background-hover);
+}
+#x2m-app #V-SettingsMenu nav a::after {
+	content: '›';
+	margin-inline-start: auto;
+	font-size: 20px;
+	opacity: .65;
+}
+[dir=rtl] #V-SettingsMenu nav a::after { transform: scaleX(-1); }
+#x2m-app #V-SettingsPane > [id^="V-Settings-"] { max-width: 880px; }
+#x2m-app #V-SettingsPane .form-horizontal > .control-group {
+	padding-block: 12px;
+	margin: 0;
+	align-items: center;
+	border-bottom: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-SettingsPane .form-horizontal > .legend {
+	margin-bottom: 2px;
+	border: 0;
+}
+#x2m-app #V-SettingsPane :is(select,.select,input[type=text],input[type=number]) {
+	min-height: 44px;
+	border-radius: 12px;
+}
+#x2m-app #V-SettingsPane .editMainIdentity {
+	background: var(--nc-color-primary-element-light);
+	color: var(--nc-color-primary-element-light-text);
+	overflow-wrap: anywhere;
+}
+#x2m-app :is(#V-SettingsMenu .b-toolbar button,#V-SettingsPane .settings-back,#V-Settings-Accounts button,#V-PopupsIdentity > footer button,#V-PopupsIdentity .profile-close) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 44px;
+	height: auto;
+	min-width: 44px;
+	margin: 0;
+	padding: 8px 14px;
+	font-size: 14px;
+	font-weight: 600;
+	line-height: 1.35;
+	gap: 8px;
+	white-space: normal;
+}
+#x2m-app #V-SettingsPane > button.settings-back { display: none; }
+#x2m-app #V-Settings-Accounts .profile-heading {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	flex-wrap: wrap;
+	margin-bottom: 16px;
+}
+#x2m-app #V-Settings-Accounts .profile-heading h2 { margin: 0; padding: 0; border: 0; }
+#x2m-app #V-Settings-Accounts svg {
+	width: 20px;
+	height: 20px;
+	flex: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.8;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+#x2m-app #V-Settings-Accounts .profile-add,
+#x2m-app #V-PopupsIdentity footer .buttonAddIdentity {
+	background: var(--nc-color-primary-element);
+	color: var(--nc-color-primary-element-text);
+}
+#V-Settings-Accounts :is(table,tbody) { display: block; width: 100%; }
+#V-Settings-Accounts tr {
+	display: flex;
+	align-items: center;
+	border-top: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-Settings-Accounts td { padding: 0; border: 0; min-width: 0; }
+#V-Settings-Accounts td:first-child { flex: 1; }
+#V-Settings-Accounts .profile-actions { max-width: 45%; }
+#x2m-app #V-Settings-Accounts button.profile-remove {
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 0 !important;
+}
+#x2m-app #V-Settings-Accounts .profile-open {
+	width: 100%;
+	text-align: start;
+	border: 0 !important;
+	background: transparent;
+	color: var(--nc-color-main-text);
+	border-radius: 12px;
+	padding: 14px 8px;
+	box-sizing: border-box;
+	gap: 14px;
+}
+#x2m-app #V-Settings-Accounts .profile-open:hover { background: var(--nc-color-background-hover); }
+#V-Settings-Accounts .profile-copy {
+	min-width: 0;
+	flex: 1;
+	display: grid;
+	gap: 3px;
+	font-weight: 400;
+	overflow-wrap: anywhere;
+}
+#V-Settings-Accounts .identity-name { font-size: 16px; }
+#V-Settings-Accounts .profile-avatar {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	background: #d3ebff;
+	color: #14517c;
+	font-size: 16px;
+}
+#V-Settings-Accounts tr:nth-child(3n+2) .profile-avatar { background: #d8f3e7; color: #186146; }
+#V-Settings-Accounts tr:nth-child(3n) .profile-avatar { background: #eee3fc; color: #62428d; }
+#V-Settings-Accounts .identity-default {
+	justify-self: start;
+	padding: 3px 9px;
+	border-radius: 16px;
+	font-size: 12px;
+	font-weight: 600;
+	color: var(--nc-color-primary-element-light-text);
+	background: var(--nc-color-primary-element-light);
+}
+#x2m-app #V-Settings-Accounts button.button-confirm-delete {
+	color: var(--nc-color-text-error);
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+#x2m-app #V-PopupsIdentity {
+	inset: 0;
+	margin: auto;
+	height: min(760px,94dvh);
+	border-radius: 18px;
+	overflow: hidden;
+}
+#x2m-app #V-PopupsIdentity > :is(header,footer) {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	padding: 10px 18px;
+	flex: none;
+}
+#x2m-app #V-PopupsIdentity header h3 { margin: 0; font-size: 19px; }
+#x2m-app #V-PopupsIdentity .profile-close { font-size: 23px; padding: 0; }
+#x2m-app #V-PopupsIdentity footer { justify-content: flex-end; padding-bottom: max(10px,env(safe-area-inset-bottom)); }
+#x2m-app #identityform {
+	flex: 1;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+	padding: 0 clamp(16px,4vw,36px) 20px;
+}
+#identityform .profile-section { padding: 16px 0; }
+#identityform .profile-section + .profile-section { border-top: 1px solid var(--nc-color-border); }
+#identityform .profile-section :is(h4,summary) { font-size: 17px; font-weight: 600; margin: 0; }
+#identityform .profile-section > summary { cursor: pointer; padding: 12px 0; }
+#identityform .profile-section > .control-group { display: grid; gap: 6px; margin: 14px 0 0; }
+#identityform .profile-section > .control-group > * { min-width: 0; max-width: 100%; margin: 0; }
+#x2m-app #identityform .control-group :is(input:not([type=checkbox]),textarea,select) {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 100%;
+	height: auto;
+	min-height: 44px;
+	border-radius: 10px;
+	font-size: 16px;
+	padding: 9px;
+	margin: 0;
+}
+#identityform .textEmail { overflow-wrap: anywhere; }
+#identityform .e-signature-place { margin-top: 12px; }
+#identityform .squire-toolbar { display: flex; flex-wrap: wrap; }
+@media (max-width: 799px) {
+	#x2m-app #V-SettingsPane > button.settings-back { display: inline-flex; margin-bottom: 12px; }
+	#x2m-app #V-Settings-Accounts tr:has(.delete-access) { flex-direction: column; align-items: stretch; }
+	#x2m-app #V-Settings-Accounts .profile-actions:has(.delete-access) { max-width: none; padding-bottom: 10px; }
+	#x2m-app #V-PopupsIdentity { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+	#x2m-app #V-PopupsIdentity > :is(header,footer) { padding-inline: 10px; }
+}
+#V-SettingsMenu [data-section="general"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="accounts"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="contacts"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M11 8h5'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="security"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM8 11l3 3 5-6'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="filters"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 4h18l-7 9v6l-4 2v-8z'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="folders"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M2 5h8l2 3h10v12H2z'/%3E%3C/svg%3E");
+}
+#V-SettingsMenu [data-section="themes"] {
+	--section-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke='%23194c61' fill='none' stroke-width='1.8' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M21 12A9 9 0 1 0 12 21c6 0-5-7 4-7q5 0 5-2M7 10h1m4-4h1m3 3h1'/%3E%3C/svg%3E");
+}
+
+/* Composer: one writing surface with inline attachments. */
+#x2m-app #V-PopupsCompose :is(.compose-recipient,.compose-subject,.compose-security,.draft-problem) {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+}
+#x2m-app #V-PopupsCompose .compose-recipient .emailaddresses,
+#x2m-app #V-PopupsCompose .compose-subject input { flex: 1; min-width: 0; }
+#x2m-app #V-PopupsCompose .compose-recipient button { padding: 0 7px; }
+#x2m-app #V-PopupsCompose .compose-subject { position: relative; }
+#x2m-app #V-PopupsCompose .compose-files menu button { width: 100%; justify-content: flex-start; }
+#x2m-app #V-PopupsCompose .compose-security {
+	flex-wrap: wrap;
+	padding: 6px 12px;
+	border-top: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-PopupsCompose .compose-security button { width: 44px; padding: 0; }
+#x2m-app #V-PopupsCompose .compose-security button:not([aria-pressed=true]) .crypto-check { display: none; }
+#x2m-app #V-PopupsCompose .draft-problem,
+#x2m-app #V-PopupsCompose .attachmentAreaParent [role=alert] { color: var(--nc-color-text-error); overflow-wrap: anywhere; }
+#x2m-app #V-PopupsCompose .attachmentList {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 4px 0;
+	margin: 0;
+}
+
+#x2m-app #V-PopupsCompose .attachmentItem {
+	display: grid;
+	grid-template-columns: 38px minmax(0, 1fr) 44px;
+	align-items: center;
+	gap: 8px;
+	width: fit-content;
+	min-width: min(196px, 100%);
+	max-width: min(320px, 100%);
+	box-sizing: border-box;
+	margin: 0;
+	padding: 4px 4px 4px 9px;
+	border: 1px solid var(--nc-color-border);
+	border-radius: 16px;
+	background: var(--nc-color-main-background);
+}
+
+#x2m-app #V-PopupsCompose .attachmentItem.error {
+	border-color: var(--nc-color-text-error);
+}
+
+#x2m-app #V-PopupsCompose .attachmentIcon {
+	position: relative;
+	width: 38px;
+	height: 38px;
+	border-radius: 50%;
+	overflow: hidden;
+	background: var(--nc-color-primary-light);
+}
+
+#x2m-app #V-PopupsCompose .attachmentIcon .iconMain {
+	display: grid;
+	place-items: center;
+	padding: 0;
+	filter: none;
+	mix-blend-mode: normal;
+	font-size: 20px;
+	color: var(--file-hue, var(--nc-color-text-maxcontrast));
+	background: color-mix(in srgb, currentColor 12%, var(--nc-color-main-background));
+}
+
+#x2m-app #V-PopupsCompose .attachmentIcon .iconProgress { background: var(--nc-color-background-darker); }
+#x2m-app #V-PopupsCompose .attachmentIcon .iconBG { font-size: 12px; line-height: 38px; }
+#x2m-app #V-PopupsCompose .attachmentNameParent {
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	cursor: default;
+	line-height: 18px;
+}
+
+#x2m-app #V-PopupsCompose .attachmentName { font-size: 14px; font-weight: 600; }
+#x2m-app #V-PopupsCompose .attachmentSize {
+	display: block;
+	font-size: 12px;
+	color: var(--nc-color-text-maxcontrast);
+	opacity: 1;
+}
+
+#x2m-app #V-PopupsCompose .remove-attachment {
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	margin: 0;
+	padding: 0;
+	border: 0 !important;
+	border-radius: 50%;
+	color: var(--nc-color-main-text);
+	background: transparent;
+}
+
+#x2m-app #V-PopupsCompose .remove-attachment:is(:hover, :focus-visible) {
+	color: var(--nc-color-text-error);
+	background: var(--nc-color-background-hover);
+}
+
+@media (max-width: 480px) {
+	#x2m-app #V-PopupsCompose .attachmentItem { width: 100%; max-width: 100%; }
+}
+
+#x2m-app #V-PopupsCompose .attachmentAreaParent:has(.dragAndDropOver) { min-height: 72px; }
+#x2m-app #V-PopupsCompose .tabs { flex: 1 1 auto; min-height: 100px; }
+#x2m-app #V-PopupsCompose .squire-toolbar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	flex: none;
+	height: auto;
+	max-height: 24dvh;
+	overflow-y: auto;
+}
+#x2m-app #V-PopupsCompose .squire-toolbar svg {
+	width: 18px;
+	height: 18px;
+	vertical-align: middle;
+	pointer-events: none;
+	fill: none;
+	stroke: currentColor;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+	stroke-width: 1.8;
+}
+#x2m-app .squire-toolbar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+#x2m-app #V-PopupsCompose .squire-mode-wysiwyg .squire-more { display: block; min-height: 40px; }
+#x2m-app #V-PopupsCompose .squire-mode-wysiwyg .squire-toolbar:not(.expanded) :is(#squire-toolgroup-mode,#squire-toolgroup-colors,#squire-toolgroup-font,#squire-toolgroup-clear),
+#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) [data-action]:not([data-action=bold],[data-action=italic],[data-action=underline],[data-action=ul],[data-action=ol],[data-action=quote],[data-action=link],[data-action=undo],[data-action=redo],[data-action=plain]) {
+	display: none;
+}
+@media (max-width: 799px) {
+	#x2m-app #V-PopupsCompose .squire-toolbar:not(.expanded) :is([data-action=ol],[data-action=quote],#squire-toolgroup-changes) { display: none; }
+	#x2m-app #V-PopupsCompose .squire-toolbar button { min-width: 44px; margin-inline: 0; }
+	#x2m-app #V-PopupsCompose .compose-recipient button { font-size: 13px; padding: 0 4px; }
+	#x2m-app #V-PopupsCompose .compose-security { padding: 3px 6px; }
+}
+
+/* Settings share the list and action layout used by sender profiles. */
+#x2m-app #V-SettingsPane :is(.workspace-heading,.workspace-row,.workspace-actions,.folder-options) {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+#x2m-app #V-SettingsPane .workspace-heading { justify-content: space-between; margin-block: 0 16px; }
+#x2m-app #V-SettingsPane .workspace-heading .legend { margin: 0 auto 0 0; }
+#x2m-app #V-SettingsPane .workspace-row {
+	padding: 9px 0;
+	border-bottom: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-SettingsPane :is(#V-Settings-Folders,#V-Settings-Filters,#V-Settings-Security) button {
+	min-height: 44px;
+	height: auto;
+	min-width: 44px;
+	max-width: 100%;
+	padding: 8px 13px;
+	font-weight: 600;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#x2m-app #V-SettingsPane :is(.workspace-row,.folder-options) button[aria-pressed=true],
+#x2m-app #V-SettingsPane .key-capability {
+	color: var(--nc-color-primary-element-light-text);
+	background: var(--nc-color-primary-element-light);
+}
+#x2m-app #V-SettingsPane .workspace-copy {
+	min-width: 0;
+	flex: 1 1 110px;
+	overflow-wrap: anywhere;
+}
+#x2m-app #V-SettingsPane button.row-title {
+	border: 0 !important;
+	border-radius: 12px;
+	background: transparent;
+	text-align: start;
+	width: 100%;
+	padding: 4px;
+}
+#x2m-app #V-SettingsPane button.row-title:hover { background: var(--nc-color-background-hover); }
+#x2m-app #V-SettingsPane .row-title small {
+	display: block;
+	font-weight: 400;
+	font-size: 13px;
+	color: var(--nc-color-text-maxcontrast);
+}
+#x2m-app #V-SettingsPane .workspace-section { margin: 18px 0; }
+#x2m-app #V-SettingsPane .workspace-section summary {
+	cursor: pointer;
+	padding: 14px 0;
+	font-size: 16px;
+	font-weight: 600;
+	border-bottom: 1px solid var(--nc-color-border);
+}
+#x2m-app #V-SettingsPane .workspace-section > button { margin: 12px 0; }
+#x2m-app #V-SettingsPane .danger { color: var(--nc-color-text-error); }
+#x2m-app #V-SettingsPane .key-capability { display: inline-block; font: inherit; padding: 3px 9px; border-radius: var(--nc-border-radius-pill); }
+#x2m-app #V-Settings-Security table { table-layout: fixed; width: 100%; overflow-wrap: anywhere; }
+#x2m-app #V-Settings-Security iframe { max-width: 100%; }
+#x2m-app #V-SettingsPane .workspace-row select { max-width: 100%; margin-inline-start: auto; }
+#x2m-app #V-SettingsPane .rule-list { width: 100%; table-layout: fixed; }
+#x2m-app #V-SettingsPane .rule-list td { padding: 0; border: 0; }
+#x2m-app #V-SettingsPane .rule-list .workspace-actions { gap: 3px; margin-inline-start: auto; }
+#x2m-app #V-SettingsPane .rule-list input[type=checkbox] { width: 20px; height: 20px; margin: 10px 6px; }
+#x2m-app #V-SettingsPane .folder-search { width: 100%; min-height: 44px; border-radius: var(--nc-border-radius-pill); margin-bottom: 8px; }
+#x2m-app #V-SettingsPane .folder-label { display: flex; align-items: center; gap: 9px; }
+#x2m-app #V-SettingsPane .folder-label svg { width: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; }
+#x2m-app #V-SettingsPane .folder-options { padding: 12px 0; }
+#x2m-app #V-SettingsPane .folder-tree:has(.folder-entry:not([style*="display: none"])) + .no-folders { display: none; }
+#x2m-app #V-PopupsFilter { width: min(660px,100%); max-height: 94dvh; }
+#x2m-app #V-PopupsFilter :is(select,input:not([type=checkbox]),textarea) {
+	box-sizing: border-box;
+	max-width: 100%;
+	min-width: 0;
+	min-height: 44px;
+	margin-block: 4px;
+	border-radius: 12px;
+}
+#x2m-app #V-PopupsFilter .modal-body { overflow: auto; padding: 16px; }
+#x2m-app #V-PopupsFilter .modal-body div { min-width: 0; }
+#x2m-app #V-PopupsFilter button { min-height: 44px; }
+@media (max-width: 799px) {
+	#x2m-app #V-PopupsFilter { width: 100%; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
+	#x2m-app #V-SettingsPane .rule-list .workspace-actions { flex-basis: 100%; justify-content: flex-end; }
+	#x2m-app #V-SettingsPane .workspace-row { gap: 4px; }
+	#x2m-app #V-SettingsPane button.folder-visible { padding-inline: 8px; font-size: 13px; }
+}
+#x2m-app #V-PopupsCompose .draft-problem { flex-wrap: wrap; }
+#x2m-app #V-PopupsCompose .draft-problem span { flex: 1 1 180px; }
+#x2m-app #V-PopupsCompose .compose-recipient .copies-toggle { gap: 2px; font-size: 12px; }
+#x2m-app #V-PopupsCompose .saved-text { font-size: 12px; color: var(--nc-color-text-maxcontrast); }
+#x2m-app #V-SettingsPane .workspace-heading .legend { border: 0; padding: 0; }
+#x2m-app #V-SettingsPane .key-capability { margin: 4px 3px 0 0; font-size: 13px; }
+#x2m-app #V-SettingsPane .workspace-row label { white-space: normal; }
+
+#x2m-app #V-SettingsMenu .b-toolbar button::before {
+	content: "";
+	width: 18px;
+	height: 18px;
+	flex: none;
+	background: currentColor;
+	mask: var(--mail-icon) center / contain no-repeat;
+}
+[dir=rtl] #V-SettingsMenu .b-toolbar button::before { transform: scaleX(-1); }
+
+/* Desktop settings: compact rows for mouse users, full touch targets elsewhere. */
+@media (min-width: 800px) and (pointer: fine) {
+	#x2m-app #x2m-left:has(#V-SettingsMenu:not([hidden])) { width: 240px; }
+	#x2m-app #V-SettingsMenu > .b-toolbar { white-space: normal; overflow-wrap: anywhere; padding: 8px 12px; gap: 10px; }
+	#x2m-app #V-SettingsMenu .b-toolbar button {
+		width: 34px;
+		min-width: 34px;
+		min-height: 34px;
+		padding: 0;
+		flex: none;
+	}
+	#x2m-app #V-SettingsMenu .b-toolbar button span {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
+	}
+	#x2m-app #V-SettingsMenu h2 { font-size: 16px; line-height: 1.3; }
+	#x2m-app #V-SettingsMenu nav { padding: 8px; }
+	#x2m-app #V-SettingsMenu nav a {
+		min-height: 38px;
+		gap: 10px;
+		padding: 6px 12px;
+		border: 0;
+		border-radius: 10px;
+		font-size: 14px;
+		font-weight: 400;
+	}
+	#x2m-app #V-SettingsMenu nav a.selected { font-weight: 600; }
+	#x2m-app #V-SettingsMenu nav a[data-section]::before {
+		width: 18px;
+		height: 18px;
+		border-radius: 0;
+		background: currentColor;
+		mask: var(--section-icon) center / contain no-repeat;
+	}
+	#x2m-app #V-SettingsMenu nav a::after { content: none; }
+
+	#x2m-app #V-SettingsPane {
+		padding: 16px clamp(16px, 2vw, 28px);
+		font-size: 14px;
+	}
+	#x2m-app #V-SettingsPane .legend { font-size: 17px; margin-top: 16px; padding-bottom: 6px; }
+	#x2m-app #V-SettingsPane .form-horizontal > .control-group { padding-block: 4px; }
+	#x2m-app #V-SettingsPane :is(select,.select,input[type=text],input[type=number],.folder-search),
+	#x2m-app #V-PopupsFilter :is(select,input:not([type=checkbox])) {
+		min-height: 34px;
+		height: 34px;
+		border-width: 1px;
+		font-size: 14px;
+		padding-inline: 10px;
+	}
+	#x2m-app #V-SettingsPane .folder-search { margin-bottom: 4px; }
+	#x2m-app #V-SettingsPane :is(.workspace-heading,.profile-heading) { margin-bottom: 8px; }
+	#x2m-app #V-SettingsPane .workspace-row { padding-block: 5px; gap: 6px; }
+	#x2m-app #V-SettingsPane :is(#V-Settings-Folders,#V-Settings-Filters,#V-Settings-Security,#V-Settings-Accounts) button,
+	#x2m-app #V-SettingsPane .editMainIdentity,
+	#x2m-app #V-PopupsFilter button {
+		min-height: 32px;
+		min-width: 32px;
+		padding: 4px 11px;
+		font-size: 13px;
+		line-height: 1.35;
+	}
+	#x2m-app #V-SettingsPane #V-Settings-Accounts .profile-open { padding: 8px; gap: 10px; }
+	#x2m-app #V-Settings-Accounts .profile-avatar { width: 34px; height: 34px; font-size: 14px; }
+	#x2m-app #V-Settings-Accounts .identity-name { font-size: 14px; }
+	#x2m-app #V-Settings-Accounts .profile-copy { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; }
+	#x2m-app #V-Settings-Accounts .profile-copy > * { grid-column: 1; }
+	#x2m-app #V-Settings-Accounts .profile-copy .identity-default { grid-column: 2; grid-row: 1 / 3; align-self: center; }
+	#x2m-app #V-SettingsPane #V-Settings-Accounts .profile-remove,
+	#x2m-app #V-SettingsPane #V-Settings-Folders .folder-more,
+	#x2m-app #V-SettingsPane #V-Settings-Filters .rule-list button[data-i18n^="[aria-label]"] {
+		width: 32px;
+		height: 32px;
+		padding: 0;
+	}
+	#x2m-app #V-SettingsPane :is(#V-Settings-Folders,#V-Settings-Filters) .row-title {
+		padding: 2px 4px;
+		font-size: 14px;
+	}
+	#x2m-app #V-SettingsPane .row-title strong { font-weight: 600; }
+	#x2m-app #V-SettingsPane .row-title small { font-size: 12px; }
+	#x2m-app #V-SettingsPane .folder-label svg { width: 17px; }
+	#x2m-app #V-SettingsPane .folder-label span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; min-width: 0; }
+	#x2m-app #V-SettingsPane #V-Settings-Folders .folder-more { font-size: 10px; }
+	#x2m-app #V-SettingsPane #V-Settings-Filters .workspace-actions button:not(.btn-danger) { font-size: 16px; }
+	#x2m-app #V-SettingsPane #V-Settings-Filters .workspace-actions button[data-i18n$="GLOBAL/DELETE"] { color: var(--nc-color-text-error); }
+	#x2m-app #V-SettingsPane .folder-options { padding-block: 6px; }
+	#x2m-app #V-SettingsPane .rule-list input[type=checkbox] { margin: 5px; }
+	#x2m-app #V-SettingsPane .workspace-section { margin: 10px 0; }
+	#x2m-app #V-SettingsPane .workspace-section summary { padding: 9px 0; font-size: 14px; }
+	#x2m-app #V-SettingsPane .workspace-section > button { margin: 6px 0; }
+}
+
+/* The desktop composer shares the mailbox. Only nested pickers are modal. */
+#x2m-app #V-PopupsCompose.compose-floating {
+	box-sizing: border-box;
+	margin: 0;
+	max-width: none;
+	max-height: none;
+	resize: none;
+	transition: opacity .16s ease;
+	overflow: hidden;
+	filter: none;
+	box-shadow: 0 8px 36px rgb(0 0 0 / 22%), 0 2px 6px rgb(0 0 0 / 10%);
+}
+#x2m-app .compose-floating > .modal-body {
+	min-height: 0;
+	overflow: auto;
+}
+#x2m-app .compose-floating > header { cursor: move; touch-action: none; }
+#x2m-app .compose-maximized > header { cursor: default; }
+#x2m-app #V-PopupsCompose:not(.compose-floating) .compose-expand,
+#x2m-app #V-PopupsCompose:not(.compose-maximized) .compose-expand path:last-child,
+#x2m-app .compose-maximized .compose-expand path:first-child,
+#x2m-app #V-PopupsCompose:not(.compose-floating) .compose-resize,
+#x2m-app .compose-maximized .compose-resize { display: none; }
+#x2m-app .compose-resize {
+	position: absolute;
+	z-index: 3;
+	touch-action: none;
+}
+#x2m-app .compose-resize[data-edge^=n] { top: 0; height: 6px; }
+#x2m-app .compose-resize[data-edge^=s] { bottom: 0; height: 6px; }
+#x2m-app .compose-resize[data-edge$=w] { left: 0; width: 6px; }
+#x2m-app .compose-resize[data-edge$=e] { right: 0; width: 6px; }
+#x2m-app .compose-resize:is([data-edge=n],[data-edge=s]) { inset-inline: 12px; }
+#x2m-app .compose-resize:is([data-edge=w],[data-edge=e]) { inset-block: 12px; }
+#x2m-app .compose-resize[data-edge]:is([data-edge=ne],[data-edge=nw],[data-edge=se],[data-edge=sw]) {
+	width: 14px;
+	height: 14px;
+}
+#x2m-app .compose-dock:not([hidden]) {
+	position: fixed;
+	inset-inline-end: 16px;
+	bottom: 12px;
+	z-index: 3001;
+	background: var(--nc-color-main-background);
+	color: var(--nc-color-main-text);
+	border: 1px solid var(--nc-color-border);
+	box-shadow: 0 4px 18px rgb(0 0 0 / 18%);
+	border-radius: 24px;
+	padding: 0 20px;
+	height: 46px;
+	width: min(300px, 85vw);
+	text-align: start;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+	overflow: hidden;
+}
+#x2m-app .compose-dock::before { content: '↗'; margin-inline-end: 12px; }
+@media (max-width: 799px) {
+	#x2m-app .compose-dock { display: none; }
 }

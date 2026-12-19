@@ -1,133 +1,136 @@
-<div class="top-toolbar g-ui-user-select-none btn-toolbar">
+<div class="top-toolbar g-ui-user-select-none btn-toolbar" data-bind="css: {'empty-reader': !message() && !messageError() && !hasCheckedMessages()}">
 	<div class="btn-group" data-i18n="[title]GLOBAL/CLOSE">
-		<a class="btn buttonClose fontastic" data-bind="click: closeMessage">✖</a>
+		<a class="btn buttonClose" data-bind="click: closeMessage" data-ui-icon="back" data-i18n="[title]GLOBAL/CLOSE"></a>
 	</div>
 	<div class="btn-group" data-bind="visible: isDraftFolder()" data-i18n="[title]MESSAGE/BUTTON_EDIT">
-		<a class="btn btn-success buttonEdit fontastic" data-bind="command: editCommand">🖉</a>
+		<a class="btn btn-success buttonEdit" data-bind="command: editCommand" data-ui-icon="pen" data-i18n="[title]MESSAGE/BUTTON_EDIT"></a>
 	</div>
 	<div class="btn-group">
-		<a class="btn fontastic" data-bind="visible: archiveAllowed, command: archiveCommand" data-i18n="[title]GLOBAL/TO_ARCHIVE">🗄</a>
-		<a class="btn fontastic" data-bind="visible: canMarkAsSpam , command: spamCommand" data-i18n="[title]GLOBAL/TO_SPAM">⚠</a>
+		<a class="btn" data-bind="visible: archiveAllowed, command: archiveCommand" data-i18n="[title]GLOBAL/TO_ARCHIVE" data-ui-icon="archive"></a>
+		<a class="btn" data-bind="visible: canMarkAsSpam , command: spamCommand" data-i18n="[title]GLOBAL/TO_SPAM" data-ui-icon="spam"></a>
 		<a class="btn" data-bind="visible: isSpamFolder, command: notSpamCommand" data-i18n="[title]GLOBAL/NOT_SPAM">
-			<i class="icon-check-mark-circle-two"></i>
+			<i data-ui-icon="safe"></i>
 		</a>
-		<a class="btn fontastic" data-bind="visible: !canBeUndeleted(), command: deleteCommand" data-i18n="[title]GLOBAL/DELETE">🗑</a>
-		<a class="btn fontastic" data-bind="visible: canBeUndeleted, command: undeleteCommand" data-i18n="[title]GLOBAL/UNDELETE"><div class=btn-rotate>🗑</div></a>
+		<a class="btn" data-bind="visible: !canBeUndeleted(), command: deleteCommand" data-i18n="[title]GLOBAL/DELETE" data-ui-icon="trash"></a>
+		<a class="btn" data-bind="visible: canBeUndeleted, command: undeleteCommand" data-i18n="[title]GLOBAL/UNDELETE" data-ui-icon="restore"></a>
 	</div>
 	<div class="btn-group">
-		<a class="btn btn-thin buttonUp fontastic" data-bind="command: goUpCommand">❮</a>
-		<a class="btn btn-thin buttonDown fontastic" data-bind="command: goDownCommand">❯</a>
+		<a class="btn btn-thin buttonUp" data-bind="command: goUpCommand" data-ui-icon="prev" data-i18n="[title]MESSAGE/BUTTON_THREAD_PREV"></a>
+		<a class="btn btn-thin buttonDown" data-bind="command: goDownCommand" data-ui-icon="next" data-i18n="[title]MESSAGE/BUTTON_THREAD_NEXT"></a>
 	</div>
 </div>
 <div class="messageView">
 	<div class="b-message-view-backdrop" data-bind="visible: moveAction">
-		<div class="backdrop-message" data-icon="📁" data-i18n="MESSAGE/MESSAGE_VIEW_MOVE_DESC"></div>
+		<div class="backdrop-message" data-ui-icon="move" data-i18n="MESSAGE/MESSAGE_VIEW_MOVE_DESC"></div>
 	</div>
 	<div class="b-message-view-checked-helper" data-bind="visible: !message() && '' === messageError() && hasCheckedMessages(), text: printableCheckedMessageCount()"></div>
 
 	<div class="b-message-view-desc error" data-bind="visible: !message() && '' !== messageError() && !hasCheckedMessages(), text: messageError()">
 	</div>
 
-	<div class="b-message-view-desc" data-i18n="MESSAGE/MESSAGE_VIEW_DESC" data-bind="visible: !message() && '' === messageError() && !hasCheckedMessages()">
+	<div class="b-message-view-desc" data-ui-icon="read" data-i18n="MESSAGE/MESSAGE_VIEW_DESC" data-bind="visible: !message() && '' === messageError() && !hasCheckedMessages()">
 	</div>
 
 	<div class="b-message" data-bind="visible: message, i18nUpdate: message, css: message()?.lineAsCss(0)">
 		<div class="message-fixed-button-toolbar">
-			<a class="btn btn-success buttonEdit fontastic hide-mobile" data-bind="visible: isDraftFolder(), command: editCommand">🖉</a>
+			<a class="btn btn-success buttonEdit" data-bind="visible: isDraftFolder(), command: editCommand" data-ui-icon="pen" data-i18n="[title]MESSAGE/BUTTON_EDIT"></a>
 			<div class="btn-group" style="margin-right: -8px; display: inline;">
 				<span data-bind="visible: canBeRepliedOrForwarded">
-					<a class="btn btn-thin btn-transparent buttonReply fontastic"
-						data-bind="command: replyCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY">←</a>
-					<a class="btn btn-thin btn-transparent buttonReplyAll fontastic"
-						data-bind="command: replyAllCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY_ALL">↞</a>
-					<a class="btn btn-thin btn-transparent buttonForward fontastic"
-						data-bind="command: forwardCommand" data-i18n="[title]MESSAGE/BUTTON_FORWARD">→</a>
+					<a class="btn btn-thin btn-transparent buttonReply"
+						data-bind="command: replyCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY" data-ui-icon="reply"></a>
+					<a class="btn btn-thin btn-transparent buttonReplyAll"
+						data-bind="command: replyAllCommand" data-i18n="[title]MESSAGE/BUTTON_REPLY_ALL" data-ui-icon="all"></a>
+					<a class="btn btn-thin btn-transparent buttonForward"
+						data-bind="command: forwardCommand" data-i18n="[title]MESSAGE/BUTTON_FORWARD" data-ui-icon="forward"></a>
 				</span>
 				<div class="btn-group" data-bind="registerBootstrapDropdown: true, initDom: actionsMenu" style="display: inline-block">
-					<a class="btn btn-thin btn-transparent dropdown-toggle fontastic" id="more-view-dropdown-id" href="#" tabindex="-1">☰</a>
+					<a class="btn btn-thin btn-transparent dropdown-toggle" id="more-view-dropdown-id" data-i18n="[title]GLOBAL/MORE" href="#" tabindex="-1" data-ui-icon="more"></a>
 					<menu class="dropdown-menu right-edge" role="menu" aria-labelledby="more-view-dropdown-id">
 						<div data-bind="visible: !isDraftFolder()">
-							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: replyCommand" data-icon="←" data-i18n="MESSAGE/BUTTON_REPLY"></a>
+							<li role="presentation" data-bind="visible: canAddSender()">
+								<a data-ui-icon="book" href="#" tabindex="-1" data-bind="click: addSender" data-i18n="CONTACTS/AB_SENDER"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: replyAllCommand" data-icon="↞" data-i18n="MESSAGE/BUTTON_REPLY_ALL"></a>
+								<a data-ui-icon="reply" href="#" tabindex="-1" data-bind="command: replyCommand" data-i18n="MESSAGE/BUTTON_REPLY"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: forwardCommand" data-icon="→" data-i18n="MESSAGE/BUTTON_FORWARD"></a>
+								<a data-ui-icon="all" href="#" tabindex="-1" data-bind="command: replyAllCommand" data-i18n="MESSAGE/BUTTON_REPLY_ALL"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: forwardAsAttachmentCommand" data-icon="⥅" data-i18n="MESSAGE/BUTTON_FORWARD_AS_ATTACHMENT"></a>
+								<a data-ui-icon="forward" href="#" tabindex="-1" data-bind="command: forwardCommand" data-i18n="MESSAGE/BUTTON_FORWARD"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: editAsNewCommand" data-icon="🖉" data-i18n="MESSAGE/BUTTON_EDIT_AS_NEW"></a>
+								<a data-ui-icon="forward" href="#" tabindex="-1" data-bind="command: forwardAsAttachmentCommand" data-i18n="MESSAGE/BUTTON_FORWARD_AS_ATTACHMENT"></a>
+							</li>
+							<li role="presentation">
+								<a data-ui-icon="pen" href="#" tabindex="-1" data-bind="command: editAsNewCommand" data-i18n="MESSAGE/BUTTON_EDIT_AS_NEW"></a>
 							</li>
 						</div>
 						<div class="dividerbar">
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="click: setUnseen" data-icon=" " data-i18n="MESSAGE_LIST/MENU_UNSET_SEEN"></a>
+								<a data-ui-icon="unread" href="#" tabindex="-1" data-bind="click: setUnseen" data-i18n="MESSAGE_LIST/MENU_UNSET_SEEN"></a>
 							</li>
 							<li role="presentation" data-bind="visible: archiveAllowed">
-								<a href="#" tabindex="-1" data-bind="command: archiveCommand" data-icon="🗄" data-i18n="GLOBAL/TO_ARCHIVE"></a>
+								<a data-ui-icon="archive" href="#" tabindex="-1" data-bind="command: archiveCommand" data-i18n="GLOBAL/TO_ARCHIVE"></a>
 							</li>
 							<li role="presentation" data-bind="visible: canMarkAsSpam">
-								<a href="#" tabindex="-1" data-bind="command: spamCommand" data-icon="⚠" data-i18n="GLOBAL/TO_SPAM"></a>
+								<a data-ui-icon="spam" href="#" tabindex="-1" data-bind="command: spamCommand" data-i18n="GLOBAL/TO_SPAM"></a>
 							</li>
 							<li role="presentation" data-bind="visible: isSpamFolder">
 								<a href="#" tabindex="-1" data-bind="command: notSpamCommand">
-									<i class="icon-check-mark-circle-two"></i>
+									<i data-ui-icon="safe"></i>
 									<span data-i18n="GLOBAL/NOT_SPAM"></span>
 								</a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: moveCommand" data-icon="📁" data-i18n="GLOBAL/MOVE_TO"></a>
+								<a data-ui-icon="move" href="#" tabindex="-1" data-bind="command: moveCommand" data-i18n="GLOBAL/MOVE_TO"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: copyCommand" data-icon="&#xE068;" data-i18n="GLOBAL/COPY_TO"></a>
+								<a data-ui-icon="copy" href="#" tabindex="-1" data-bind="command: copyCommand" data-i18n="GLOBAL/COPY_TO"></a>
 							</li>
 							<li role="presentation" data-bind="visible: !canBeUndeleted()">
-								<a href="#" tabindex="-1" data-bind="command: deleteCommand" data-icon="🗑" data-i18n="GLOBAL/DELETE"></a>
+								<a data-ui-icon="trash" href="#" tabindex="-1" data-bind="command: deleteCommand" data-i18n="GLOBAL/DELETE"></a>
 							</li>
 							<li role="presentation" data-bind="visible: canBeUndeleted">
-								<a href="#" tabindex="-1" data-bind="command: undeleteCommand" data-icon="🗑" data-i18n="GLOBAL/UNDELETE" class="rotate"></a>
+								<a data-ui-icon="restore" href="#" tabindex="-1" data-bind="command: undeleteCommand" data-i18n="GLOBAL/UNDELETE"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="command: deleteWithoutMoveCommand" data-icon="🗑" data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"></a>
+								<a data-ui-icon="trash" href="#" tabindex="-1" data-bind="command: deleteWithoutMoveCommand" data-i18n="MESSAGE_LIST/BUTTON_DELETE_WITHOUT_MOVE"></a>
 							</li>
 							<li class="dividerbar" role="presentation" data-bind="visible: firstUnsubsribeLink">
-								<a target="_blank" href="#" tabindex="-1" data-bind="attr: { href: firstUnsubsribeLink }" data-icon="✖" data-i18n="MESSAGE/BUTTON_UNSUBSCRIBE"></a>
+								<a data-ui-icon="close" target="_blank" href="#" tabindex="-1" data-bind="attr: { href: firstUnsubsribeLink }" data-i18n="MESSAGE/BUTTON_UNSUBSCRIBE"></a>
 							</li>
 						</div>
 						<div data-bind="with: message" class="dividerbar">
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="click: printMessage" data-icon="🖨" data-i18n="MESSAGE/MENU_PRINT"></a>
+								<a data-ui-icon="print" href="#" tabindex="-1" data-bind="click: printMessage" data-i18n="MESSAGE/MENU_PRINT"></a>
 							</li>
 							<li role="presentation">
 								<a href="#" tabindex="-1" data-bind="click: $root.toggleFullScreen">
-									<i data-bind="css: { 'icon-arrows-out': !$root.fullScreenMode(), 'icon-arrows-in': $root.fullScreenMode }"></i>
+									<i data-bind="attr: { 'data-ui-icon': $root.fullScreenMode() ? 'shrink' : 'expand' }"></i>
 									<span data-i18n="SHORTCUTS_HELP/LABEL_FULLSCREEN_TOGGLE"></span>
 								</a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="click: popupMessage" data-icon="⧉" data-i18n="MESSAGE/BUTTON_IN_NEW_WINDOW"></a>
+								<a data-ui-icon="external" href="#" tabindex="-1" data-bind="click: popupMessage" data-i18n="MESSAGE/BUTTON_IN_NEW_WINDOW"></a>
 							</li>
 							<li role="presentation" data-bind="visible: html() && !isHtml()">
-								<a href="#" tabindex="-1" data-bind="click: viewHtml" data-icon="👁" data-i18n="MESSAGE/HTML_VIEW"></a>
+								<a data-ui-icon="eye" href="#" tabindex="-1" data-bind="click: viewHtml" data-i18n="MESSAGE/HTML_VIEW"></a>
 							</li>
 							<li role="presentation" data-bind="visible: isHtml()">
-								<a href="#" tabindex="-1" data-bind="click: viewPlain" data-icon="👁" data-i18n="MESSAGE/PLAIN_VIEW"></a>
+								<a data-ui-icon="eye" href="#" tabindex="-1" data-bind="click: viewPlain" data-i18n="MESSAGE/PLAIN_VIEW"></a>
 							</li>
 							<li role="presentation">
-								<a href="#" tabindex="-1" data-bind="click: swapColors" data-icon="🎨" data-i18n="MESSAGE/SWAP_COLORS"></a>
+								<a data-ui-icon="contrast" href="#" tabindex="-1" data-bind="click: swapColors" data-i18n="MESSAGE/SWAP_COLORS"></a>
 							</li>
 							<li class="dividerbar" role="presentation">
 								<a target="_blank" href="#" tabindex="-1" data-bind="attr: { href: viewRaw() }">
-									<i class="icon-file-code"></i>
+									<i data-ui-icon="code"></i>
 									<span data-i18n="MESSAGE/MENU_VIEW_ORIGINAL"></span>
 								</a>
 							</li>
 							<li role="presentation">
-								<a target="_blank" href="#" tabindex="-1" data-bind="attr: { href: downloadLink() }" data-icon="📥" data-i18n="MESSAGE/MENU_DOWNLOAD_ORIGINAL"></a>
+								<a data-ui-icon="download" target="_blank" href="#" tabindex="-1" data-bind="attr: { href: downloadLink() }" data-i18n="MESSAGE/MENU_DOWNLOAD_ORIGINAL"></a>
 							</li>
 						</div>
 					</menu>
@@ -138,18 +141,52 @@
 		<div class="messageItemHeader" data-bind="if: message, i18nUpdate: message">
 			<div class="subjectParent">
 				<span class="subject" data-bind="text: message().subject, attr: { title: message().subject }"></span>
-				<span class="flagParent g-ui-user-select-none flagOff fontastic" data-bind="text: message().isFlagged() ? '★' : '☆', css: {flagOn: message().isFlagged(), flagOff: !message().isFlagged()}"></span>
-			</div>
-			<div class="senderRow">
-				<span class="senderAvatar g-ui-user-select-none" data-bind="text: viewFromInitials, style: { '--avatar-hue': viewFromHue, backgroundImage: viewFromImage }, css: { hasImage: viewFromImage }"></span>
-				<div class="informationShort">
-					<span class="from" data-bind="html: viewFromShort, attr:{ title: message().from }"></span>
-					<i class="fontastic" data-bind="text: dkimIcon, css: dkimIconClass, attr:{ title: dkimTitle }"></i>
-				</div>
-				<time class="date" data-time-format="FULL" data-bind="visible: 0 < message().dateTimestamp(), time: message().dateTimestamp()"></time>
+				<span class="flagParent g-ui-user-select-none flagOff" data-ui-icon="star" data-bind="css: {flagOn: message().isFlagged(), flagOff: !message().isFlagged()}"></span>
 			</div>
 		</div>
 		<div id="messageItem">
+			<div class="conversation" data-bind="with: conversation">
+				<div class="conversation-bar" data-bind="visible: items().length || busy() || failed()">
+					<button type="button" data-ui-icon="refresh" data-bind="visible: failed, click: load, text: listError"></button>
+					<span data-bind="visible: busy, text: i18n('GLOBAL/LOADING')"></span>
+					<button type="button" data-bind="visible: more() && showHistory() && !busy() && !failed(), click: load, text: i18n('MESSAGE/BUTTON_THREAD_MORE')"></button>
+					<button type="button" data-bind="visible: !showHistory() && items().length > 3, click: reveal, text: i18n('MESSAGE/BUTTON_THREAD_MORE')"></button>
+					<button type="button" class="conversation-all" data-bind="visible: items().length, click: toggleAll, attr: {'data-ui-icon': expanded() ? 'shrink' : 'expand'}, text: i18n(expanded() ? 'MESSAGE/COLLAPSE_THREAD' : 'MESSAGE/EXPAND_THREAD', null, expanded() ? 'Collapse all' : 'Expand all')"></button>
+				</div>
+				<!-- ko foreach: visibleItems -->
+				<div class="conversation-card">
+					<button type="button" class="conversation-summary" data-bind="click: toggle, attr: {'aria-expanded': opened() ? 'true' : 'false'}">
+						<span class="senderAvatar" data-bind="text: message.avatarInitials, style: {'--avatar-hue': message.avatarHue}"></span>
+						<span class="conversation-lines">
+							<b data-bind="text: message.from.toString(true)"></b>
+							<span data-bind="text: message.preview || message.subject()"></span>
+						</span>
+						<time data-bind="text: date"></time>
+						<i data-bind="attr: {'data-ui-icon': opened() ? 'down' : 'next'}"></i>
+					</button>
+					<div class="conversation-content" data-bind="visible: opened">
+						<span data-bind="visible: loading, text: $parent.i18n('GLOBAL/LOADING')"></span>
+						<span data-bind="visible: error, text: $parent.messageError"></span>
+						<div dir="auto" data-bind="text: text"></div>
+						<div class="conversation-actions" data-bind="visible: !loading()">
+							<button type="button" data-ui-icon="external" data-bind="click: open, text: $parent.i18n('MESSAGE/OPEN_MESSAGE', null, 'Open message')"></button>
+							<button type="button" data-ui-icon="reply" data-bind="visible: ready() && $root.canBeRepliedOrForwarded(), click: reply, text: $parent.i18n('MESSAGE/BUTTON_REPLY')"></button>
+							<button type="button" data-ui-icon="forward" data-bind="visible: ready() && $root.canBeRepliedOrForwarded(), click: forward, text: $parent.i18n('MESSAGE/BUTTON_FORWARD')"></button>
+						</div>
+					</div>
+				</div>
+				<!-- /ko -->
+			</div>
+			<div class="messageItemHeader active-sender" data-bind="if: message">
+				<div class="senderRow">
+					<span class="senderAvatar g-ui-user-select-none" data-bind="text: viewFromInitials, style: { '--avatar-hue': viewFromHue, backgroundImage: viewFromImage }, css: { hasImage: viewFromImage }"></span>
+					<div class="informationShort">
+						<span class="from" data-bind="html: viewFromShort, attr:{ title: message().from }"></span>
+						<i class="fontastic" data-bind="text: dkimIcon, css: dkimIconClass, attr:{ title: dkimTitle }"></i>
+					</div>
+					<time class="date" data-time-format="FULL" data-bind="visible: 0 < message().dateTimestamp(), time: message().dateTimestamp()"></time>
+				</div>
+			</div>
 			<div class="messageItemHeader" data-bind="if: message, i18nUpdate: message">
 				<div class="metaRow">
 					<div class="informationShortWrp" data-bind="hidden: showFullInfo">
@@ -207,21 +244,21 @@
 						<div class="messageTags">
 							<span class="messageAssignedTags" data-bind="html: tagsToHTML"></span>
 							<div class="btn-group" data-bind="registerBootstrapDropdown: true" style="display: inline-block">
-								<a class="btn btn-thin btn-transparent dropdown-toggle fontastic" id="tags-dropdown-id" href="#" tabindex="-1" data-i18n="[title]MESSAGE/TAGS">🏷</a>
+								<a class="btn btn-thin btn-transparent dropdown-toggle" data-ui-icon="tag" id="tags-dropdown-id" href="#" tabindex="-1" data-i18n="[title]MESSAGE/TAGS"></a>
 								<menu class="dropdown-menu right-edge" role="menu" aria-labelledby="tags-dropdown-id">
 									<div data-bind="foreach: message().tagOptions()">
 										<li role="presentation">
-											<a href="#" tabindex="-1" data-icon="☐" data-bind="click: toggle, text: label, attr:{ title: value, class: css, 'data-icon': checked ? '☑' : '☐' }"></a>
+											<a href="#" tabindex="-1" data-ui-icon="empty" data-bind="click: toggle, text: label, attr:{ title: value, class: css, 'data-ui-icon': checked ? 'check' : 'empty' }"></a>
 										</li>
 									</div>
 									<li role="presentation" class="dividerbar">
-										<a href="#" tabindex="-1" data-icon="✚" data-bind="click: newTag" data-i18n="MESSAGE/NEW_TAG"></a>
+										<a href="#" tabindex="-1" data-ui-icon="plus" data-bind="click: newTag" data-i18n="MESSAGE/NEW_TAG"></a>
 									</li>
 								</menu>
 							</div>
 						</div>
 						<!-- /ko -->
-						<a class="btn btn-thin btn-transparent infoParent fontastic" tabindex="0" data-bind="click: toggleFullInfo, css: { selected: showFullInfo }" data-i18n="[title]GLOBAL/MORE">ℹ</a>
+						<a class="btn btn-thin btn-transparent infoParent" data-ui-icon="info" tabindex="0" data-bind="click: toggleFullInfo, css: { selected: showFullInfo }" data-i18n="[title]GLOBAL/MORE"></a>
 					</div>
 				</div>
 				<div class="hasVirus" data-bind="visible: message().hasVirus" data-i18n="MESSAGE/HAS_VIRUS_WARNING"></div>
@@ -236,7 +273,7 @@
 				<div data-bind="hidden: messageLoadingThrottle">
 					<div class="bodySubHeader" data-bind="if: message, i18nUpdate: message">
 						<div class="readReceipt" data-bind="visible: askReadReceipt, click: readReceipt"
-							data-icon="✉" data-i18n="MESSAGE/BUTTON_NOTIFY_READ_RECEIPT"></div>
+							data-ui-icon="unread" data-i18n="MESSAGE/BUTTON_NOTIFY_READ_RECEIPT"></div>
 						<details class="attachmentsPlace" data-bind="visible: hasAttachments, css: {'selection-mode' : showAttachmentControls}, attr: { open: hasAttachments }">
 							<summary><span data-i18n="MESSAGE/PRINT_LABEL_ATTACHMENTS"></span><span class="attachmentCount" data-bind="text: listAttachments().length"></span></summary>
 							<!-- ko ifnot: simpleAttachmentsList -->
@@ -285,9 +322,9 @@
 						</details>
 
 						<div class="btn-toolbar showImages" data-bind="visible: message().hasImages()">
-							<div class="btn" data-bind="click: showImages" data-icon="🖼" data-i18n="MESSAGE/BUTTON_SHOW_IMAGES"></div>
+							<div class="btn" data-bind="click: showImages" data-ui-icon="image" data-i18n="MESSAGE/BUTTON_SHOW_IMAGES"></div>
 							<div class="btn-group dropdown" data-bind="registerBootstrapDropdown: true, visible: showWhitelistOptions" style="display: inline-block">
-								<a class="btn dropdown-toggle" id="whitelist-dropdown-id" data-icon="🖼" href="#" tabindex="-1"><span data-i18n="SETTINGS_GENERAL/IMAGES_WHITELIST"></span> ▼</a>
+								<a class="btn dropdown-toggle" id="whitelist-dropdown-id" data-ui-icon="gear" href="#" tabindex="-1"><span data-i18n="SETTINGS_GENERAL/IMAGES_WHITELIST"></span> ▼</a>
 								<menu class="dropdown-menu" role="menu" aria-labelledby="whitelist-dropdown-id">
 									<!-- ko foreach: message().whitelistOptions() -->
 									<li role="presentation">
@@ -299,43 +336,47 @@
 						</div>
 
 						<div class="btn-toolbar" data-bind="visible: message().hasTracking()">
-							<div class="btn" data-bind="visible: !nowTracking(), click: showTracking" data-icon="🔗" data-i18n="MESSAGE/ENABLE_TRACKING_LINKS"></div>
+							<div class="btn" data-bind="visible: !nowTracking(), click: showTracking" data-ui-icon="link" data-i18n="MESSAGE/ENABLE_TRACKING_LINKS"></div>
 							<div class="alert" data-bind="visible: nowTracking" data-i18n="MESSAGE/TRACKING_ENABLED" style="margin:0"></div>
 						</div>
 
 						<div data-bind="visible: message().pgpEncrypted()">
 							<div class="crypto-control encrypted" data-bind="css: {success: message().pgpDecrypted()}">
-								<span data-icon="🔒" data-i18n="OPENPGP/ENCRYPTED_MESSAGE"></span>
+								<span data-ui-icon="lock" data-i18n="OPENPGP/ENCRYPTED_MESSAGE"></span>
 								<button class="btn" data-bind="visible: pgpSupported, click: pgpDecrypt" data-i18n="CRYPTO/DECRYPT"></button>
-								<div class="alert-error" data-icon="⚠" data-bind="visible: message().pgpEncrypted()?.error, text: message().pgpEncrypted()?.error"></div>
+								<div class="alert-error" data-ui-icon="warning" data-bind="visible: message().pgpEncrypted()?.error, text: message().pgpEncrypted()?.error"></div>
 							</div>
 						</div>
 						<div data-bind="visible: message().pgpSigned()">
 							<div class="crypto-control signed" data-bind="css: {success: true === message().pgpSigned()?.success, error: false === message().pgpSigned()?.success}">
-								<span data-icon="✍" data-i18n="OPENPGP/SIGNED_MESSAGE"></span>
+								<span data-ui-icon="seal" data-i18n="OPENPGP/SIGNED_MESSAGE"></span>
 								<button class="btn" data-bind="visible: pgpSupported, click: pgpVerify" data-i18n="CRYPTO/VERIFY"></button>
-								<div data-icon="⚠" data-bind="visible: message().pgpSigned()?.error, text: message().pgpSigned()?.error"></div>
+								<div data-ui-icon="warning" data-bind="visible: message().pgpSigned()?.error, text: message().pgpSigned()?.error"></div>
 							</div>
 						</div>
 
 						<div data-bind="visible: message().smimeEncrypted()">
 							<div class="crypto-control encrypted" data-bind="css: {success: message().smimeDecrypted()}">
-								<span data-icon="🔒" data-i18n="SMIME/ENCRYPTED_MESSAGE"></span>
+								<span data-ui-icon="lock" data-i18n="SMIME/ENCRYPTED_MESSAGE"></span>
 								<button class="btn" data-bind="click: smimeDecrypt" data-i18n="CRYPTO/DECRYPT"></button>
-								<div class="alert-error" data-icon="⚠" data-bind="visible: message().smimeEncrypted()?.error, text: message().smimeEncrypted()?.error"></div>
+								<div class="alert-error" data-ui-icon="warning" data-bind="visible: message().smimeEncrypted()?.error, text: message().smimeEncrypted()?.error"></div>
 							</div>
 						</div>
 						<div data-bind="visible: message().smimeSigned()">
-							<div class="crypto-control signed" data-bind="css: {success: true === message().smimeSigned()?.trusted, unknown: true === message().smimeSigned()?.success && true !== message().smimeSigned()?.trusted, error: false === message().smimeSigned()?.success}">
-								<span data-icon="✍" data-i18n="SMIME/SIGNED_MESSAGE"></span>
+							<div class="crypto-control signed" data-bind="css: {success: true === message().smimeSigned()?.success && true === message().smimeSigned()?.trusted, unknown: true === message().smimeSigned()?.success && true !== message().smimeSigned()?.trusted, error: false === message().smimeSigned()?.success}">
+								<span data-ui-icon="seal" data-i18n="SMIME/SIGNED_MESSAGE"></span>
 								<button class="btn" data-bind="click: smimeVerify" data-i18n="CRYPTO/VERIFY"></button>
-								<div data-icon="⚠" data-i18n="SMIME/SIGNER_UNKNOWN" data-bind="visible: true === message().smimeSigned()?.success && true !== message().smimeSigned()?.trusted"></div>
+								<div data-ui-icon="warning" data-i18n="SMIME/SIGNER_UNKNOWN" data-bind="visible: true === message().smimeSigned()?.success && true !== message().smimeSigned()?.trusted"></div>
 								<button class="btn import-signer" data-i18n="SMIME/TRUST_SIGNER" data-bind="visible: $data.smimeImportSigner && true === message().smimeSigned()?.success && true !== message().smimeSigned()?.trusted, click: $data.smimeImportSigner"></button>
 							</div>
 						</div>
 					</div>
 
 					<div class="bodyText" dir="auto"></div>
+					<div class="conversation-actions reader-actions" data-bind="visible: canBeRepliedOrForwarded">
+						<button type="button" data-ui-icon="reply" data-bind="command: replyCommand" data-i18n="MESSAGE/BUTTON_REPLY"></button>
+						<button type="button" data-ui-icon="forward" data-bind="command: forwardCommand" data-i18n="MESSAGE/BUTTON_FORWARD"></button>
+					</div>
 				</div>
 			</div>
 		</div>

@@ -1,28 +1,27 @@
-<tr data-bind="css: { 'selectable': selectable, 'system': isSystemFolder }">
-	<td data-bind="click: edit, css: 'deep-' + deep">
-		<span class="folder-name" data-bind="text: name, tooltipErrorTip: errorMsg"></span>
-		<span class="folder-system-name" data-bind="text: nameInfo, visible: isSystemFolder"></span>
-		<span class="folder-size" data-bind="text: friendlySize, visible: size"></span>
-	</td>
-	<td data-i18n="[title]SETTINGS_FOLDERS/HELP_DELETE_FOLDER">
-		<a class="btn btn-small btn-danger button-confirm-delete" data-bind="css: {'delete-access': askDelete()}, click: $root.deleteFolder"
-			data-i18n="GLOBAL/ARE_YOU_SURE"></a>
-		<span class="e-action fontastic" data-bind="visible: canBeDeleted() && !askDelete(), click: $root.folderForDeletion">🗑</span>
-	</td>
-	<td data-i18n="[title]SETTINGS_FOLDERS/HELP_SHOW_HIDE_FOLDER" data-bind="if: canBeSubscribed">
-		<span class="e-action fontastic" data-bind="css: {'unsubscribed-folder':!isSubscribed()}, click: $root.toggleFolderSubscription">👁</span>
-	</td>
-	<!-- ko if: $root.displaySpecSetting -->
-	<td data-i18n="[title]SETTINGS_FOLDERS/HELP_CHECK_FOR_NEW_MESSAGES" data-bind="if: canBeSelected() && isSubscribed()">
-		<span class="e-action icon-check-mark-circle-two" data-bind="css: {'check-folder':checkable(), 'unchecked-folder':!checkable()}, click: $root.toggleFolderCheckable"></span>
-	</td>
-	<!-- /ko -->
-	<!-- ko if: $root.showKolab -->
-	<td class="kolab" title="Kolab">
+<div class="folder-entry" data-bind="visible: $root.folderMatches($data)">
+	<div class="workspace-row">
+		<button type="button" class="workspace-copy row-title folder-label" data-bind="click: edit, style: {paddingInlineStart: Math.min(deep, 4) * 12 + 'px'}">
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19V5h7l3 3h8v11z"/></svg>
+			<span><strong data-bind="text: $root.folderSearch() ? fullName : name"></strong>
+			<small data-bind="visible: isSystemFolder, text: nameInfo"></small>
+			<small data-bind="visible: size, text: friendlySize"></small></span>
+		</button>
+		<button type="button" class="folder-visible" data-bind="visible: canBeSubscribed, click: $root.toggleFolderSubscription, attr: {'aria-pressed': isSubscribed, title: $root.visibilityLabel}, text: $root.visibility(isSubscribed())"></button>
+		<button type="button" class="folder-more" data-i18n="[aria-label]GLOBAL/MORE" data-bind="click: () => $root.toggleOptions($data), attr: {'aria-expanded': $root.folderOptions() === $data}">•••</button>
+	</div>
+	<div class="folder-options" data-bind="visible: $root.folderOptions() === $data">
+		<button type="button" data-bind="click: edit" data-i18n="WORKSPACE/RENAME"></button>
+		<button type="button" data-bind="visible: $root.displaySpecSetting() && canBeSelected() && isSubscribed(), click: $root.toggleFolderCheckable, attr: {'aria-pressed': checkable}"><span data-i18n="WORKSPACE/CHECK"></span><span data-bind="text: checkable() ? ' ✓' : ' –'"></span></button>
+		<!-- ko if: $root.showKolab -->
+	<label>Kolab
 		<select data-bind="options: $root.kolabTypeOptions, value: kolabType,
 			optionsText: 'name', optionsValue: 'id', optionsAfterRender: $root.defaultOptionsAfterRender,
 			event:{ input: $root.toggleFolderKolabType}"></select>
-	</td>
-	<!-- /ko -->
-</tr>
+	</label>
+			<!-- /ko -->
+		<button type="button" class="danger" data-bind="visible: canBeDeleted() && !askDelete(), click: $root.folderForDeletion" data-i18n="GLOBAL/DELETE"></button>
+		<button type="button" class="btn-danger" data-bind="visible: canBeDeleted() && askDelete(), click: $root.deleteFolder" data-i18n="GLOBAL/ARE_YOU_SURE"></button>
+	</div>
+	<small role="alert" data-bind="text: errorMsg"></small>
+</div>
 <!-- ko template: { name: 'SettingsFolderItem', foreach: subFolders } --><!-- /ko -->

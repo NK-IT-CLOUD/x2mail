@@ -1,23 +1,17 @@
-<header class="g-ui-user-select-none" data-bind="css: {loading: saving() || sending()}">
-	<a class="btn" data-bind="command: sendCommand, tooltipErrorTip: sendErrorDesc, css: {'btn-success': sendButtonSuccess, 'btn-danger': sendError, 'btn-warning': sendSuccessButSaveError }">
-		<i data-bind="css: {'icon-paper-plane': !sending(), 'icon-spinner': sending()}"></i>
+<header class="g-ui-user-select-none" data-bind="css: {loading: sending, draftSaving: saving}">
+	<button type="button" class="btn compose-send" data-icon-only data-i18n="[title]COMPOSE/BUTTON_SEND" data-bind="command: sendCommand, tooltipErrorTip: sendErrorDesc, css: {'btn-success': sendButtonSuccess, 'btn-danger': sendError, 'btn-warning': sendSuccessButSaveError }">
+		<span data-bind="visible: !sending()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M21 3 3 10l7 3 3 8zM10 13 21 3"/></svg></span>
+		<i data-bind="visible: sending, css: {'icon-spinner': sending()}"></i>
 		<span class="hide-mobile" data-i18n="COMPOSE/BUTTON_SEND"></span>
-	</a>
-	<a class="btn button-save" data-bind="command: saveCommand, tooltipErrorTip: savedErrorDesc, css: {'btn-danger': savedError }">
-		<i class="fontastic" data-bind="css: {'icon-spinner': saving()}">💾</i>
-		<span class="hide-mobile" data-i18n="GLOBAL/SAVE"></span>
-	</a>
-
-	<a class="btn btn-danger button-delete fontastic" data-bind="command: deleteCommand">🗑</a>
-	<span class="saved-text hide-mobile" data-bind="text: savedTimeText"></span>
+	</button>
+	<button type="button" class="btn compose-delete" data-icon-only data-i18n="[title]GLOBAL/DELETE" data-bind="command: deleteCommand, css: {unavailable: !isDraft()}"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 6h16M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg></button>
+	<span class="saved-text" role="status" data-bind="text: draftSummary, attr: {title: draftStatus, 'aria-label': draftStatus}"></span>
 
 	<div class="pull-right">
-		<a class="btn hide-mobile" data-i18n="GLOBAL/BCC" data-bind="visible: !showBcc(), toggle: showBcc"></a>
-		<a class="btn hide-mobile" data-i18n="GLOBAL/CC" data-bind="visible: !showCc(), toggle: showCc"></a>
-		<a class="btn fontastic" data-bind="visible: allowContacts, command: contactsCommand" data-i18n="[title]GLOBAL/CONTACTS">📇</a>
 		<div class="btn-group dropdown" data-bind="registerBootstrapDropdown: true" style="display:inline-block;vertical-align:top">
-			<button type="button" class="btn dropdown-toggle fontastic" aria-haspopup="menu" data-icon-only data-i18n="[title]GLOBAL/MORE">☰</button>
+			<button type="button" class="btn dropdown-toggle" aria-haspopup="menu" data-icon-only data-i18n="[title]GLOBAL/MORE"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 12h.2M12 12h.2M19 12h.2"/></svg></button>
 			<menu class="dropdown-menu right-edge" role="menu">
+				<li><a href="#" role="menuitem" tabindex="-1" data-bind="command: saveCommand" data-i18n="GLOBAL/SAVE"></a></li>
 				<li data-bind="toggle: showBcc">
 					<a href="#" role="menuitem" tabindex="-1">
 						<i class="fontastic" data-bind="text: showBcc() ? '☑' : '☐'"></i>
@@ -60,22 +54,11 @@
 						<span data-i18n="COMPOSE/BUTTON_MARK_AS_IMPORTANT"></span>
 					</a>
 				</li>
-				<li data-bind="toggle: doSign, visible: canSign">
-					<a href="#" role="menuitem" tabindex="-1" data-bind="attr:{title: signOptionsText}">
-						<i class="fontastic" data-bind="text: doSign() ? '☑' : '☐'"></i>
-						<span data-icon="✍" data-i18n="CRYPTO/SIGN"></span>
-					</a>
-				</li>
-				<li data-bind="toggle: doEncrypt, visible: canEncrypt">
-					<a href="#" role="menuitem" tabindex="-1" data-bind="attr:{title: encryptOptionsText}">
-						<i class="fontastic" data-bind="text: doEncrypt() || 'mailvelope' == viewArea() ? '☑' : '☐'"></i>
-						<span data-icon="🔒" data-i18n="CRYPTO/ENCRYPT"></span>
-					</a>
-				</li>
 			</menu>
 		</div>
-		<a class="minimize-custom" data-bind="click: skipCommand" data-i18n="[title]COMPOSE/BUTTON_MINIMIZE"></a>
-		<a class="close" data-bind="click: doClose" data-i18n="[title]GLOBAL/CANCEL">×</a>
+		<button type="button" class="compose-minimize" data-icon-only data-bind="click: skipCommand" data-i18n="[title]COMPOSE/BUTTON_MINIMIZE"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 17h14"/></svg></button>
+		<button type="button" class="compose-expand" data-icon-only data-i18n="[title]COMPOSE/BUTTON_MAXIMIZE"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5h14v14H5z"/><path d="M8 16H5V5h11v3M8 8h11v11H8z"/></svg></button>
+		<button type="button" class="compose-close" data-icon-only data-bind="click: doClose" data-i18n="[title]GLOBAL/CANCEL"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg></button>
 	</div>
 </header>
 <div class="modal-body">
@@ -109,7 +92,13 @@
 						data-i18n="GLOBAL/TO"></label>
 				</td>
 				<td>
-					<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-bind="emailsTags: to, autoCompleteSource: emailsSource">
+					<div class="compose-recipient">
+						<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-bind="emailsTags: to, autoCompleteSource: emailsSource">
+						<button type="button" class="btn copies-toggle" data-bind="visible: !showCc() || !showBcc(), click: () => { showCc(true); showBcc(true); }">
+							<span data-i18n="GLOBAL/CC"></span>/<span data-i18n="GLOBAL/BCC"></span>
+						</button>
+						<button type="button" class="btn compose-contacts" data-icon-only data-bind="visible: allowContacts, command: contactsCommand" data-i18n="[title]GLOBAL/CONTACTS"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h15v18H5zM3 7h4M3 12h4M3 17h4M11 8h5M11 12h5"/></svg></button>
+					</div>
 				</td>
 			</tr>
 			<tr class="cc-row" data-bind="visible: showCc">
@@ -133,60 +122,29 @@
 			<tr>
 				<td data-i18n="GLOBAL/SUBJECT"></td>
 				<td>
-					<input type="text" name="subject" autocomplete="off" data-bind="textInput: subject, attr:{spellcheck:allowSpellcheck()?'true':'false'}">
+					<div class="compose-subject">
+						<input type="text" data-i18n="[aria-label]GLOBAL/SUBJECT" name="subject" autocomplete="off" data-bind="textInput: subject, attr:{spellcheck:allowSpellcheck()?'true':'false'}">
+						<div class="compose-files">
+							<button type="button" class="btn" data-icon-only id="composeUploadButton"
+								data-bind="visible: addAttachmentEnabled()" data-i18n="[title]COMPOSE/ATTACH_FILES">
+								<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11l-8 8a6 6 0 0 1-9-8l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8"/></svg>
+							</button>
+						</div>
+					</div>
 				</td>
 			</tr>
 		</table>
-		<div style="display:flex">
-			<div class="btn-group" style="flex-grow:1"></div>
-			<div class="btn-group">
-				<a class="btn fontastic" data-bind="toggle: doSign, visible: canSign, css: {'btn-success': doSign()}" data-i18n="[title]CRYPTO/SIGN">
-					✍
-				</a>
-				<a class="btn fontastic" data-bind="toggle: doEncrypt, visible: canEncrypt, css: {'btn-success': doEncrypt() || 'mailvelope' == viewArea()}" data-i18n="[title]CRYPTO/ENCRYPT">
-					🔒
-				</a>
-			</div>
-			<div class="btn-group">
-				<a class="btn fontastic" style="padding-left: 10px; padding-right: 10px;" id="composeUploadButton"
-					data-bind="visible: addAttachmentEnabled()" data-i18n="[title]COMPOSE/ATTACH_FILES">
-					⁺📎
-				</a>
-			</div>
+		<div class="draft-problem" role="alert" data-bind="visible: savedError() || noDraftFolder()">
+			<span data-bind="text: draftProblem"></span>
+			<button type="button" class="btn" data-bind="command: saveCommand" data-i18n="GLOBAL/SAVE"></button>
+			<button type="button" class="btn" data-bind="click: discardChanges, disable: saving" data-i18n="WORKSPACE/DISCARD"></button>
 		</div>
 	</div>
 
-	<div class="tabs">
-		<input type="radio" name="tabs" value="body" id="tab-body" tabindex="-1" data-bind="checked: viewArea">
-		<label for="tab-body"
-			role="tab"
-			aria-selected="true"
-			aria-controls="panel1"
-			tabindex="0">
-			<i class="icon-file-text"></i>
-			<span data-i18n="GLOBAL/TEXT"></span>
-		</label>
-		<div class="tab-content" role="tabpanel" aria-hidden="false" style="grid-column-end:4">
-			<div class="textAreaParent" data-bind="initDom: editorArea, attr:{spellcheck:allowSpellcheck()?'true':'false'}"></div>
-		</div>
-
-		<input type="radio" name="tabs" value="attachments" id="tab-attachments" tabindex="-1" data-bind="checked: viewArea">
-		<label for="tab-attachments"
-			role="tab"
-			aria-selected="false"
-			aria-controls="panel2"
-			tabindex="0"
-			data-bind="
-				css: { 'btn-danger': attachmentsInErrorCount() },
-				tooltipErrorTip: attachmentsErrorTooltip">
-			<b data-bind="visible: attachmentsCount, text: attachmentsCount"></b>
-			<i data-bind="css: { 'icon-attachment': !attachmentsInProcessCount(), 'icon-spinner': attachmentsInProcessCount()}"></i>
-			<span data-i18n="GLOBAL/ATTACHMENTS"></span>
-		</label>
-		<div class="tab-content attachmentAreaParent" role="tabpanel" aria-hidden="true" style="grid-column-end:4">
-			<div class="b-attachment-place" data-bind="visible: addAttachmentEnabled() && dragAndDropVisible(), css: {dragAndDropOver: dragAndDropOver}"
+	<div class="attachmentAreaParent" data-bind="visible: attachmentsCount() || dragAndDropVisible()">
+		<div class="b-attachment-place" data-bind="visible: addAttachmentEnabled() && dragAndDropVisible(), css: {dragAndDropOver: dragAndDropOver}"
 				data-i18n="COMPOSE/ATTACH_DROP_FILES_DESC"></div>
-			<ul class="attachmentList" data-bind="foreach: attachments">
+			<ul class="attachmentList" data-bind="foreach: attachments, i18nUpdate: attachments">
 				<li class="attachmentItem" data-bind="attr: { title: title }, css: { waiting: waiting, error: '' !== error() }">
 					<div class="attachmentIcon">
 						<i class="iconMain" data-bind="css: iconClass, visible: !uploading() || 0 === progress()"></i>
@@ -194,26 +152,43 @@
 						<div class="iconBG" data-bind="text: progressText, visible: uploading"></div>
 					</div>
 					<div class="attachmentNameParent">
-						<a href="#" class="close pull-right" style="margin-top:-4px;" data-bind="click: cancel">×</a>
 						<div class="attachmentName" data-bind="text: fileName"></div>
+						<small role="alert" data-bind="text: error"></small>
 						<span class="attachmentSize" data-bind="text: friendlySize"></span>
 					</div>
+					<button type="button" class="remove-attachment" data-i18n="[aria-label]GLOBAL/DELETE" data-bind="click: cancel">
+						<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18L18 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+					</button>
 				</li>
 			</ul>
-			<div class="no-attachments-desc" data-bind="visible: 0 === attachments().length"
-				data-i18n="COMPOSE/NO_ATTACHMENTS_HERE_DESC"></div>
+		<div role="alert" data-bind="text: attachmentsErrorTooltip"></div>
+	</div>
+	<div class="tabs">
+		<input type="radio" name="tabs" value="body" id="tab-body" data-bind="checked: viewArea">
+		<label for="tab-body">
+			<i class="icon-file-text"></i>
+			<span data-i18n="GLOBAL/TEXT"></span>
+		</label>
+		<div class="tab-content" style="grid-column-end:3">
+			<div class="textAreaParent" data-bind="initDom: editorArea, attr:{spellcheck:allowSpellcheck()?'true':'false'}"></div>
 		</div>
 
-		<input type="radio" name="tabs" value="mailvelope" id="tab-mailvelope" tabindex="-1" data-bind="checked: viewArea">
+		<input type="radio" name="tabs" value="mailvelope" id="tab-mailvelope" data-bind="checked: viewArea, disable: !canMailvelope()">
 		<label for="tab-mailvelope"
-			role="tab"
-			aria-selected="false"
-			aria-controls="panel3"
-			tabindex="0"
 			data-bind="visible: canMailvelope">
 			<i class="mailvelope-icon"></i>
 			<span>Mailvelope</span>
 		</label>
-		<div class="tab-content textAreaParent" id="mailvelope-editor" role="tabpanel" aria-hidden="true" style="grid-column-end:4" data-bind="visible: canMailvelope"></div>
+		<div class="tab-content textAreaParent" id="mailvelope-editor" style="grid-column-end:3" data-bind="visible: canMailvelope"></div>
+	</div>
+	<div class="compose-security" data-bind="visible: canSign() || canEncrypt()">
+		<button type="button" class="compose-sign" data-icon-only data-i18n="[aria-label]CRYPTO/SIGN"
+			data-bind="click: () => doSign(!doSign()), visible: canSign, attr: {'aria-pressed': doSign() ? 'true' : 'false', title: signOptionsText}, css: {'btn-success': doSign()}">
+			<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 16l1-4L15 2a2.8 2.8 0 0 1 4 4L9 16l-5 1zM13 4l4 4M3 21h8"/><path class="crypto-check" d="m14 18 2.5 2.5L22 14"/></svg>
+		</button>
+		<button type="button" class="compose-encrypt" data-icon-only data-i18n="[aria-label]CRYPTO/ENCRYPT"
+			data-bind="click: () => doEncrypt(!doEncrypt()), visible: canEncrypt, attr: {'aria-pressed': doEncrypt() || viewArea() === 'mailvelope' ? 'true' : 'false', title: encryptOptionsText}, css: {'btn-success': doEncrypt() || viewArea() === 'mailvelope'}">
+			<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V6.5a5 5 0 0 1 10 0M12 15v2"/><path class="crypto-check" d="M17 6.5V10"/></svg>
+		</button>
 	</div>
 </div>

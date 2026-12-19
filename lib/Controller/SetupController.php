@@ -6,6 +6,7 @@ namespace OCA\X2Mail\Controller;
 
 use OCA\X2Mail\Service\ConnectivityCheckService;
 use OCA\X2Mail\Service\DomainConfigService;
+use OCA\X2Mail\Service\SetupWizardConfig;
 use OCA\X2Mail\Util\EngineHelper;
 use OCA\X2Mail\Util\NavigationTitle;
 use OCA\X2Mail\Util\SetupResolvers;
@@ -50,55 +51,12 @@ class SetupController extends Controller
     #[NoCSRFRequired]
     public function getConfig(): JSONResponse
     {
-        $domains = $this->domainService->listDomains();
-        $domainConfigs = [];
-
-        foreach ($domains as $domain) {
-            $raw = $this->domainService->readDomainConfig($domain);
-            if (!$raw) {
-                continue;
-            }
-
-            $domainConfigs[$domain] = [
-                'imap_host' => $raw['IMAP']['host'] ?? '',
-                'imap_port' => $raw['IMAP']['port'] ?? 143,
-                'imap_ssl' => DomainConfigService::sslToString($raw['IMAP']['type'] ?? 0),
-                'oidc_audience' => $this->appConfig->getValueString(self::APP_ID, 'oidc-exchange-audience', ''),
-                'oidc_scopes' => $this->appConfig->getValueString(self::APP_ID, 'oidc-exchange-scopes', ''),
-                'smtp_host' => $raw['SMTP']['host'] ?? '',
-                'smtp_port' => $raw['SMTP']['port'] ?? 587,
-                'smtp_ssl' => DomainConfigService::sslToString($raw['SMTP']['type'] ?? 0),
-                'sieve' => $raw['Sieve']['enabled'] ?? false,
-                'sieve_host' => $raw['Sieve']['host'] ?? '',
-                'sieve_port' => $raw['Sieve']['port'] ?? 4190,
-                'sieve_ssl' => DomainConfigService::sslToString($raw['Sieve']['type'] ?? 0),
-            ];
-        }
-
-        // OIDC status
-        $userOidcInstalled = $this->appManager->isEnabledForUser('user_oidc');
-        $oidcProvider = $userOidcInstalled ? 'user_oidc' : 'none';
-
-        // Suggest domain from admin's email (part after @)
-        $suggestedDomain = '';
-        $user = $this->userSession->getUser();
-        if ($user) {
-            $email = $user->getEMailAddress();
-            if ($email && \str_contains($email, '@')) {
-                $suggestedDomain = \substr($email, \strpos($email, '@') + 1);
-            }
-        }
-
-        return new JSONResponse([
-            'domains' => $domainConfigs,
-            'suggested_domain' => $suggestedDomain,
-            'single_domain_mode' => true,
-            'domain_count' => \count($domainConfigs),
-            'oidc' => [
-                'provider' => $oidcProvider,
-                'user_oidc' => $userOidcInstalled,
-            ],
-        ]);
+        return new JSONResponse(SetupWizardConfig::read(
+            $this->domainService,
+            $this->appConfig,
+            $this->appManager,
+            $this->userSession,
+        ));
     }
 
     /**
@@ -359,7 +317,31 @@ class SetupController extends Controller
                 $sieveSsl,
                 $sieve,
             );
+            $previous = $this->domainService->snapshotDomain($domain);
             $this->domainService->writeDomainConfig($domain, $domainConfig);
+
+            try {
+                // Set engine config for this auth mode
+                $this->engineHelper->loadApp();
+                $oConfig = \X2Mail\Engine\Api::Config();
+                $oConfig->Set('login', 'default_domain', $domain);
+                $oConfig->Set('webmail', 'allow_additional_identities', true);
+                $oConfig->Set('defaults', 'autologout', 0);
+                $oConfig->Set('defaults', 'contacts_autosave', false);
+                if (!$oConfig->Save()) {
+                    throw new \RuntimeException('the engine config could not be written');
+                }
+            } catch (\Throwable $error) {
+                $this->domainService->restoreDomain($domain, $previous);
+                throw $error;
+            }
+
+            $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $resolvedProvider);
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', \trim($oidc_audience));
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', $oidc_scopes);
+
+            // Ensure store_login_token is set for user_oidc
+            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
 
             $removedDomains = [];
             $cleanupWarnings = [];
@@ -378,24 +360,6 @@ class SetupController extends Controller
                         'X2Mail saveSetup cleanup failed for domain "' . $existing . '": ' . $cleanupError->getMessage()
                     );
                 }
-            }
-
-            $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $resolvedProvider);
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', \trim($oidc_audience));
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', $oidc_scopes);
-
-            // Ensure store_login_token is set for user_oidc
-            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
-
-            // Set engine config for this auth mode
-            $this->engineHelper->loadApp();
-            $oConfig = \X2Mail\Engine\Api::Config();
-            $oConfig->Set('login', 'default_domain', $domain);
-            $oConfig->Set('webmail', 'allow_additional_identities', true);
-            $oConfig->Set('defaults', 'autologout', 0);
-            $oConfig->Set('defaults', 'contacts_autosave', false);
-            if (!$oConfig->Save()) {
-                throw new \RuntimeException('the engine config could not be written');
             }
 
             // Invalidate stale auth: engine session + stored credentials
@@ -557,11 +521,11 @@ class SetupController extends Controller
             if ($menuError !== null) {
                 return new JSONResponse(['error' => $menuError], 400);
             }
-            $this->appConfig->setValueString(
-                self::APP_ID,
-                NavigationTitle::APP_CONFIG_KEY,
-                \trim($menu_title)
-            );
+        }
+
+        $appPath = \trim($app_path);
+        if ($has('app_path') && $appPath !== '' && !\preg_match('~\A/(?!/)(?!.*\.\.)[a-zA-Z0-9_./-]*\z~', $appPath)) {
+            return new JSONResponse(['error' => 'Invalid app path'], 400);
         }
 
         if ($has('attachment_size_limit')) {
@@ -588,42 +552,47 @@ class SetupController extends Controller
         }
 
         if ($touchEngine) {
-            $this->engineHelper->loadApp();
-            $oConfig = \X2Mail\Engine\Api::Config();
+            try {
+                $this->engineHelper->loadApp();
+                $oConfig = \X2Mail\Engine\Api::Config();
 
-            if ($has('attachment_size_limit')) {
-                $oConfig->Set('webmail', 'attachment_size_limit', $attachment_size_limit);
-            }
-            if ($has('show_attachment_thumbnail')) {
-                $oConfig->Set('interface', 'show_attachment_thumbnail', $show_attachment_thumbnail);
-            }
-            if ($has('openpgp')) {
-                $oConfig->Set('security', 'openpgp', $openpgp);
-            }
-            if ($has('gnupg')) {
-                $oConfig->Set('security', 'gnupg', $gnupg);
-            }
-            if ($has('force_nc_lang')) {
-                // Force NC language overrides engine 'allow_languages_on_settings' (inverse logic)
-                $oConfig->Set('webmail', 'allow_languages_on_settings', !$force_nc_lang);
-            }
-            if ($has('app_path')) {
-                $appPath = \trim($app_path);
-                if (
-                    $appPath !== ''
-                    && \str_starts_with($appPath, '/')
-                    && !\str_contains($appPath, '://')
-                    && !\str_contains($appPath, '..')
-                ) {
-                    $oConfig->Set('webmail', 'app_path', \preg_replace('#/+#', '/', $appPath));
-                } elseif ($appPath === '') {
-                    $oConfig->Set('webmail', 'app_path', '');
+                if ($has('attachment_size_limit')) {
+                    $oConfig->Set('webmail', 'attachment_size_limit', $attachment_size_limit);
                 }
+                if ($has('show_attachment_thumbnail')) {
+                    $oConfig->Set('interface', 'show_attachment_thumbnail', $show_attachment_thumbnail);
+                }
+                if ($has('openpgp')) {
+                    $oConfig->Set('security', 'openpgp', $openpgp);
+                }
+                if ($has('gnupg')) {
+                    $oConfig->Set('security', 'gnupg', $gnupg);
+                }
+                if ($has('force_nc_lang')) {
+                    // Force NC language overrides engine 'allow_languages_on_settings' (inverse logic)
+                    $oConfig->Set('webmail', 'allow_languages_on_settings', !$force_nc_lang);
+                }
+                if ($has('app_path')) {
+                    $oConfig->Set('webmail', 'app_path', \preg_replace('#/+#', '/', $appPath));
+                }
+                if ($has('engine_debug')) {
+                    $oConfig->Set('debug', 'enable', $engine_debug);
+                }
+                if (!$oConfig->Save()) {
+                    throw new \RuntimeException('Engine save failed');
+                }
+            } catch (\Throwable $error) {
+                $this->logger->error('X2Mail settings save failed', ['exception' => $error]);
+                return new JSONResponse(['error' => 'Save failed'], 500);
             }
-            if ($has('engine_debug')) {
-                $oConfig->Set('debug', 'enable', $engine_debug);
-            }
-            $oConfig->Save();
+        }
+
+        if ($has('menu_title')) {
+            $this->appConfig->setValueString(
+                self::APP_ID,
+                NavigationTitle::APP_CONFIG_KEY,
+                \trim($menu_title)
+            );
         }
 
         if ($has('x2mail_debug')) {

@@ -25,8 +25,8 @@
 	<div data-bind="foreach: conditions">
 		<div class="control-group" data-bind="css: {'error': valueError}" style="display:flex">
 			<div style="flex-grow:1" data-bind="css: {'error': valueError}, template: {name: template(), data: $data}"></div>
-			<span class="delete-action button-delete fontastic" style="margin-top: 5px;"
-				data-bind="click: function (oCondition) { $root.removeCondition(oCondition); }">🗑</span>
+			<button type="button" class="delete-action button-delete" data-i18n="[aria-label]GLOBAL/DELETE"
+				data-bind="click: function (oCondition) { $root.removeCondition(oCondition); }">×</button>
 		</div>
 	</div>
 	<div class="control-group" data-bind="visible: 0 === conditions().length"
@@ -40,5 +40,5 @@
 	<div data-bind="template: {name: actionTemplate()}, i18nUpdate: actionTemplate"></div>
 </form>
 <footer>
-	<button class="btn buttonSave" form="sieve-script-filter" data-icon="✔" data-i18n="GLOBAL/DONE"></button>
+	<button class="btn btn-success buttonSave" form="sieve-script-filter" data-icon="✔" data-i18n="GLOBAL/DONE"></button>
 </footer>

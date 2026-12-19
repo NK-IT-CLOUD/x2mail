@@ -67,6 +67,7 @@ class Utils
 		'otheremail'          => 'EMAIL',
 		'otherphone'          => 'TEL',
 		'notes'               => 'NOTE',
+		'company'             => 'ORG',
 		'web'                 => 'URL',
 		'webpage'             => 'URL',
 		'website'             => 'URL'
@@ -113,7 +114,7 @@ class Utils
 			$oVCard = new VCard;
 			$aName = ['','','','',''];
 			foreach ($mRow as $iIndex => $sItemValue) {
-				$sItemName = $aHeaders[$iIndex];
+				$sItemName = $aHeaders[$iIndex] ?? null;
 				$sItemValue = \trim($sItemValue);
 				if (isset($sItemName) && !empty($sItemValue)) {
 					$mType = \is_array($sItemName) ? $sItemName[0] : $sItemName;
@@ -140,62 +141,74 @@ class Utils
 		}
 	}
 
-	public static function VCardToCsv($stream, VCard $oVCard, bool $bWithHeader = false)/* : int|false*/
+	/** Count repeated addresses in the file without disclosing directory contents. */
+	public static function previewContacts(iterable $contacts): array
 	{
-		$aData = array();
-		if ($bWithHeader) {
-			\fputcsv($stream, array(
-				'Title', 'First Name', 'Middle Name', 'Last Name', 'Nick Name', 'Display Name',
-				'Company', 'Department', 'Job Title', 'Office Location',
-				'E-mail Address', 'Notes', 'Web Page', 'Birthday', 'Mobile Phone',
-				'Home Email', 'Home Phone',
-				'Home Street', 'Home City', 'Home State', 'Home Postal Code', 'Home Country',
-				'Business Email', 'Business Phone',
-				'Business Street', 'Business City', 'Business State', 'Business Postal Code', 'Business Country'
-			), ',', '"', '');
+		$seen = $sample = [];
+		$count = $duplicates = 0;
+		foreach ($contacts as $contact) {
+			$card = $contact->vCard;
+			if (!$card) {
+				continue;
+			}
+			++$count;
+			if ($count <= 3) {
+				$sample[] = (string) ($card->FN ?? $card->EMAIL ?? '');
+			}
+			$repeated = false;
+			foreach ($card->select('EMAIL') as $email) {
+				$key = \strtolower(\trim((string) $email));
+				if ($key !== '') {
+					$repeated = $repeated || isset($seen[$key]);
+					$seen[$key] = true;
+				}
+			}
+			if ($repeated) {
+				++$duplicates;
+			}
 		}
+		return ['count' => $count, 'duplicates' => $duplicates, 'sample' => $sample];
+	}
 
-		$aName = isset($oVCard->N) ? $oVCard->N->getParts() : ['','','','',''];
-
-		$adrHome = $oVCard->getByType('ADR', 'HOME');
-		$adrHome = $adrHome ? $adrHome->getParts() : ['','','','','','',''];
-
-		$adrWork = $oVCard->getByType('ADR', 'WORK');
-		$adrWork = $adrWork ? $adrWork->getParts() : ['','','','','','',''];
-
-		return \fputcsv($stream, array(
-			(string) $oVCard->FN,       // Title
-			$aName[1],                  // First Name
-			$aName[2],                  // Middle Name
-			$aName[0],                  // Last Name
-			(string) $oVCard->NICKNAME, // Nick Name
-			(string) $oVCard->FN,       // Display Name
-			(string) $oVCard->ORG,      // Company
-			'',                         // Department
-			'',                         // Job Title
-			'',                         // Office Location
-			(string) $oVCard->EMAIL,    // E-mail Address
-			(string) $oVCard->NOTE,     // Notes
-			(string) $oVCard->URL,      // Web Page
-			(string) $oVCard->BDAY,     // Birthday
-			(string) $oVCard->getByType('TEL', 'CELL'),   // Mobile Phone
-			// Home
-			(string) $oVCard->getByType('EMAIL', 'HOME'), // Email
-			(string) $oVCard->getByType('TEL', 'HOME'),   // Phone
-			\trim($adrHome[1]."\n".$adrHome[2]), // extended address + street address
-			$adrHome[3],                // City
-			$adrHome[4],                // State
-			$adrHome[5],                // Postal Code
-			$adrHome[6],                // Country
-			// Business
-			(string) $oVCard->getByType('EMAIL', 'WORK'), // Email
-			(string) $oVCard->getByType('TEL', 'WORK'),   // Phone
-			\trim($adrWork[1]."\n".$adrWork[2]), // extended address + street address
-			$adrWork[3],                // City
-			$adrWork[4],                // State
-			$adrWork[5],                // Postal Code
-			$adrWork[6]                 // Country
-		), ',', '"', '');
+	/** Export only the personal book. Do not mix directory entries into downloads. */
+	public static function exportCards(iterable $cards, string $format): bool
+	{
+		if (!\in_array($format, ['vcf', 'csv'], true)) {
+			return false;
+		}
+		$stream = \fopen('php://temp', 'w+b');
+		try {
+			$count = 0;
+			foreach ($cards as $raw) {
+				if ($format === 'vcf') {
+					\fwrite($stream, \rtrim($raw, "\r\n") . "\r\n");
+				} else {
+					$card = \Sabre\VObject\Reader::read($raw);
+					if (!$card instanceof VCard) {
+						return false;
+					}
+					if (!$count) {
+						\fputcsv($stream, ['First Name', 'Last Name', 'Display Name', 'Email', 'Email 2', 'Email 3',
+							'Mobile Phone', 'Company', 'Notes'], ',', '"', '');
+					}
+					$n = $card->N ? $card->N->getParts() : [];
+					$emails = \array_values($card->select('EMAIL'));
+					$values = [$n[1] ?? '', $n[0] ?? '', $card->FN, $emails[0] ?? '', $emails[1] ?? '',
+						$emails[2] ?? '', $card->TEL, $card->ORG, $card->NOTE];
+					// Spreadsheet clients must not interpret contact values as formulas.
+					$values = \array_map(static function ($field) {
+						$text = \is_array($field) ? \implode(' ', $field) : (string) $field;
+						return \preg_match('/^\s*[=+@-]/', $text) ? "'" . $text : $text;
+					}, $values);
+					\fputcsv($stream, $values, ',', '"', '');
+				}
+				++$count;
+			}
+			\rewind($stream);
+			return $count > 0 && \fpassthru($stream) > 0;
+		} finally {
+			\fclose($stream);
+		}
 	}
 
 	public static function VcfStreamToContacts(/*resource*/ $rFile) : iterable

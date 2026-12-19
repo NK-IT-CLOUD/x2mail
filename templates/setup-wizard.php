@@ -1,78 +1,98 @@
-<div class="section" id="x2mail-wizard">
+<?php
+$wizard = $_['wizard'];
+$domains = $wizard['domains'];
+$domain = array_key_first($domains);
+$cfg = $domains[$domain] ?? [];
+$securityOptions = static function (string $protocol) use ($cfg): void {
+    $selected = strtolower($cfg[$protocol . '_ssl'] ?? 'none');
+    foreach (['none' => 'None', 'ssl' => 'SSL/TLS', 'starttls' => 'STARTTLS'] as $value => $label) {
+        ?>
+        <option value="<?php p($value); ?>"<?php p($value === $selected ? ' selected' : ''); ?>><?php p($label); ?>
+        </option>
+        <?php
+    }
+};
+?>
+<div class="section" id="x2mail-wizard" data-domains="<?php p(json_encode(array_keys($domains))); ?>">
     <h2><?php echo($l->t('Setup Wizard')); ?></h2>
-    <h2><?php echo($l->t('Mail Server')); ?></h2>
+    <div class="wizard-servers">
 
+    <section>
     <h3><?php echo($l->t('IMAP')); ?></h3>
     <div class="wizard-grid wizard-protocol">
         <label for="wiz-imap-host"><?php echo($l->t('IMAP Host')); ?></label>
-        <input type="text" id="wiz-imap-host" placeholder="mail.intern.domain.com">
+        <input type="text" id="wiz-imap-host" value="<?php p($cfg['imap_host'] ?? ''); ?>"
+            placeholder="mail.example.com">
 
         <label for="wiz-imap-port"><?php echo($l->t('IMAP Port')); ?></label>
-        <input type="number" id="wiz-imap-port" value="143" min="1" max="65535">
+        <input type="number" id="wiz-imap-port" value="<?php p($cfg['imap_port'] ?? 143); ?>" min="1" max="65535">
 
         <label for="wiz-imap-ssl"><?php echo($l->t('IMAP Security')); ?></label>
         <select id="wiz-imap-ssl">
-            <option value="none">None</option>
-            <option value="ssl">SSL/TLS</option>
-            <option value="starttls">STARTTLS</option>
+            <?php $securityOptions('imap'); ?>
         </select>
     </div>
 
+    </section>
+    <section>
     <h3><?php echo($l->t('SMTP')); ?></h3>
     <div class="wizard-grid wizard-protocol">
         <label for="wiz-smtp-host"><?php echo($l->t('SMTP Host')); ?></label>
-        <input type="text" id="wiz-smtp-host" placeholder="<?php echo($l->t('same as IMAP')); ?>">
+        <input type="text" id="wiz-smtp-host" value="<?php p($cfg['smtp_host'] ?? ''); ?>"
+            placeholder="<?php echo($l->t('same as IMAP')); ?>">
 
         <label for="wiz-smtp-port"><?php echo($l->t('SMTP Port')); ?></label>
-        <input type="number" id="wiz-smtp-port" value="587" min="1" max="65535">
+        <input type="number" id="wiz-smtp-port" value="<?php p($cfg['smtp_port'] ?? 587); ?>" min="1" max="65535">
 
         <label for="wiz-smtp-ssl"><?php echo($l->t('SMTP Security')); ?></label>
         <select id="wiz-smtp-ssl">
-            <option value="none">None</option>
-            <option value="ssl">SSL/TLS</option>
-            <option value="starttls">STARTTLS</option>
+            <?php $securityOptions('smtp'); ?>
         </select>
 
     </div>
 
+    </section>
+    <section>
     <h3><?php echo($l->t('Sieve')); ?></h3>
     <div class="wizard-grid wizard-protocol">
         <div class="checkbox-row">
-            <input type="checkbox" id="wiz-sieve" class="checkbox">
+            <input type="checkbox" id="wiz-sieve" class="checkbox"<?php p(!empty($cfg['sieve']) ? ' checked' : ''); ?>>
             <label for="wiz-sieve"><?php echo($l->t('Enable Sieve filtering')); ?></label>
         </div>
 
         <label for="wiz-sieve-host"><?php echo($l->t('Sieve Host')); ?></label>
-        <input type="text" id="wiz-sieve-host" placeholder="<?php echo($l->t('same as IMAP')); ?>">
+        <input type="text" id="wiz-sieve-host" value="<?php p($cfg['sieve_host'] ?? ''); ?>"
+            placeholder="<?php echo($l->t('same as IMAP')); ?>">
 
         <label for="wiz-sieve-port"><?php echo($l->t('Sieve Port')); ?></label>
-        <input type="number" id="wiz-sieve-port" value="4190" min="1" max="65535">
+        <input type="number" id="wiz-sieve-port" value="<?php p($cfg['sieve_port'] ?? 4190); ?>" min="1" max="65535">
 
         <label for="wiz-sieve-ssl"><?php echo($l->t('Sieve Security')); ?></label>
         <select id="wiz-sieve-ssl">
-            <option value="none">None</option>
-            <option value="ssl">SSL/TLS</option>
-            <option value="starttls">STARTTLS</option>
+            <?php $securityOptions('sieve'); ?>
         </select>
     </div>
 
+    </section>
+    </div>
     <h2><?php echo($l->t('Domain & Authentication')); ?></h2>
     <div class="wizard-grid">
         <label for="wiz-domain"><?php echo($l->t('Domain')); ?></label>
-        <input type="text" id="wiz-domain" placeholder="domain.com"
+        <input type="text" id="wiz-domain" value="<?php p($domain ?? $wizard['suggested_domain']); ?>"
+            placeholder="domain.com"
             title="<?php echo($l->t('Part after @ in user email addresses')); ?>">
 
         <label for="wiz-oidc-provider"><?php echo($l->t('OIDC Provider')); ?></label>
         <select id="wiz-oidc-provider">
-            <option value="user_oidc">user_oidc</option>
+            <option value="user_oidc"<?php p($wizard['oidc']['user_oidc'] ? '' : ' disabled'); ?>>user_oidc</option>
         </select>
 
         <label for="wiz-oidc-audience"><?php echo($l->t('Token Exchange Audience (optional)')); ?></label>
-        <input type="text" id="wiz-oidc-audience"
+        <input type="text" id="wiz-oidc-audience" value="<?php p($cfg['oidc_audience'] ?? ''); ?>"
             placeholder="<?php echo($l->t('leave empty unless your mail server uses a different OIDC client')); ?>">
 
         <label for="wiz-oidc-scopes"><?php echo($l->t('Token Exchange Scopes (optional)')); ?></label>
-        <input type="text" id="wiz-oidc-scopes"
+        <input type="text" id="wiz-oidc-scopes" value="<?php p($cfg['oidc_scopes'] ?? ''); ?>"
             placeholder="<?php echo($l->t('space-separated, only if your IdP requires extra scopes')); ?>">
     </div>
 
@@ -97,9 +117,23 @@
     <div class="preflight-results" id="wiz-testauth-results" style="display:none"
         role="status" aria-live="polite"></div>
 
+    <dialog id="wiz-confirm" aria-labelledby="wiz-confirm-title" aria-describedby="wiz-confirm-detail">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+            <path d="M12 3 2 21h20ZM12 10v4m0 3v.1"/>
+        </svg>
+        <h3 id="wiz-confirm-title"></h3>
+        <p id="wiz-confirm-detail"></p>
+        <form method="dialog">
+            <button type="submit" value="cancel" autofocus></button>
+            <button type="submit" value="accept"></button>
+        </form>
+    </dialog>
     <div class="wizard-actions">
         <button id="wiz-save-btn" class="button primary"><?php echo($l->t('Save Configuration')); ?></button>
-        <button id="wiz-delete-btn" class="button" style="display:none"><?php echo($l->t('Delete Domain')); ?></button>
+        <button id="wiz-delete-btn" class="button" style="display:<?php p($domain === null ? 'none' : ''); ?>">
+            <?php p($l->t('Delete Domain')); ?>
+        </button>
         <span class="status-msg" id="wiz-status-msg"></span>
     </div>
 </div>

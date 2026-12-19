@@ -1,7 +1,7 @@
 <div class="b-toolbar btn-toolbar">
-	<button type="button" class="btn" data-bind="click: backToInbox" data-icon="⬅" data-i18n="GLOBAL/BACK"></button>
+	<button type="button" class="btn" data-bind="click: backToInbox" data-ui-icon="back" data-i18n="[title]GLOBAL/BACK"><span data-i18n="GLOBAL/BACK"></span></button>
 	<h2 data-i18n="TITLES/SETTINGS"></h2>
 </div>
 <nav data-bind="foreach: menu">
-	<a data-bind="click: $root.openSection, css: {'selected': selected }, attr: { 'aria-current': selected() ? 'page' : null, 'href': $root.link(route), 'data-i18n': label }"></a>
+	<a data-bind="click: $root.openSection, css: {'selected': selected }, attr: { 'aria-current': selected() ? 'page' : null, 'href': $root.link(route), 'data-i18n': label, 'data-section': route }"></a>
 </nav>

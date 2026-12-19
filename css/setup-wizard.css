@@ -279,3 +279,56 @@
 		gap: 10px;
 	}
 }
+
+#x2mail-wizard .wizard-servers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+	max-width: 1050px;
+	gap: 16px;
+	margin: 16px 0 24px;
+}
+#x2mail-wizard .wizard-servers section {
+	min-width: 0;
+	padding: 16px;
+	border: 1px solid var(--color-border);
+	border-radius: var(--border-radius-large, 12px);
+	background: var(--color-main-background);
+}
+#x2mail-wizard .wizard-servers h3 { margin-top: 0; }
+#x2mail-wizard .wizard-protocol {
+	grid-template-columns: minmax(0, 1fr);
+	gap: 4px;
+	border: 0;
+	padding: 0;
+	margin: 0;
+}
+#x2mail-wizard .wizard-protocol label { text-align: start; }
+#x2mail-wizard .wizard-grid :is(input, select) { min-width: 0; }
+#x2mail-wizard :focus-visible {
+	outline: 2px solid var(--color-primary-element);
+	outline-offset: 2px;
+}
+#x2mail-wizard .preflight-results { overflow-wrap: anywhere; }
+
+#x2mail-wizard #wiz-confirm {
+	box-sizing: border-box;
+	width: min(440px, 100% - 24px);
+	max-height: calc(100dvh - 24px);
+	margin: auto;
+	padding: 22px;
+	border: 1px solid var(--color-border, #ddd);
+	border-radius: 18px;
+	color: var(--color-main-text, #222);
+	background: var(--color-main-background, #fff);
+	overflow-wrap: anywhere;
+}
+
+/* Nextcloud's core reset sets dialog{display:block}: keep a closed dialog hidden. */
+#x2mail-wizard #wiz-confirm:not([open]) { display: none; }
+#wiz-confirm::backdrop { background: rgb(0 0 0 / 40%); }
+#x2mail-wizard #wiz-confirm h3 { margin: 0; font-size: 17px; font-weight: 650; }
+#wiz-confirm svg { float: inline-start; margin-inline-end: 14px; color: var(--color-element-error, #bc2639); }
+#wiz-confirm p { margin: 6px 0 0 0; }
+#wiz-confirm form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 20px; }
+#wiz-confirm button { border-radius: 100px; padding: 8px 16px; font-weight: 600; min-height: 44px; margin: 0; }
+#wiz-confirm button[value=accept] { color: #fff; background: #bc2639; border-color: transparent; }

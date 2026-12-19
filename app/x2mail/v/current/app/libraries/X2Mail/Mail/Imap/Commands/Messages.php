@@ -246,22 +246,37 @@ trait Messages
 	 * @throws \ValueError
 	 * @throws \X2Mail\Mail\RuntimeException
 	 */
-	public function MessageMove(string $sFromFolder, string $sToFolder, SequenceSet $oRange) : void
+	public function MessageMove(string $sFromFolder, string $sToFolder, SequenceSet $oRange, ?int $expectedValidity = null) : ?array
 	{
 		if (!$sFromFolder || !$sToFolder || !\count($oRange)) {
 			$this->writeLogException(new \ValueError, \LOG_ERR);
 		}
 
+		// A cached selection could carry an older UIDVALIDITY: check against a fresh SELECT.
+		$source = $this->FolderSelect($sFromFolder, null !== $expectedValidity);
+		if (null !== $expectedValidity && ($expectedValidity < 1 || $source->UIDVALIDITY !== $expectedValidity)) {
+			throw new \X2Mail\Mail\RuntimeException('Mailbox UIDVALIDITY changed');
+		}
 		if ($this->hasCapability('MOVE')) {
-			$this->FolderSelect($sFromFolder);
-			$this->SendRequestGetResponse(
+			$responses = $this->SendRequestGetResponse(
 				$oRange->UID ? 'UID MOVE' : 'MOVE',
 				array((string) $oRange, $this->EscapeFolderName($sToFolder))
 			);
 		} else {
-			$this->MessageCopy($sFromFolder, $sToFolder, $oRange);
+			$responses = $this->MessageCopy($sFromFolder, $sToFolder, $oRange);
 			$this->MessageDelete($sFromFolder, $oRange, true);
 		}
+
+		// MOVE may report COPYUID in an untagged OK. Never infer UIDs from UIDNEXT.
+		foreach ($responses as $response) {
+			$code = $response->OptionalResponse;
+			if ('OK' === $response->StatusOrIndex && 'COPYUID' === \strtoupper($code[0] ?? '')
+				&& \is_numeric($code[1] ?? null) && (int) $code[1] > 0
+				&& \preg_match('/^[1-9]\d*(?::[1-9]\d*)?(?:,[1-9]\d*(?::[1-9]\d*)?)*$/D', (string) ($code[3] ?? ''))) {
+				return ['uidValidity' => (int) $code[1], 'uids' => (string) $code[3]];
+			}
+		}
+		return null;
 	}
 
 	/**

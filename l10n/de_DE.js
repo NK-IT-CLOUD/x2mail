@@ -61,7 +61,7 @@ OC.L10N.register(
     "Open X2Mail to connect" : "X2Mail öffnen zum Verbinden",
     "No unread mail" : "Keine ungelesenen E-Mails",
     "Settings" : "Einstellungen",
-    "Identities & Signatures" : "Identitäten & Signaturen",
+    "Identities & Signatures" : "Absenderprofile & Signaturen",
     "Manage sender addresses, display names, reply-to and signatures." : "Absenderadressen, Anzeigenamen, Antwortadresse und Signaturen verwalten.",
     "General" : "Allgemein",
     "Menu title" : "Menü-Titel",

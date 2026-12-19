@@ -10,10 +10,8 @@ class NextcloudAddressBook implements AddressBookInterface
 
 	private ?\OCP\Contacts\IManager $cm = null;
 	private ?object $cardDavBackend = null;
-	private string $addressBookKey = '';
 	private int $addressBookId = 0;
 	private string $sEmail = '';
-	private ?array $userBookKeys = null;
 	private ?array $bookKeyToName = null;
 
 	/**
@@ -40,31 +38,35 @@ class NextcloudAddressBook implements AddressBookInterface
 		return true;
 	}
 
+	public function CanWrite(): bool
+	{
+		return $this->getDefaultAddressBookId() > 0;
+	}
+
 	public function Export(string $sType = 'vcf'): bool
 	{
-		if ('vcf' !== $sType) {
+		$id = $this->getDefaultAddressBookId();
+		if (!$id) {
 			return false;
 		}
-
-		$cm = $this->getManager();
-		if (!$cm) {
+		try {
+			$cards = $this->personalCards($id);
+			return \X2Mail\Engine\Providers\AddressBook\Utils::exportCards(\array_column($cards, 'carddata'), $sType);
+		} catch (\Throwable $e) {
+			$this->logException($e);
 			return false;
 		}
+	}
 
-		$results = $this->filterUserContacts(
-			$cm->search('', ['FN'], ['limit' => 10000])
-		);
-
-		foreach ($results as $contact) {
-			if (!empty($contact['UID'])) {
-				$vCard = $this->contactToVCard($contact);
-				if ($vCard) {
-					echo $vCard->serialize();
-				}
-			}
+	// Some backends return only resource metadata in the collection listing.
+	private function personalCards(int $id): array
+	{
+		$backend = $this->getCardDavBackend();
+		$cards = $backend->getCards($id);
+		if ($cards && !isset($cards[0]['carddata'])) {
+			$cards = $backend->getMultipleCards($id, \array_column($cards, 'uri'));
 		}
-
-		return true;
+		return $cards;
 	}
 
 	public function ContactSave(Contact $oContact): bool
@@ -120,7 +122,7 @@ class NextcloudAddressBook implements AddressBookInterface
 		// IDs are crc32 hashes of UIDs. We need to find the matching URI.
 		// Get all cards and match by crc32(UID).
 		$ok = true;
-		$cards = $backend->getCards($bookId);
+		$cards = $this->personalCards($bookId);
 		foreach ($aContactIds as $targetId) {
 			$found = false;
 			foreach ($cards as $card) {
@@ -164,6 +166,7 @@ class NextcloudAddressBook implements AddressBookInterface
 		// Cap at 10000 as safety bound for large address books.
 		$allResults = $cm->search($sSearch, ['FN', 'EMAIL', 'NICKNAME', 'TEL'], ['limit' => 10000]);
 
+		$allResults = \array_filter($allResults, static fn($row) => !empty($row['UID']));
 		$iResultCount = \count($allResults);
 		$sliced = \array_slice($allResults, $iOffset, $iLimit);
 
@@ -350,18 +353,6 @@ class NextcloudAddressBook implements AddressBookInterface
 		return $this->cm;
 	}
 
-	/**
-	 * Get keys of user-owned (non-system) address books for in-memory filtering.
-	 * Does NOT mutate the shared IManager singleton.
-	 */
-	private function getUserBookKeys(): array
-	{
-		if (null === $this->userBookKeys) {
-			$this->loadUserBooks();
-		}
-		return $this->userBookKeys;
-	}
-
 	private function getBookName(string $key): string
 	{
 		if (null === $this->bookKeyToName) {
@@ -372,68 +363,19 @@ class NextcloudAddressBook implements AddressBookInterface
 
 	private function loadUserBooks(): void
 	{
-		$this->userBookKeys = [];
 		$this->bookKeyToName = [];
 		$cm = $this->getManager();
 		if ($cm) {
 			foreach ($cm->getUserAddressBooks() as $book) {
 				$key = $book->getKey();
 				$this->bookKeyToName[$key] = $book->getDisplayName();
-				if (!$book->isSystemAddressBook()) {
-					$this->userBookKeys[] = $key;
-				}
 			}
 		}
-	}
-
-	/**
-	 * Filter search results to user-owned address books only (in-memory, no singleton mutation).
-	 * If no user-owned books exist, returns empty to avoid leaking system/global contacts.
-	 */
-	private function filterUserContacts(array $results): array
-	{
-		$keys = $this->getUserBookKeys();
-		if (!$keys) {
-			return [];
-		}
-		return \array_values(
-			\array_filter($results, fn($c) => \in_array($c['addressbook-key'] ?? '', $keys))
-		);
-	}
-
-	private function getDefaultAddressBookKey(): string
-	{
-		if ($this->addressBookKey) {
-			return $this->addressBookKey;
-		}
-
-		$cm = $this->getManager();
-		if (!$cm) {
-			return '';
-		}
-
-		$books = $cm->getUserAddressBooks();
-
-		// Prefer first non-system addressbook (typically "Contacts")
-		foreach ($books as $book) {
-			if (!$book->isSystemAddressBook()) {
-				$this->addressBookKey = $book->getKey();
-				return $this->addressBookKey;
-			}
-		}
-
-		// Fallback: first available
-		foreach ($books as $book) {
-			$this->addressBookKey = $book->getKey();
-			return $this->addressBookKey;
-		}
-
-		return '';
 	}
 
 	private function ncContactToContact(array $ncContact): ?Contact
 	{
-		if (empty($ncContact['UID']) || empty($ncContact['EMAIL'])) {
+		if (empty($ncContact['UID'])) {
 			return null;
 		}
 
@@ -443,15 +385,7 @@ class NextcloudAddressBook implements AddressBookInterface
 		}
 
 		$contact = new Contact();
-		// SM expects numeric id (JS typeCasts to number).
-		// Use NC id if numeric, otherwise generate stable int from UID hash.
-		$ncId = $ncContact['id'] ?? '';
-		if ($ncId && \is_numeric($ncId)) {
-			$contact->id = (string) $ncId;
-		} else {
-			// CRC32 gives a stable 32-bit int from the UID string
-			$contact->id = (string) \abs(\crc32((string) $ncContact['UID']));
-		}
+		$contact->id = (string) \abs(\crc32((string) $ncContact['UID']));
 		$contact->IdContactStr = (string) $ncContact['UID'];
 		$contact->setVCard($vCard);
 

@@ -2,43 +2,28 @@
 <info xmlns:xsi= "http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://apps.nextcloud.com/schema/apps/info.xsd">
 	<id>x2mail</id>
 	<name>X2Mail</name>
-	<summary>Webmail for Nextcloud that signs in to your mailbox with the SSO token, without a mail password</summary>
-	<description><![CDATA[X2Mail is webmail for Nextcloud with native SSO.
+	<summary>Webmail for Nextcloud with OpenID Connect sign-in and OAuth 2.0 mail access</summary>
+	<description><![CDATA[X2Mail is webmail with single sign-on. Open your existing mailbox in Nextcloud with the OpenID Connect login you already use, without a mail password.
 
-Log in to Nextcloud through your OIDC provider and open Email. X2Mail passes your OIDC token to the mail server via OAuth2 (OAUTHBEARER/XOAUTH2), so users never enter a separate mail password or see a second login form.
+You need an OpenID Connect identity provider and a mail server that accepts OAuth 2.0 access tokens for both IMAP and SMTP submission. Your provider signs you in. Your mail server stores and delivers your messages. X2Mail has no password fallback.
 
-X2Mail uses Nextcloud's own APIs. It needs no external services and no database of its own.
+Write a reply while keeping the original message in view. Move or expand the composer, switch sender identities and return to automatically saved drafts. On a phone, open a message and navigate back to the list.
 
-### Nextcloud integration
-- Contacts: read, create and edit contacts in all your Nextcloud address books
-- Files: attach files from Nextcloud Files, save emails and attachments there
-- Calendar: add ICS invitations to your calendar, with a warning if the event already exists
-- Dashboard: widget for unread mail, with automatic OIDC token refresh
-- Search: find emails through Nextcloud Unified Search
-- SSO: IMAP access with your OIDC login instead of stored credentials
+### Work with your Nextcloud apps
+- Open messages from the Dashboard and Unified Search.
+- Look up recipients, edit contacts and add senders to your address book.
+- Attach files from Nextcloud or save attachments to Files.
+- With Calendar enabled, import an event from an email in your local time zone. Saving a copy sends no response to the organizer.
+- Create server-side filters when ManageSieve is available.
 
-### Features
-- SSO without extra configuration in X2Mail: OAUTHBEARER and XOAUTH2 are detected automatically and the token is refreshed before it expires
-- Nextcloud admins manage X2Mail in the Nextcloud settings, without a separate admin password
-- Setup wizard with preflight checks for IMAP, SMTP and OIDC, plus token diagnostics
-- Nextcloud theme with light and dark mode
-- Server-side mail filters (Sieve)
-- Multiple sender identities
-- OpenPGP and S/MIME
-- Command line: `occ x2mail:setup`, `occ x2mail:status`
+### Before installing
+- Use Nextcloud 33–35 with 64-bit PHP 8.3 or later and the user_oidc app.
+- Make sure the email address from your identity provider matches an existing mailbox.
+- Enable OAUTHBEARER or XOAUTH2 on both mail services. The mail server must trust the token issuer and accept the token’s audience.
 
-### Setup
-```
-occ x2mail:setup --imap-host mail.example.com --domain example.com --sieve
-```
-
-### Requirements
-- Nextcloud 33 to 35, PHP 8.3+
-- Mail server with OAuth2 SASL (OAUTHBEARER) on IMAP and SMTP submission; tested with Dovecot 2.4+ with Postfix, and with Stalwart 0.16+
-- `user_oidc` with an OIDC provider; tested with Keycloak
-
+Administrators can configure the mail server and test their own mailbox in the X2Mail setup wizard.
 	]]></description>
-	<version>0.10.0</version>
+	<version>0.11.0</version>
 	<licence>AGPL-3.0-or-later</licence>
 	<author homepage="https://github.com/NK-IT-CLOUD/x2mail">NK-IT Dev</author>
 	<namespace>X2Mail</namespace>
@@ -52,8 +37,12 @@ occ x2mail:setup --imap-host mail.example.com --domain example.com --sieve
 	<bugs>https://github.com/NK-IT-CLOUD/x2mail/issues</bugs>
 	<repository type="git">https://github.com/NK-IT-CLOUD/x2mail</repository>
 	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-inbox.png</screenshot>
-	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-wizard.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-compose.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-contacts.png</screenshot>
 	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-calendar.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-mobile.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-filters.png</screenshot>
+	<screenshot>https://raw.githubusercontent.com/NK-IT-CLOUD/x2mail/main/img/screenshot-wizard.png</screenshot>
 	<dependencies>
 		<php min-version="8.3" min-int-size="64" />
 		<lib>mbstring</lib>

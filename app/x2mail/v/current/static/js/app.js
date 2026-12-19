@@ -1265,7 +1265,7 @@
 				useCheckboxesInList: 1,
 				listGrouped: 0,
 				showNextMessage: 0,
-				allowDraftAutosave: 1,
+
 				useThreads: 0,
 				threadAlgorithm: '',
 				replySameFolder: 0,
@@ -1322,7 +1322,7 @@
 				'UseCheckboxesInList',
 				'listGrouped',
 				'showNextMessage',
-				'AllowDraftAutosave',
+
 				'useThreads',
 				'threadAlgorithm',
 				'ReplySameFolder',
@@ -1411,6 +1411,12 @@
 					onReady.forEach(fn => fn());
 				}, 1);
 			}
+		}
+
+		onInput(callback) {
+			// Squire emits its own input event for history changes. SquireUI
+			// also forwards plain-text input through this same subscription.
+			this.onReady(() => this.editor.on('input', callback));
 		}
 
 		blurTrigger() {
@@ -1537,6 +1543,23 @@
 		turndown = new TurndownService(),
 
 		htmlre = /[&<>"']/g,
+		// Calendar mail references these static Nextcloud assets by absolute URL.
+		// Substitute local glyphs even when the sender is on a different server.
+		calendarGlyph = url => {
+			const key = /^https?:\/\/[^/?#]+\/(?:[^/?#]+\/)*core\/img\/caldav\/(title|time|location|description|organizer|attendees|link)\.png$/.exec(url)?.[1];
+			if (!key) return '';
+			const paths = {
+				title:'M4 5h16M12 5v15M8 20h8',
+				time:'M12 3a9 9 0 1 0 .01 0M12 7v5l4 2',
+				location:'M12 22S5 15 5 9a7 7 0 1 1 14 0c0 6-7 13-7 13ZM12 6a3 3 0 1 0 .01 0',
+				description:'M4 5h16M4 10h16M4 15h16M4 20h10',
+				organizer:'M12 3a4 4 0 1 0 .01 0M4 21a8 7 0 0 1 16 0',
+				attendees:'M9 4a3 3 0 1 0 .01 0M2 20a7 6 0 0 1 14 0M16 4a3 3 0 0 1 0 6M18 14q4 1 4 6',
+				link:'M9 15l6-6M7 12l-2 2a4 4 0 0 0 6 6l2-2M11 6l2-2a4 4 0 0 1 6 6l-2 2'
+			};
+			return 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24"><path stroke="#738397" stroke-width="2" stroke-linecap="round" fill="none" d="'+paths[key]+'"/></svg>');
+		},
+
 		httpre = /^(https?:)?\/\//i,
 		// CSS that makes the browser fetch a resource. A backslash may hide one behind an escape: u\72l(
 		cssFetchRe = /\\|(url|image|image-set|cross-fade|element|src)\s*\(/i,
@@ -2036,6 +2059,7 @@
 				}
 				*/
 
+				oStyle.removeProperty('min-width');
 				let skipStyle = false;
 				if (isMsg) {
 					value = isMsg && delAttribute('src');
@@ -2049,7 +2073,7 @@
 								setAttribute('data-x-src-cid', value);
 								attachment = findAttachmentByCid(value);
 								if (attachment?.download) {
-									oElement.src = attachment.linkPreview();
+									if (!/^image\/svg\+xml(?:;|$)/i.test(attachment.mimeType)) oElement.src = attachment.linkPreview();
 									oElement.title += ' ('+attachment.fileName+')';
 									attachment.isInline(true);
 									attachment.isLinked(true);
@@ -2080,14 +2104,20 @@
 							}
 							else if (httpre.test(value))
 							{
-								let src = stripTracking(value);
-								if (src != value) {
-									result.tracking = true;
-									setAttribute('data-x-src-tracking', value);
+								const glyph = calendarGlyph(value);
+								if (glyph) {
+									oElement.src = glyph;
+									oStyle.minWidth = oStyle.minHeight = '16px';
+								} else {
+									let src = stripTracking(value);
+									if (src != value) {
+										result.tracking = true;
+										setAttribute('data-x-src-tracking', value);
+									}
+									setAttribute('data-x-src', src);
+									result.hasExternals = true;
+									oElement.alt || (oElement.alt = src.replace(/^.+\/([^/?]+).*$/, '$1').slice(-20));
 								}
-								setAttribute('data-x-src', src);
-								result.hasExternals = true;
-								oElement.alt || (oElement.alt = src.replace(/^.+\/([^/?]+).*$/, '$1').slice(-20));
 							}
 							else if (value.startsWith('data:image/'))
 							{
@@ -2128,7 +2158,6 @@
 	*/
 					oStyle.removeProperty('behavior');
 					oStyle.removeProperty('cursor');
-					oStyle.removeProperty('min-width');
 
 					const
 						urls_remote = [], // 'data-x-style-url'
@@ -4140,7 +4169,10 @@
 								vmDom.style.zIndex = 3001 + (visiblePopups.size * 2);
 								// Closed on transitionend only: reopened while it fades out it is still open,
 								// and showModal() on an open dialog throws
-								vmDom.open || vmDom.showModal();
+								if (!vmDom.open) {
+									if (vm.modeless) vmDom.show();
+									else vmDom.showModal();
+								}
 								if (vmDom.backdrop) {
 									vmDom.backdrop.style.zIndex = 3000 + (visiblePopups.size * 2);
 								}
@@ -4153,7 +4185,8 @@
 							} else {
 								visiblePopups.delete(vm);
 								vm.onHide?.();
-								vm.keyScope.unset();
+								if (vm.modeless) keyScope(AppUserStore.focusedState());
+								else vm.keyScope.unset();
 								vmDom.classList.remove('animate'); // trigger the transitions
 							}
 							arePopupsVisible(0 < visiblePopups.size);
@@ -4213,7 +4246,7 @@
 			if (screenName && fireEvent('x2m-show-screen', screenName + (subPart ?  '/' + subPart : ''), 1)) {
 				// Close all popups
 				for (let vm of visiblePopups) {
-					vm.tryToClose();
+					if (!vm.modeless || screenName !== 'mailbox') vm.tryToClose();
 				}
 
 				let vmScreen = screen(screenName);
@@ -4353,7 +4386,10 @@
 	AppUserStore.focusedState.subscribe(value => {
 		['FolderList','MessageList','MessageView'].forEach(name => {
 			if (name === value) {
-				arePopupsVisible() || keyScope(value);
+				const [popup] = visiblePopups;
+				if (!popup || (visiblePopups.size === 1 && popup.modeless && !popup.viewModelDom.contains(doc.activeElement))) {
+					keyScope(value);
+				}
 				ThemeStore.isMobile() && leftPanelDisabled('FolderList' !== value);
 			}
 			elementById('V-Mail'+name).classList.toggle('focused', name === value);
@@ -5125,6 +5161,9 @@
 			super('Ask');
 
 			addObservablesTo(this, {
+				heading: '',
+				icon: 'warning',
+				destructive: false,
 				askDesc: '',
 				yesButton: '',
 				noButton: '',
@@ -5142,26 +5181,40 @@
 			this.focusOnShow = true;
 		}
 
-		yesClick() {
-			this.close();
+		static confirm(title, accept, detail, action, icon = 'warning') {
+			if (this.hidden()) this.showModal([detail, action, null, true, 0, accept, {title, icon}]);
+		}
 
-			isFunction(this.fYesAction) && this.fYesAction(this);
+		static discard(action) {
+			this.confirm(i18n('WORKSPACE/DISCARD_ASK'), 'WORKSPACE/DISCARD', i18n('POPUPS_ASK/DISCARD_DETAIL'), action);
+		}
+
+		static deleteMessages(count, action, draft = false) {
+			const key = draft ? 'DELETE_DRAFT' : count === 1 ? 'DELETE_ONE' : 'DELETE_MANY';
+			this.confirm(i18n('POPUPS_ASK/' + key, {COUNT: count}), 'POPUPS_ASK/DELETE_ACTION',
+				i18n('POPUPS_ASK/NO_UNDO'), action, 'trash');
+		}
+
+		respond(action) {
+			if (!this.modalVisible()) return;
+			this.fYesAction = this.fNoAction = null;
+			this.close();
+			if (isFunction(action)) action(this);
+			this.passphrase('');
+		}
+
+		yesClick() {
+			this.respond(this.fYesAction);
 		}
 
 		noClick() {
-			this.close();
-
-			isFunction(this.fNoAction) && this.fNoAction(this);
+			this.respond(this.fNoAction);
 		}
 
-		/**
-		 * @param {string} sAskDesc
-		 * @param {Function=} fYesFunc
-		 * @param {Function=} fNoFunc
-		 * @param {boolean=} focusOnShow = true
-		 * @returns {void}
-		 */
-		onShow(sAskDesc, fYesFunc = null, fNoFunc = null, focusOnShow = true, ask = 0, btnText = '') {
+		onShow(sAskDesc, fYesFunc = null, fNoFunc = null, focusOnShow = true, ask = 0, btnText = '', options = null) {
+			this.heading(options?.title || i18n(ask ? 'POPUPS_ASK/PASSPHRASE' : 'GLOBAL/ARE_YOU_SURE'));
+			this.icon(options?.icon || (ask ? 'lock' : 'warning'));
+			this.destructive(!!options);
 			this.askDesc(sAskDesc || '');
 			this.askUsername(ask & 2);
 			this.askPass(ask & 1);
@@ -5170,11 +5223,11 @@
 			this.passphrase('');
 			this.remember(true);
 			this.yesButton(i18n(btnText || 'GLOBAL/YES'));
-			this.noButton(i18n(ask ? 'GLOBAL/CANCEL' : 'GLOBAL/NO'));
+			this.noButton(i18n(ask || options ? 'GLOBAL/CANCEL' : 'GLOBAL/NO'));
 			this.fYesAction = fYesFunc;
 			this.fNoAction = fNoFunc;
 			this.focusOnShow = focusOnShow
-				? (ask ? 'input[type="'+(ask&2?'text':'password')+'"]' : '.buttonYes')
+				? (ask ? 'input[type="'+(ask&2?'text':'password')+'"]' : '.buttonNo')
 				: '';
 		}
 
@@ -5187,18 +5240,12 @@
 			return false;
 		}
 
-		onBuild() {
-	//		shortcuts.add('tab', 'shift', 'Ask', () => {
-			shortcuts.add('tab,arrowright,arrowleft', '', 'Ask', () => {
-				let yes = this.querySelector('.buttonYes'),
-					no = this.querySelector('.buttonNo');
-				if (yes.matches(':focus')) {
-					no.focus();
-					return false;
-				} else if (no.matches(':focus')) {
-					yes.focus();
-					return false;
-				}
+		onBuild(dom) {
+			dom.setAttribute('aria-labelledby', 'ask-title');
+			dom.setAttribute('aria-describedby', 'ask-detail');
+			dom.addEventListener('cancel', event => {
+				event.preventDefault();
+				this.tryToClose();
 			});
 		}
 	}
@@ -5282,7 +5329,7 @@
 							if (isPrivate) {
 								key.password = async btnTxt => {
 									const pass = await Passphrases.ask(key,
-										'GnuPG key<br>' + key.id + ' ' + key.emails[0],
+										'GnuPG key\n' + key.id + ' ' + key.emails[0],
 										btnTxt
 									);
 									pass && pass.remember && Passphrases.handle(key, pass.password);
@@ -5495,7 +5542,7 @@
 			}
 			const key = privateKey.id,
 				pass = await Passphrases.ask(privateKey,
-					'OpenPGP.js key<br>' + key + ' ' + privateKey.emails[0],
+					'OpenPGP.js key\n' + key + ' ' + privateKey.emails[0],
 					'CRYPTO/'+btnTxt
 				);
 			if (pass) {
@@ -6311,6 +6358,53 @@ body > * {
 <body></body>
 </html>`,
 
+		// Raw/View deliberately serves SVG as a download. Decode only a bounded
+		// local MIME part in image mode and put raster pixels in the message.
+		inlineLogo = async attachment => {
+			const limit = 256 * 1024;
+			if (!attachment.download || attachment.url || attachment.estimatedSize > limit) return;
+			const response = await fetch(attachment.linkPreview(), {mode:'same-origin', redirect:'error'});
+			if (!response.ok || +response.headers.get('Content-Length') > limit) return;
+			const reader = response.body.getReader(), chunks = [];
+			let size = 0;
+			for (;;) {
+				const {done,value} = await reader.read();
+				if (done) break;
+				size += value.length;
+				if (size > limit) {
+					await reader.cancel();
+					return;
+				}
+				chunks.push(value);
+			}
+			const image = new Image();
+			image.src = await new Promise((resolve,reject) => {
+				const file = new FileReader();
+				file.onload = () => resolve(file.result);
+				file.onerror = reject;
+				file.readAsDataURL(new Blob(chunks, {type:'image/svg+xml'}));
+			});
+			await image.decode();
+			const canvas = document.createElement('canvas');
+			const scale = Math.min(1, 1024 / Math.max(image.naturalWidth, image.naturalHeight));
+			canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+			canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+			canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+			return canvas.toDataURL();
+		},
+
+		renderInlineLogos = (body, attachments) => {
+			const previews = new Map();
+			body.querySelectorAll('img[data-x-src-cid]:not([src])').forEach(node => {
+				const part = attachments.findByCid(node.dataset.xSrcCid);
+				if (!part || !/^image\/svg\+xml(?:;|$)/i.test(part.mimeType)) return;
+				if (!previews.has(part)) previews.set(part, inlineLogo(part).catch(() => null));
+				previews.get(part).then(src => {
+					if (src && body.contains(node)) node.src = src;
+				});
+			});
+		},
+
 		msgHtml = msg => cleanHtml(msg.html(), msg.attachments(), '#x2m-msg-' + msg.hash),
 
 		toggleTag = (message, keyword) => {
@@ -6510,8 +6604,17 @@ body > * {
 			});
 
 			addComputablesTo(this, {
-				attachmentIconClass: () =>
-					this.encrypted() ? 'icon-lock' : FileInfo.getAttachmentsIconClass(this.attachments()),
+				statusIcon: () => {
+					if (this.encrypted()) return 'lock';
+					if (this.pgpSigned() || this.smimeSigned()) return 'seal';
+					const icon = FileInfo.getAttachmentsIconClass(this.attachments());
+					return icon === 'icon-file-certificate' ? 'certificate' : icon ? 'paperclip' : null;
+				},
+				signatureVerified: () => {
+					const pgp = this.pgpSigned(), smime = this.smimeSigned();
+					return !!(pgp || smime) && (!pgp || pgp.success === true)
+						&& (!smime || (smime.success === true && smime.trusted === true));
+				},
 				attachmentChips: () => attachmentChipsOf(this.attachments()),
 				threadsLen: () => rl.app.messageList.threadUid() ? 0 : this.threads().length,
 				threadUnseenLen: () => rl.app.messageList.threadUid() ? 0 : this.threadUnseen().length,
@@ -6758,6 +6861,7 @@ body > * {
 					this.hasTracking(!!result.tracking);
 					this.linkedData(result.linkedData);
 					body.innerHTML = result.html;
+					renderInlineLogos(body, this.attachments());
 					if (!this.isSpam && FolderUserStore.spamFolder() != this.folder) {
 						if ('always' === SettingsUserStore.viewImages()) {
 							this.showExternalImages();
@@ -6778,6 +6882,7 @@ body > * {
 					this.hasImages(false);
 				}
 				body.classList.toggle('html', html);
+				body.classList.toggle('sender-colors', html && !SettingsUserStore.removeColors());
 				body.classList.toggle('plain', !html);
 				this.isHtml(html);
 				return true;
@@ -7518,6 +7623,50 @@ body > * {
 		}
 	};
 
+	// IMAP assigns new UIDs on MOVE. Only offer a return trip for a confirmed mapping.
+	function trashNotice(source, trash, destination) {
+		const notice = createElement('div', {class:'trash-notice', role:'status'});
+		notice.textContent = i18n('POPUPS_ASK/TRASHED');
+		if (destination?.uidValidity && destination.uids) {
+			const undo = createElement('button', {type:'button'});
+			undo.textContent = i18n('POPUPS_ASK/UNDO');
+			undo.addEventListener('click', () => {
+				notice.remove();
+				Remote.request('MessageMove', error => {
+					if (error) {
+						alert(getNotification(error));
+					} else {
+						// Close the reader when it shows a message that just left the Trash.
+						const shown = MessageUserStore.message();
+						if (shown?.folder === trash && destination.uids.split(',').some(part => {
+							const [from, to = from] = part.split(':').map(Number);
+							const uid = Number(shown.uid);
+							return uid >= Math.min(from, to) && uid <= Math.max(from, to);
+						})) MessageUserStore.message(null);
+					}
+					for (const folder of [trash, source]) {
+						setFolderETag(folder, '');
+						folderInformation(folder);
+					}
+				}, {fromFolder: trash, toFolder: source, uids: destination.uids, uidValidity: destination.uidValidity});
+			}, {once:true});
+			notice.append(undo);
+		}
+		let timer;
+		const pause = () => clearTimeout(timer),
+			resume = () => {
+				pause();
+				timer = setTimeout(() => notice.remove(), 8000);
+			};
+		notice.addEventListener('pointerenter', pause);
+		notice.addEventListener('pointerleave', resume);
+		notice.addEventListener('focusin', pause);
+		notice.addEventListener('focusout', resume);
+		appEl.querySelector(':scope > .trash-notice')?.remove();
+		appEl.append(notice);
+		resume();
+	}
+
 	/**
 	 * @param {string} fromFolderFullName
 	 * @param {Set} oUids
@@ -7548,12 +7697,19 @@ body > * {
 					setFolderETag(FolderUserStore.currentFolderFullName(), '');
 					alert(getNotification(iError));
 				} else if (FolderUserStore.currentFolder()) {
+					if (toFolder && toFolderFullName === trashFolder && !copy) {
+						trashNotice(fromFolderFullName, trashFolder, oData.destination);
+					}
 					if (2 === arrayLength(oData.Result)) {
 						setFolderETag(oData.Result[0], oData.Result[1]);
 					} else {
 						setFolderETag(FolderUserStore.currentFolderFullName(), '');
 					}
 
+					if (FolderUserStore.currentFolderFullName() !== fromFolderFullName) {
+						if (FolderUserStore.currentFolderFullName() === toFolderFullName) MessagelistUserStore.reload(false, true);
+						return;
+					}
 					MessagelistUserStore.count(MessagelistUserStore.count() - oUids.size);
 					if (page > MessagelistUserStore.pageCount()) {
 						setPage = MessagelistUserStore.pageCount();
@@ -7618,6 +7774,11 @@ body > * {
 					MessagelistUserStore.remove(item);
 				});
 			}
+		}
+
+		// A conversation can show a message outside the currently loaded rows.
+		if (!copy && currentMessage?.folder === fromFolderFullName && oUids.has(currentMessage.uid)) {
+			MessageUserStore.message(null);
 		}
 
 		if (toFolderFullName) {
@@ -8631,12 +8792,12 @@ body > * {
 				icon: () => {
 					switch (this.type())
 					{
-						case 1: return '📥'; // FolderType.Inbox
-						case 2: return '📧'; // FolderType.Sent icon-paper-plane
-						case 3: return '🗎'; // FolderType.Drafts
-						case 4: return '⚠'; // FolderType.Junk
-						case 5: return '🗑'; // FolderType.Trash
-						case 6: return '🗄'; // FolderType.Archive
+						case FolderType.Inbox: return 'inbox';
+						case FolderType.Sent: return 'sent';
+						case FolderType.Drafts: return 'draft';
+						case FolderType.Junk: return 'spam';
+						case FolderType.Trash: return 'trash';
+						case FolderType.Archive: return 'archive';
 					}
 					return null;
 				},
@@ -8690,16 +8851,6 @@ body > * {
 				type && 'mail' != type && folder.kolabType(type);
 			}
 			return folder;
-		}
-
-		/**
-		 * @returns {string}
-		 */
-		collapsedCss() {
-			return 'e-collapsed-sign ' + (this.hasVisibleSubfolders()
-				? (this.collapsed() ? 'icon-right-mini' : 'icon-down-mini')
-				: 'icon-none'
-			);
 		}
 	}
 
@@ -9101,6 +9252,14 @@ body > * {
 			this.submitError('');
 			if (identity) {
 				this.edit(true);
+				// Keep unsaved edits out of the sender list and the composer.
+				const draft = new IdentityModel();
+				for (const key of Object.keys(draft)) {
+					if (ko.isObservable(draft[key]) && !ko.isComputed(draft[key]) && ko.isObservable(identity[key])) {
+						draft[key](identity[key]());
+					}
+				}
+				identity = draft;
 			} else {
 				this.edit(false);
 				identity = new IdentityModel;
@@ -9110,15 +9269,14 @@ body > * {
 		}
 
 		afterShow() {
-			this.identity().id() ? this.labelFocused(true) : this.nameFocused(true);
+			this.viewModelDom.querySelector('#identityform').scrollTop = 0;
+			if (!ThemeStore.isMobile()) this.nameFocused(true);
 		}
 
 		onClose() {
 			if (!this.identity().exists()) {
-				showScreenPopup(AskPopupView, [
-					i18n('POPUPS_ASK/DESC_WANT_CLOSE_THIS_WINDOW'),
-					() => this.close()
-				]);
+				AskPopupView.confirm(i18n('POPUPS_ASK/DESC_WANT_CLOSE_THIS_WINDOW'), 'GLOBAL/CLOSE',
+					i18n('POPUPS_ASK/DISCARD_DETAIL'), () => this.close());
 				return false;
 			}
 		}
@@ -9432,6 +9590,7 @@ body > * {
 			} else {
 				popup || MessageUserStore.loading(true);
 				Remote.message((iError, oData/*, bCached*/) => {
+					if (!popup && !detached && MessageUserStore.message() !== oMessage) return;
 					if (iError) {
 						if (Notifications.RequestAborted !== iError && !popup) {
 							MessageUserStore.message(null);
@@ -9469,17 +9628,6 @@ body > * {
 
 	leftPanelDisabled.subscribe(value => value && moveAction(0));
 	moveAction.subscribe(value => value && leftPanelDisabled(false));
-
-	const ContactUserStore = koArrayWithDestroy();
-
-	ContactUserStore.loading = ko.observable(false).extend({ debounce: 200 });
-	ContactUserStore.importing = ko.observable(false).extend({ debounce: 200 });
-
-	// Also used by Selector
-	ContactUserStore.hasChecked = koComputable(
-		// Issue: not all are observed?
-		() => !!ContactUserStore.find(item => item.checked())
-	);
 
 	const SMimeUserStore = koArrayWithDestroy();
 
@@ -10445,13 +10593,6 @@ body > * {
 			this.jCard = ['vcard',[]];
 
 			addObservablesTo(this, {
-				// Also used by Selector
-				focused: false,
-				selected: false,
-				checked: false,
-				sendToAll: true,
-
-				deleted: false,
 				readOnly: false,
 				addressBookName: '',
 
@@ -10479,13 +10620,13 @@ body > * {
 			this.adr   = ko.observableArray();
 
 			addComputablesTo(this, {
-				fullName: () => [this.namePrefix(), this.givenName(), this.middleName(), this.surName()].join(' ').trim(),
+				fullName: () => [this.namePrefix(), this.givenName(), this.middleName(), this.surName()].filter(Boolean).join(' ').trim(),
 
 				display: () => {
 					let a = this.fullName(),
 						b = this.email()[0]?.value(),
 						c = this.nickname();
-					return a || b || c;
+					return a || this.formattedName || c || this.org() || b || '—';
 				}
 	/*
 				fullName: {
@@ -10551,6 +10692,15 @@ body > * {
 				contact.encryptpref(props?.params.encryptpref || 'Ask');
 	//			contact.encryptpref(props?.params.allowed || 'PGP/INLINE,PGP/MIME,S/MIME,S/MIMEOpaque');
 
+				contact.sourceJson = json;
+				contact.groups = json.groups || [];
+				// Only inline raster photos. Remote PHOTO URLs must never track a user opening the book.
+				const photo = jCard.getOne('photo')?.value;
+				const embedded = typeof photo === 'string' && /^data:image\/(?:png|jpe?g|gif|webp);base64,[a-z0-9+/]+=*$/i.test(photo)
+					? 'url("' + photo + '")' : '';
+				const pictures = embedded ? [] : contact.email().map(entry => avatarImage(entry.value()));
+				contact.avatar = koComputable(() => embedded || pictures.map(image => image()).find(Boolean) || '');
+				contact.initials = contact.display().split(/\s+/).slice(0, 2).map(word => word[0]).join('').toUpperCase();
 				contact.cardUid = json.cardUid;
 				contact.cardUri = json.cardUri;
 				contact.revision = json.revision;
@@ -10567,8 +10717,6 @@ body > * {
 	//			type: prop.params.type
 			});
 
-			if (this.sendToAllDisplayStatus())
-				document.getElementById('send-to-all').style.display = 'block';
 		}
 
 		addTel() {
@@ -10585,15 +10733,6 @@ body > * {
 				value: ko.observable('')
 	//			type: prop.params.type
 			});
-		}
-
-		addNickname() {
-			// home, work
-			this.nickname() || this.nickname('');
-		}
-
-		addNote() {
-			this.note() || this.note('');
 		}
 
 		editorValues() {
@@ -10657,7 +10796,7 @@ body > * {
 			}
 
 			['email', 'tel', 'url'].forEach(field => {
-				let values = this[field].map(item => item.value());
+				let values = this[field]().map(item => item.value());
 				jCard.get(field).forEach(prop => {
 					let i = values.indexOf(prop.value);
 					if (0 > i || !prop.value) {
@@ -10684,339 +10823,273 @@ body > * {
 			};
 		}
 
-		/**
-		 * @return string
-		 */
-		lineAsCss() {
-			return (this.selected() ? 'selected' : '')
-				+ (this.deleted() ? ' deleted' : '')
-				+ (this.checked() ? ' checked' : '')
-				+ (this.focused() ? ' focused' : '');
-		}
-
-		sendToAllDisplayStatus() {
-			return this.email.length > 1
-		}
-
 	}
-
-	const
-		CONTACTS_PER_PAGE = 50,
-		ScopeContacts = 'Contacts';
-
-	let
-		bOpenCompose = false,
-		sComposeRecipientsField = '';
 
 	class ContactsPopupView extends AbstractViewPopup {
 		constructor() {
 			super('Contacts');
-
+			this.t = key => i18n('CONTACTS/AB_' + key);
+			this.rows = ko.observableArray();
+			this.selection = ko.observableArray();
+			this.sequence = 0;
 			addObservablesTo(this, {
-				search: '',
-				contactsCount: 0,
-
-				selectorContact: null,
-
-				importButton: null,
-
-				contactsPage: 1,
-
-				isSaving: false,
-
-				contact: null
+				screen: 'list', search: '', filterBy: 'ALL', current: null, draft: null,
+				writable: false, picker: false, pending: false, loading: false,
+				error: '', total: 0, file: null, preview: null, feedback: '', targetField: ''
 			});
-
-			this.contacts = ContactUserStore;
-
-			this.useCheckboxesInList = SettingsUserStore.useCheckboxesInList;
-
-			this.selector = new Selector(
-				ContactUserStore,
-				this.selectorContact,
-				null,
-				'.e-contact-item',
-				'.e-contact-item .checkboxItem'
-			);
-
-			this.selector.on('ItemSelect', contact => this.populateViewContact(contact));
-
-			this.selector.on('ItemGetUid', contact => contact ? contact.id() : '');
-
 			addComputablesTo(this, {
-				contactsPaginator: computedPaginatorHelper(
-					this.contactsPage,
-					() => Math.max(1, Math.ceil(this.contactsCount() / CONTACTS_PER_PAGE))
-				),
-
-				contactsCheckedOrSelected: () => {
-					const checked = ContactUserStore.filter(item => item.checked()),
-						selected = this.selectorContact();
-					return checked.length ? checked : (selected ? [selected] : []);
-				},
-
-				isBusy: () => ContactUserStore.importing() | ContactUserStore.loading()
-					| this.isSaving()
+				visibleRows: () => this.rows().filter(row =>
+					(this.filterBy() === 'ALL' || (this.filterBy() === 'PERSONAL' ? !row.readOnly() : row.groups.length))
+					&& (!this.picker() || row.email().length)),
+				more: () => this.rows().length < this.total(),
+				heading: () => this.picker() ? this.t('PICK') + ' · ' + this.targetField()
+					: this.screen() === 'edit' ? this.t(this.draft()?.id() ? 'EDIT' : 'NEW')
+					: this.t(this.screen() === 'tools' ? 'TOOLS' : 'BOOK')
 			});
-
-			this.search.subscribe(() => this.reloadContactList());
-
-			this.saveCommand = this.saveCommand.bind(this);
-
-			decorateKoCommands(this, {
-				deleteCommand: self => !self.isBusy() && 0 < self.contactsCheckedOrSelected().length,
-				newMessageCommand: self => !self.isBusy() && 0 < self.contactsCheckedOrSelected().length,
-				saveCommand: self => !self.isBusy() && !self.isSaving() && !!self.contact() && !self.contact().readOnly(),
-				syncCommand: self => !self.isBusy()
+			this.search.subscribe(() => {
+				if (!this.active) return;
+				this.sender = null;
+				++this.sequence;
+				clearTimeout(this.timer);
+				this.current(null);
+				this.feedback('');
+				this.screen('list');
+				this.rows([]);
+				this.total(0);
+				this.loading(true);
+				this.timer = setTimeout(() => this.load(), 200);
 			});
-		}
-
-		newContact() {
-			this.populateViewContact(new ContactModel);
-			this.selectorContact(null);
-		}
-
-		deleteCommand() {
-			const contacts = this.contactsCheckedOrSelected();
-			if (contacts.length) {
-				let selectorContact = this.selectorContact(),
-					uids = [],
-					count = 0;
-				contacts.forEach(contact => {
-					uids.push(contact.id());
-					if (selectorContact && selectorContact.id() === contact.id()) {
-						this.selectorContact(selectorContact = null);
-					}
-					contact.deleted(true);
-					++count;
-				});
-				Remote.request('ContactsDelete',
-					(iError, oData) => {
-						if (iError) {
-							alert(oData?.message || getNotification(iError));
-						} else {
-							const page = this.contactsPage();
-							if (page > Math.max(1, Math.ceil((this.contactsCount() - count) / CONTACTS_PER_PAGE))) {
-								this.contactsPage(page - 1);
-							}
-	//						contacts.forEach(contact => ContactUserStore.remove(contact));
-						}
-						this.reloadContactList();
-					}, {
-						uids: uids.join(',')
-					}
-				);
-			}
-		}
-
-		newMessageCommand() {
-			let aE = [],
-				recipients = {to:null,cc:null,bcc:null};
-
-			this.contactsCheckedOrSelected().forEach(oContact => {
-				if (oContact) {
-					let name = (oContact.givenName() + ' ' + oContact.surName()).trim(),
-						email,
-						addresses = oContact.email();
-					if (!oContact.sendToAll()) {
-						addresses = addresses.slice(0,1);
-					}
-					addresses.forEach(address => {
-						email = new EmailModel(address.value(), name);
-						email.valid() && aE.push(email);
-					});
-	/*
-			//		oContact.jCard.getOne('fn')?.notEmpty() ||
-					oContact.jCard.parseFullName({set:true});
-			//		let name = oContact.jCard.getOne('nickname'),
-					let name = oContact.jCard.getOne('fn'),
-						email = [oContact.jCard.getOne('email')];
-	*/
+			this.filterBy.subscribe(() => {
+				this.current(null);
+				this.screen('list');
+			});
+			this.openRow = row => {
+				this.current(row);
+				this.screen('detail');
+				this.error('');
+				const pane = this.viewModelDom?.querySelector('.ab-pane');
+				if (pane) pane.scrollTop = 0;
+			};
+			this.chosen = address => this.selection().some(item => item.email.toLowerCase() === address.toLowerCase());
+			this.toggleAddress = (row, address) => {
+				const item = new EmailModel(address, row.display());
+				if (this.chosen(address)) {
+					this.selection.remove(entry => entry.email.toLowerCase() === address.toLowerCase());
+				} else if (item.valid()) {
+					this.selection.push(item);
 				}
-			});
-
-			if (arrayLength(aE)) {
-				bOpenCompose = false;
-				this.close();
-				recipients[sComposeRecipientsField] = aE;
-				showMessageComposer([ComposeType.Empty, null, recipients.to, recipients.cc, recipients.bcc]);
-			}
-		}
-
-		clearSearch() {
-			this.search('');
-		}
-
-		saveCommand() {
-			this.saveContact(this.contact());
-		}
-
-		saveContact(contact, done) {
-			if (!contact?.hasChanges() || this.isSaving()) {
-				return;
-			}
-			this.isSaving(true);
-			Remote.request('ContactSave', (error, data) => {
-				this.isSaving(false);
-				if (error || !data?.Result?.ResultID) {
-					alert(i18n('CONTACTS/ERROR_SAVE_CONTACT'));
-					return;
+			};
+			this.write = address => {
+				const item = new EmailModel(address, this.current().display());
+				if (item.valid()) {
+					this.close();
+					showMessageComposer([ComposeType.Empty, null, [item]]);
 				}
-				contact.original = contact.editorValues();
-				if (this.contact() === contact) {
-					this.contact(null);
-					this.selectorContact(null);
-				}
-				this.reloadContactList();
-				done?.();
-			}, contact.toJSON());
+			};
+			this.copy = async value => {
+				try {
+					await navigator.clipboard.writeText(value);
+					this.feedback(this.t('COPIED'));
+				} catch { this.error(this.t('ERROR')); }
+			};
 		}
 
-		syncCommand() {
-			ContactUserStore.sync(iError => {
-				iError && alert(getNotification(iError));
-				this.reloadContactList(true);
-			});
-		}
-
-		exportVcf() {
-			download(serverRequestRaw('ContactsVcf'), 'contacts.vcf');
-		}
-
-		exportCsv() {
-			download(serverRequestRaw('ContactsCsv'), 'contacts.csv');
-		}
-
-		/**
-		 * @param {?ContactModel} contact
-		 */
-		populateViewContact(contact) {
-			const oldContact = this.contact(),
-				fn = () => this.contact(contact);
-			if (oldContact?.hasChanges()) {
-				AskPopupView.showModal([
-					i18n('GLOBAL/SAVE_CHANGES'),
-					() => this.saveContact(oldContact, fn),
-					fn
-				]);
-			} else fn();
-		}
-
-		/**
-		 * @param {boolean=} dropPagePosition = false
-		 */
-		reloadContactList(dropPagePosition = false) {
-			let offset = (this.contactsPage() - 1) * CONTACTS_PER_PAGE;
-
-			if (dropPagePosition) {
-				this.contactsPage(1);
-				offset = 0;
-			}
-
-			ContactUserStore.loading(true);
-			Remote.abort('Contacts').request('Contacts',
-				(iError, data) => {
-					let count = 0,
-						list = [];
-
-					if (iError) {
-	//					console.error(data);
-						alert(data?.message || getNotification(iError));
-					} else if (arrayLength(data.Result.List)) {
-						data.Result.List.forEach(item => {
-							item = ContactModel.reviveFromJson(item);
-							item && list.push(item);
-						});
-						count = pInt(data.Result.Count);
-					}
-
-					this.contactsCount(0 < count ? count : 0);
-
-					ContactUserStore(list);
-
-					ContactUserStore.loading(false);
-				},
-				{
-					Offset: offset,
-					Limit: CONTACTS_PER_PAGE,
-					Search: this.search()
-				}
-			);
-		}
-
-		onBuild(dom) {
-			this.selector.init(dom.querySelector('.b-list-content'), ScopeContacts);
-
-			registerShortcut('delete', '', ScopeContacts, () => {
-				this.deleteCommand();
-				return false;
-			});
-
-			registerShortcut('c,w', '', ScopeContacts, () => {
-				this.newMessageCommand();
-				return false;
-			});
-
-			const self = this;
-
-			dom.addEventListener('click', event => {
-				let el = event.target.closestWithin('.e-paginator a', dom);
-				if (el && (el = pInt(ko.dataFor(el)?.value))) {
-					self.contactsPage(el);
-					self.reloadContactList();
-				}
-			});
-
-			// initUploader
-
-			if (this.importButton()) {
-				const j = new Jua({
-					action: serverRequest('UploadContacts'),
-					limit: 1,
-					clickElement: this.importButton()
-				});
-
-				if (j) {
-					j.on('onStart', () => {
-						ContactUserStore.importing(true);
-					}).on('onComplete', (id, result, data) => {
-						ContactUserStore.importing(false);
-						this.reloadContactList();
-						if (!id || !result || !data || !data.Result) {
-							alert(i18n('CONTACTS/ERROR_IMPORT_FILE'));
-						}
-					});
-				}
-			}
-		}
-
-		onClose() {
-			const contact = this.contact();
-			if (AskPopupView.hidden() && contact?.hasChanges()) {
-				AskPopupView.showModal([
-					i18n('GLOBAL/SAVE_CHANGES'),
-					() => this.saveContact(contact, () => this.close()),
-					() => this.close()
-				]);
-				return false;
-			}
-		}
-
-		onShow(bBackToCompose, sRecipientsField) {
-			bOpenCompose = !!bBackToCompose;
-			sComposeRecipientsField = ['to','cc','bcc'].includes(sRecipientsField) ? sRecipientsField : 'to';
-			this.reloadContactList(true);
+		onShow(picker, sender) {
+			this.picker(!!picker);
+			this.applySelection = picker?.apply;
+			this.targetField(picker?.field?.toUpperCase() || '');
+			this.sender = sender;
+			this.selection([]);
+			this.writable(false);
+			this.current(null);
+			this.draft(null);
+			this.search(sender?.email || '');
+			this.filterBy('ALL');
+			this.screen('list');
+			this.feedback('');
+			this.active = true;
+			this.load();
 		}
 
 		onHide() {
-			this.contact(null);
-			this.selectorContact(null);
-			this.search('');
-			this.contactsCount(0);
+			this.active = false;
+			clearTimeout(this.timer);
+			++this.sequence;
+			this.applySelection = this.sender = null;
+			this.file(null);
+			this.preview(null);
+			this.screen('list');
+			this.current(null);
+			this.draft(null);
+			this.selection([]);
+			this.rows([]);
+		}
 
-			ContactUserStore([]);
+		onClose() {
+			if (this.pending()) return false;
+			if (this.screen() !== 'list') {
+				this.back();
+				return false;
+			}
+		}
 
-			bOpenCompose && showMessageComposer();
+		back() {
+			if (this.pending()) return;
+			this.error('');
+			this.feedback('');
+			const mode = this.screen();
+			if (mode === 'edit' && this.draft()?.hasChanges()) {
+				return AskPopupView.discard(() => this.leavePage(mode));
+			}
+			this.leavePage(mode);
+		}
+
+		leavePage(mode) {
+			if (mode === 'detail') this.current(null);
+			this.screen(this.current() ? 'detail' : 'list');
+			this.draft(null);
+			this.file(null);
+			this.preview(null);
+		}
+
+		load(append = false, restoreId = null) {
+			const seq = ++this.sequence;
+			clearTimeout(this.timer);
+			this.loading(true);
+			this.error('');
+			if (!append) {
+				this.rows([]);
+				this.total(0);
+			}
+			Remote.abort('Contacts').request('Contacts', (err, data) => {
+				if (seq !== this.sequence) return;
+				this.loading(false);
+				if (err || !Array.isArray(data?.Result?.List)) {
+					this.error(this.t('ERROR'));
+					return;
+				}
+				const result = data.Result;
+				this.writable(!!result.Writable);
+				const rows = result.List.map(json => ContactModel.reviveFromJson(json)).filter(Boolean);
+				this.rows.push(...rows);
+				this.total(rows.length ? Number(result.Count) : this.rows().length);
+				if (restoreId && this.screen() === 'list') {
+					const saved = rows.find(row => !row.readOnly() && String(row.id()) === String(restoreId));
+					if (saved) this.openRow(saved);
+				}
+				if (this.sender) {
+					const sender = this.sender;
+					const match = this.rows().find(row => row.email().some(entry =>
+						entry.value().toLowerCase() === sender.email.toLowerCase()));
+					if (!match && this.more()) return this.load(true);
+					this.sender = null;
+					if (match) this.openRow(match);
+					else if (this.writable()) this.startEdit(null, sender);
+					else this.error(this.t('READONLY'));
+				}
+			}, {Offset: this.rows().length, Limit: 50, Search: this.search()});
+		}
+
+		startEdit(row, sender) {
+			if (!this.writable() || row?.readOnly()) return;
+			const contact = row ? ContactModel.reviveFromJson(row.sourceJson) : new ContactModel();
+			if (!contact.email().length) contact.addEmail();
+			if (!row) {
+				contact.encryptpref('Ask');
+				contact.signpref('Ask');
+				contact.original = contact.editorValues();
+			}
+			if (sender) {
+				contact.email()[0].value(sender.email);
+				contact.givenName(sender.name || '');
+			}
+			this.feedback('');
+			this.draft(contact);
+			this.screen('edit');
+			this.error('');
+		}
+
+		save() {
+			const draft = this.draft();
+			if (this.pending() || !draft?.hasChanges()) return;
+			if (!draft.fullName() && !draft.org() && !draft.email().some(e => e.value().trim()) && !draft.id()) {
+				this.error(this.t('REQUIRED'));
+				return;
+			}
+			this.pending(true);
+			Remote.request('ContactSave', (err, data) => {
+				this.pending(false);
+				if (err || !data?.Result?.Result) return this.error(this.t('SAVE_ERROR'));
+				this.draft(null);
+				this.current(null);
+				this.screen('list');
+				this.feedback(this.t('SAVED'));
+				this.load(false, data.Result.ResultID);
+			}, draft.toJSON());
+		}
+
+		remove() {
+			const row = this.current();
+			if (this.pending() || !row || row.readOnly() || this.screen() !== 'delete') return;
+			this.pending(true);
+			Remote.request('ContactsDelete', (err, data) => {
+				this.pending(false);
+				if (err || !data?.Result) return this.error(this.t('ERROR'));
+				this.screen('list');
+				this.current(null);
+				this.load();
+			}, {uids: String(row.id())});
+		}
+
+		accept() {
+			if (!this.selection().length) return;
+			this.applySelection(this.selection().slice());
+			this.close();
+		}
+
+		async transfer(format, preview = false) {
+			if (this.pending() || !this.writable()) return;
+			this.pending(true);
+			this.error('');
+			this.feedback('');
+			try {
+				if (format) {
+					const response = await fetch(serverRequestRaw('Contacts' + format));
+					const blob = await response.blob();
+					const prefix = await blob.slice(0, 100).text();
+					if (!response.ok || !prefix.startsWith(format === 'Csv' ? '"First Name"' : 'BEGIN:VCARD')) {
+						throw Error();
+					}
+					const link = document.createElement('a');
+					link.download = 'contacts.' + format.toLowerCase();
+					link.href = URL.createObjectURL(blob);
+					link.click();
+					setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+				} else {
+					const body = new FormData();
+					body.append('uploader', this.file());
+					if (preview) body.append('preview', '1');
+					const response = await fetch(serverRequest('UploadContacts'), {
+						method: 'POST', headers: {'X-SM-Token': rl.settings.app('token')}, body
+					});
+					const count = (await response.json()).Result;
+					if (preview) {
+						if (!response.ok || !(count?.count > 0)) throw Error();
+						this.preview(count);
+						return;
+					}
+					if (!response.ok || !(count > 0)) throw Error();
+					this.feedback(this.t('IMPORTED') + ' ' + count);
+					this.file(null);
+					this.preview(null);
+					this.viewModelDom.querySelector('input[type=file]').value = '';
+					this.load();
+				}
+			} catch {
+				this.error(this.t(format ? 'EXPORT_ERROR' : 'IMPORT_ERROR'));
+			} finally {
+				this.pending(false);
+			}
 		}
 	}
 
@@ -11152,7 +11225,10 @@ body > * {
 				mimeType: () => this.type() || FileInfo.getContentType(this.fileName()),
 				fileExt: () => FileInfo.getExtension(this.fileName()),
 
-				iconClass: () => FileInfo.getIconClass(this.fileExt(), this.mimeType())
+				iconClass: () => {
+					const type = FileInfo.getType(this.fileExt(), this.mimeType());
+					return FileInfo.getTypeIconClass(type) + ' fileType-' + type;
+				}
 			});
 		}
 	}
@@ -11412,6 +11488,121 @@ body > * {
 		return part;
 	};
 
+	// Keep the same editor and draft throughout moves, resizing and breakpoint changes.
+	function mountComposeWindow(dom, vm) {
+		const desktop = matchMedia('(min-width: 800px)');
+		const header = dom.querySelector('header');
+		const expand = header.querySelector('.compose-expand');
+		const dock = document.createElement('button');
+		dock.type = 'button';
+		dock.className = 'compose-dock';
+		dock.hidden = true;
+		dom.after(dock);
+		dock.onclick = () => showMessageComposer();
+		const updateDock = () => {
+			dock.hidden = !ComposePopupView.inEdit();
+			dock.textContent = dock.hidden ? '' : vm.subject() || i18n('FOLDER_LIST/BUTTON_NEW_MESSAGE');
+		};
+		ComposePopupView.inEdit.subscribe(updateDock);
+		vm.subject.subscribe(updateDock);
+		let saved, drag, maximized = false;
+		const storageKey = 'x2mail.compose.bounds';
+		try {
+			const box = JSON.parse(localStorage.getItem(storageKey));
+			if (box && ['x','y','width','height'].every(k => Number.isFinite(box[k]))) saved = box;
+		} catch { /* Storage is optional. */ }
+
+		const clamp = (n, min, max) => Math.min(Math.max(min, n), max);
+		const bounds = () => {
+			const host = document.getElementById('x2m-app').getBoundingClientRect();
+			const left = Math.max(0, host.left) + 8, top = Math.max(0, host.top) + 8;
+			const right = Math.min(innerWidth, host.right || innerWidth) - 8;
+			const bottom = Math.min(innerHeight, host.bottom || innerHeight) - 8;
+			return {left, top, right, bottom};
+		};
+		function layout(box = saved) {
+			if (!vm.modeless) return;
+			const {left, top, right, bottom} = bounds();
+			const width = maximized ? right-left : clamp(box?.width ?? 680, 520, right-left);
+			const height = maximized ? bottom-top : clamp(box?.height ?? 560, 440, bottom-top);
+			const x = clamp(box?.x ?? right-width-8, left, right-width);
+			const y = clamp(box?.y ?? bottom-height-8, top, bottom-height);
+			Object.assign(dom.style, {left:x+'px', top:y+'px', width:width+'px', height:height+'px'});
+		}
+		function sync() {
+			const floating = desktop.matches && !!dom.show;
+			const reopen = dom.open && vm.modalVisible() && vm.modeless !== floating;
+			if (reopen) dom.close();
+			vm.modeless = floating;
+			dom.classList.toggle('compose-floating', floating);
+			if (floating) layout();
+			else for (const prop of ['left','top','width','height']) dom.style.removeProperty(prop);
+			if (reopen) {
+				if (floating) dom.show();
+				else dom.showModal();
+				keyScope(vm.keyScope.scope);
+			}
+		}
+		vm.beforeShow = sync;
+		sync();
+		window.addEventListener('resize', sync);
+		desktop.addEventListener('change', sync);
+		function toggle() {
+			if (!vm.modeless) return;
+			maximized = !maximized;
+			dom.classList.toggle('compose-maximized', maximized);
+			expand.title = i18n(maximized ? 'COMPOSE/BUTTON_RESTORE' : 'COMPOSE/BUTTON_MAXIMIZE');
+			expand.dataset.i18n = '[title]' + (maximized ? 'COMPOSE/BUTTON_RESTORE' : 'COMPOSE/BUTTON_MAXIMIZE');
+			layout();
+		}
+		expand.onclick = toggle;
+		header.addEventListener('dblclick', e => {
+			if (!e.target.closest('button, a, menu')) toggle();
+		});
+		for (const edge of ['n','s','e','w','ne','nw','se','sw']) {
+			const handle = document.createElement('span');
+			handle.className = 'compose-resize';
+			handle.dataset.edge = edge;
+			handle.style.cursor = edge+'-resize';
+			dom.append(handle);
+		}
+		dom.addEventListener('pointerdown', e => {
+			if (!vm.modeless || maximized || !e.isPrimary || e.button !== 0) return;
+			const edge = e.target.dataset.edge;
+			if (!edge && (!header.contains(e.target) || e.target.closest('button, a, menu, .dropdown'))) return;
+			e.preventDefault();
+			drag = {id:e.pointerId, edge, x:e.clientX, y:e.clientY, rect:dom.getBoundingClientRect()};
+			dom.setPointerCapture(e.pointerId);
+		});
+		dom.addEventListener('pointermove', e => {
+			if (drag?.id !== e.pointerId) return;
+			const {edge, rect} = drag, dx = e.clientX-drag.x, dy = e.clientY-drag.y;
+			if (!edge) return layout({x:rect.x+dx,y:rect.y+dy,width:rect.width,height:rect.height});
+			const b = bounds();
+			const x = edge.includes('w') ? clamp(rect.left+dx,b.left,rect.right-520) : rect.left;
+			const y = edge.includes('n') ? clamp(rect.top+dy,b.top,rect.bottom-440) : rect.top;
+			const right = edge.includes('e') ? clamp(rect.right+dx,x+520,b.right) : rect.right;
+			const bottom = edge.includes('s') ? clamp(rect.bottom+dy,y+440,b.bottom) : rect.bottom;
+			layout({x,y,width:right-x,height:bottom-y});
+		});
+		dom.addEventListener('lostpointercapture', e => {
+			if (drag?.id !== e.pointerId) return;
+			drag = null;
+			if (!vm.modeless || maximized || !dom.open) return;
+			const {x,y,width,height} = dom.getBoundingClientRect();
+			saved = {x,y,width,height};
+			try { localStorage.setItem(storageKey, JSON.stringify(saved)); } catch { /* Session only. */ }
+		});
+
+		// Nested modal pickers own their shortcuts until dismissed.
+		const focus = e => {
+			if (!vm.modalVisible() || !vm.modeless || visiblePopups.size !== 1 || !dom.classList.contains('animate')) return;
+			keyScope(dom.contains(e.target) ? vm.keyScope.scope : AppUserStore.focusedState());
+		};
+		document.addEventListener('focusin', focus, true);
+		document.addEventListener('pointerdown', focus, true);
+	}
+
 	class ComposePopupView extends AbstractViewPopup {
 		constructor() {
 			super('Compose');
@@ -11484,6 +11675,7 @@ body > * {
 				draftUid: 0,
 				sending: false,
 				saving: false,
+				slowDraftSave: false,
 
 				viewArea: 'body',
 
@@ -11525,12 +11717,25 @@ body > * {
 			this.doClose = this.doClose.debounce(200);
 
 			this.iTimer = 0;
+			this.dirtySince = 0;
+			this.draftRevision = 0;
+			this.savedRevision = 0;
+			this.draftExit = '';
 
 			addComputablesTo(this, {
 				sendButtonSuccess: () => !this.sendError() && !this.sendSuccessButSaveError(),
 
+				noDraftFolder: () => FolderUserStore.draftsFolderNotEnabled(),
 				savedTimeText: () =>
 					this.savedTime() ? i18n('COMPOSE/SAVED_TIME', { TIME: this.savedTime().format('LT') }) : '',
+				draftStatus: () => {
+					if (this.savedError() || this.noDraftFolder()) return i18n('WORKSPACE/NOT_SAVED');
+					if (this.slowDraftSave()) return i18n('WORKSPACE/SAVING', null, 'Saving…');
+					return this.savedTimeText();
+				},
+				draftSummary: () => ThemeStore.isMobile() && this.savedTime() && !this.slowDraftSave() && !this.savedError() && !this.noDraftFolder()
+					? this.savedTime().format('LT') : this.draftStatus(),
+				draftProblem: () => this.noDraftFolder() ? i18n('POPUPS_SYSTEM_FOLDERS/NOTIFICATION_DRAFTS') : this.savedErrorDesc(),
 
 				emptyToErrorTooltip: () => (this.emptyToError() ? i18n('COMPOSE/EMPTY_TO_ERROR_DESC') : ''),
 
@@ -11552,16 +11757,16 @@ body > * {
 				attachmentsInError: () => this.attachments.filter(item => item?.error()),
 
 				attachmentsCount: () => this.attachments().length,
-				attachmentsInErrorCount: () => this.attachmentsInError.length,
-				attachmentsInProcessCount: () => this.attachmentsInProcess.length,
+				attachmentsInErrorCount: () => this.attachmentsInError().length,
+				attachmentsInProcessCount: () => this.attachmentsInProcess().length,
 				isDraft: () => this.draftsFolder() && this.draftUid(),
 
 				canEncrypt: () => this.encryptOptions().length,
 				canMailvelope: () => this.encryptOptions.includes('Mailvelope'),
 				canSign: () => this.signOptions().length,
 
-				encryptOptionsText: () => this.encryptOptions().join(', '),
-				signOptionsText: () => this.signOptions().map(o => o[0]).join(', '),
+				encryptOptionsText: () => i18n('CRYPTO/ENCRYPT') + ' · ' + this.encryptOptions().join(', '),
+				signOptionsText: () => i18n('CRYPTO/SIGN') + ' · ' + this.signOptions().map(o => o[0]).join(', '),
 
 				identitiesOptions: () =>
 					IdentityUserStore.map(item => ({
@@ -11577,6 +11782,14 @@ body > * {
 				sendError: value => !value && this.sendErrorDesc(''),
 
 				savedError: value => !value && this.savedErrorDesc(''),
+				saving: active => {
+					clearTimeout(this.draftStatusTimer);
+					if (active) {
+						this.draftStatusTimer = setTimeout(() => this.slowDraftSave(true), 1200);
+					} else {
+						this.slowDraftSave(false);
+					}
+				},
 
 				sendSuccessButSaveError: value => !value && this.savedErrorDesc(''),
 
@@ -11627,7 +11840,7 @@ body > * {
 				},
 
 				attachmentsInProcess: value => {
-					if (this.attachmentsInProcessError() && arrayLength(value)) {
+					if (this.attachmentsInProcessError() && !arrayLength(value)) {
 						this.attachmentsInProcessError(false);
 					}
 				},
@@ -11673,7 +11886,7 @@ body > * {
 			decorateKoCommands(this, {
 				sendCommand: self => self.canBeSentOrSaved(),
 				saveCommand: self => self.canBeSentOrSaved(),
-				deleteCommand: self => self.isDraft(),
+				deleteCommand: self => self.isDraft() && self.canBeSentOrSaved(),
 				skipCommand: self => self.canBeSentOrSaved(),
 				contactsCommand: self => self.allowContacts
 			});
@@ -11795,12 +12008,20 @@ body > * {
 
 		saveCommand() {
 			if (!this.saving() && !this.sending()) {
+				if (this.viewArea() === 'mailvelope' && !this.mailvelope) return;
+				if (this.attachmentsInProcess().length || this.attachmentsInError().length) {
+					this.attachmentsInProcessError(!!this.attachmentsInProcess().length);
+					this.attachmentsInErrorError(!!this.attachmentsInError().length);
+					return;
+				}
 				if (FolderUserStore.draftsFolderNotEnabled()) {
 					showScreenPopup(FolderSystemPopupView, [FolderType.Drafts]);
 				} else {
 					this.savedError(false);
 					this.saving(true);
-					this.autosaveStart();
+					const revision = this.draftRevision;
+					this.dirtySince = 0;
+					clearTimeout(this.iTimer);
 					this.getMessageRequestParams(FolderUserStore.draftsFolder(), 1).then(params => {
 						Remote.request('SaveMessage',
 							(iError, oData) => {
@@ -11809,7 +12030,7 @@ body > * {
 								this.saving(false);
 
 								if (!iError) {
-									if (oData.Result.folder && oData.Result.uid) {
+									if (oData?.Result?.folder && oData.Result.uid) {
 										result = true;
 
 										if (this.bFromDraft) {
@@ -11822,7 +12043,8 @@ body > * {
 										this.draftsFolder(oData.Result.folder);
 										this.draftUid(oData.Result.uid);
 
-										this.savedTime(new Date);
+										this.savedRevision = revision;
+										if (revision === this.draftRevision) this.savedTime(new Date);
 
 										if (this.bFromDraft) {
 											setFolderETag(this.draftsFolder(), '');
@@ -11836,6 +12058,7 @@ body > * {
 									this.savedErrorDesc(getNotification(Notifications.CantSaveMessage));
 								}
 
+								this.finishDraftSave(result);
 								reloadDraftFolder();
 							},
 							params,
@@ -11845,23 +12068,17 @@ body > * {
 						this.saving(false);
 						this.savedError(true);
 						this.savedErrorDesc(getNotification(Notifications.CantSaveMessage) + ': ' + e);
+						this.finishDraftSave(false);
 					});
 				}
 			}
 		}
 
 		deleteCommand() {
-			AskPopupView.hidden()
-			&& showScreenPopup(AskPopupView, [
-				i18n('POPUPS_ASK/DESC_WANT_DELETE_MESSAGES'),
-				() => {
-					const
-						sFromFolderFullName = this.draftsFolder(),
-						oUids = new Set([this.draftUid()]);
-					MessagelistUserStore.moveMessages(sFromFolderFullName, oUids);
-					this.close();
-				}
-			]);
+			AskPopupView.deleteMessages(1, () => {
+				MessagelistUserStore.moveMessages(this.draftsFolder(), new Set([this.draftUid()]));
+				this.close();
+			}, true);
 		}
 
 		onClose() {
@@ -11870,38 +12087,80 @@ body > * {
 		}
 
 		skipCommand() {
-			ComposePopupView.inEdit(true);
+			this.leaveComposer('minimize');
+		}
 
-			if (!FolderUserStore.draftsFolderNotEnabled() && SettingsUserStore.allowDraftAutosave()) {
-				this.saveCommand();
+		leaveComposer(exit) {
+			if (this.sending() || !AskPopupView.hidden()) return;
+			if (this.viewArea() === 'mailvelope' && !this.mailvelope) return;
+			if (this.attachmentsInProcess().length || this.attachmentsInError().length) {
+				this.attachmentsInProcessError(!!this.attachmentsInProcess().length);
+				this.attachmentsInErrorError(!!this.attachmentsInError().length);
+				return;
 			}
+			if (this.saving()) {
+				this.draftExit = exit;
+				return;
+			}
+			if (this.needsDraftSave()) {
+				if (this.noDraftFolder()) {
+					this.saveCommand();
+					return;
+				}
+				this.draftExit = exit;
+				this.saveCommand();
+				return;
+			}
+			ComposePopupView.inEdit(exit === 'minimize');
+			this.close();
+		}
 
-			this.doClose();
+		finishDraftSave(success) {
+			const exit = this.draftExit;
+			this.draftExit = '';
+			if (!this.modalVisible()) return;
+			if (success && exit) {
+				if (this.savedRevision !== this.draftRevision) return this.leaveComposer(exit);
+				ComposePopupView.inEdit(exit === 'minimize');
+				this.close();
+			} else {
+				this.autosaveStart(success && this.savedRevision !== this.draftRevision ? 3000 : 30000);
+			}
 		}
 
 		contactsCommand() {
 			if (this.allowContacts) {
-				this.skipCommand();
-				setTimeout(() => {
-					showScreenPopup(ContactsPopupView, [true, this.sLastFocusedField]);
-				}, 200);
+				const field = ['cc', 'bcc'].includes(this.sLastFocusedField) ? this.sLastFocusedField : 'to';
+				showScreenPopup(ContactsPopupView, [{field, apply: emails => addEmailsTo(this[field], emails)}]);
 			}
 		}
 
-		autosaveStart() {
-			clearTimeout(this.iTimer);
-			this.iTimer = setTimeout(()=>{
-				if (this.modalVisible()
-					&& !FolderUserStore.draftsFolderNotEnabled()
-					&& SettingsUserStore.allowDraftAutosave()
-					&& !this.isEmptyForm(false)
-					&& !this.savedError()
-				) {
-					this.saveCommand();
-				}
+		needsDraftSave() {
+			// Mailvelope owns its iframe. Changes inside it do not bubble into our DOM.
+			if (this.viewArea() === 'mailvelope') return !!this.mailvelope;
+			return this.draftRevision !== this.savedRevision && (!this.isEmptyForm() || !!this.draftUid());
+		}
 
-				this.autosaveStart();
-			}, 60000);
+		draftChanged() {
+			if (!this.modalVisible()) return;
+			++this.draftRevision;
+			// Keep the timestamp of the last confirmed write while typing.
+			this.dirtySince ||= Date.now();
+			this.autosaveStart(Math.min(3000, Math.max(0, this.dirtySince + 30000 - Date.now())));
+		}
+
+		autosaveStart(delay = 30000) {
+			clearTimeout(this.iTimer);
+			this.iTimer = setTimeout(() => {
+				if (!this.modalVisible()) return;
+				if (this.canBeSentOrSaved() && AskPopupView.hidden() && this.oEditor && !this.noDraftFolder()
+					&& !this.attachmentsInProcess().length && !this.attachmentsInError().length
+					&& this.needsDraftSave()) {
+					this.saveCommand();
+				} else {
+					this.autosaveStart();
+				}
+			}, delay);
 		}
 
 		// getAutocomplete
@@ -12006,6 +12265,7 @@ body > * {
 		 */
 		onShow(type, oMessageOrArray, aToEmails, aCcEmails, aBccEmails, sCustomSubject, sCustomPlainText) {
 			this.autosaveStart();
+			this.draftExit = '';
 
 			this.viewModelDom.dataset.wysiwyg = SettingsUserStore.editorDefaultType();
 
@@ -12025,12 +12285,7 @@ body > * {
 
 			if (ComposePopupView.inEdit()) {
 				if (ComposeType.Empty !== options.mode) {
-					showScreenPopup(AskPopupView, [
-						i18n('COMPOSE/DISCARD_UNSAVED_DATA'),
-						() => this.initOnShow(options),
-						null,
-						false
-					]);
+					AskPopupView.discard(() => this.initOnShow(options));
 				} else {
 					addEmailsTo(this.to, aToEmails);
 					addEmailsTo(this.cc, aCcEmails);
@@ -12045,6 +12300,12 @@ body > * {
 			}
 
 			ComposePopupView.inEdit(false);
+			// Initial identity and signature alone do not constitute a new draft.
+			if (options.mode === ComposeType.Draft || (options.mode === ComposeType.Empty && !this.to() && !this.cc() && !this.bcc()
+				&& !this.subject() && !options.text && !this.attachments().length)) {
+				this.savedRevision = this.draftRevision;
+				this.dirtySince = 0;
+			}
 			// Chrome bug #298
 	//		alreadyFullscreen = isFullscreen();
 	//		alreadyFullscreen || (ThemeStore.isMobile() && toggleFullscreen());
@@ -12287,20 +12548,23 @@ body > * {
 		}
 
 		doClose() {
-			if (AskPopupView.hidden()) {
-				if (ComposePopupView.inEdit() || (this.isEmptyForm() && !this.draftUid())) {
-					this.close();
-				} else {
-					showScreenPopup(AskPopupView, [
-						i18n('POPUPS_ASK/DESC_WANT_CLOSE_THIS_WINDOW'),
-						() => this.close()
-					]);
-				}
-			}
+			this.leaveComposer('close');
 		}
 
 		onBuild(dom) {
-			// Tab leads from the subject straight into the text, not to the tab labels above it
+			mountComposeWindow(dom, this);
+			const dirty = () => this.draftChanged();
+			doc.addEventListener('visibilitychange', () => {
+				if (doc.hidden && this.modalVisible() && !this.saving()) this.autosaveStart(0);
+			});
+			for (const field of ['subject', 'from', 'to', 'cc', 'bcc', 'replyTo', 'attachments',
+				'attachmentsInProcessCount', 'doSign', 'doEncrypt', 'viewArea', 'markAsImportant']) {
+				this[field].subscribe(dirty);
+			}
+			dom.addEventListener('click', event => {
+				if (event.target.closest('.squire-toolbar button[data-action]')) dirty();
+			});
+			// Tab leads from the subject straight into the text.
 			dom.querySelector('input[name="subject"]').addEventListener('keydown', event => {
 				if ('Tab' === event.key && !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey
 				 && 'body' === this.viewArea() && this.oEditor) {
@@ -12445,7 +12709,10 @@ body > * {
 				return false;
 			});
 
-			this.editor(editor => editor[isPlainEditor()?'modePlain':'modeWysiwyg']());
+			this.editor(editor => {
+				editor[isPlainEditor()?'modePlain':'modeWysiwyg']();
+				editor.onInput(dirty);
+			});
 		}
 
 		/**
@@ -12533,20 +12800,15 @@ body > * {
 		 * @param {boolean=} includeAttachmentInProgress = true
 		 * @returns {boolean}
 		 */
-		isEmptyForm(includeAttachmentInProgress = true) {
-			const withoutAttachment = includeAttachmentInProgress
-				? !this.attachments.length
-				: !this.attachments.some(item => item?.complete());
+		isEmptyForm() {
+			return !this.to() && !this.cc() && !this.bcc() && !this.replyTo() && !this.subject()
+				&& !this.attachments().length && !this.oEditor?.getData();
+		}
 
-			return (
-				!this.to.length &&
-				!this.cc.length &&
-				!this.bcc.length &&
-				!this.replyTo.length &&
-				!this.subject.length &&
-				withoutAttachment &&
-				(!this.oEditor || !this.oEditor.getData())
-			);
+		discardChanges() {
+			if (!this.saving() && !this.sending() && AskPopupView.hidden()) {
+				AskPopupView.discard(() => { if (!this.saving()) this.close(); });
+			}
 		}
 
 		reset() {
@@ -12599,7 +12861,7 @@ body > * {
 		}
 
 		attachmentsArea() {
-			this.viewArea('attachments');
+			this.editorArea()?.closest('dialog')?.querySelector('.attachmentAreaParent')?.scrollTo(0, 0);
 		}
 		bodyArea() {
 			this.viewArea('body');
@@ -13008,7 +13270,7 @@ body > * {
 							}
 	*/
 							let search = '';
-							if (event.target.matches('.flag-icon') && !folder.isFlagged()) {
+							if (el.matches('.flagged-inbox')) {
 								search = 'flagged';
 							} else if (this.filterUnseen()
 							 || (folder.unreadCount() && event.clientX > el.getBoundingClientRect().right - 25)) {
@@ -13135,14 +13397,13 @@ body > * {
 
 			addObservablesTo(this, {
 				folder: null,
+				error: '',
 				clearing: false
 			});
 
 			addComputablesTo(this, {
 				dangerDescHtml: () => {
-	//				const folder = this.folder();
-	//				return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', { FOLDER: folder.fullName.replace(folder.delimiter, ' / ') });
-					return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', { FOLDER: encodeHtml(this.folder()?.localName()) });
+					return i18n('POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_1', {FOLDER: () => encodeHtml(this.folder()?.localName() || '')});
 				}
 			});
 
@@ -13153,24 +13414,40 @@ body > * {
 
 		clearCommand() {
 			const folder = this.folder();
-			if (folder) {
-				this.clearing(true);
-				Remote.request('FolderClear', iError => {
-					folder.totalEmails(0);
-					folder.unreadEmails(0);
-					MessageUserStore.message(null);
-					MessagelistUserStore.reload(true, true);
-					this.clearing(false);
-					iError ? alert(getNotification(iError)) : this.close();
-				}, {
-					folder: folder.fullName
-				});
-			}
+			if (!folder || this.clearing()) return;
+			this.error('');
+			this.clearing(true);
+			Remote.request('FolderClear', iError => {
+				this.clearing(false);
+				if (iError) {
+					this.error(getNotification(iError));
+					this.querySelector('.buttonNo').focus();
+					return;
+				}
+				folder.totalEmails(0);
+				folder.unreadEmails(0);
+				MessageUserStore.message(null);
+				MessagelistUserStore.reload(true, true);
+				this.close();
+			}, {folder: folder.fullName});
+		}
+
+		onBuild(dom) {
+			dom.setAttribute('aria-labelledby', 'clear-title');
+			dom.setAttribute('aria-describedby', 'clear-detail');
+			dom.addEventListener('cancel', event => {
+				event.preventDefault();
+				this.tryToClose();
+			});
+		}
+
+		onClose() {
+			return !this.clearing();
 		}
 
 		onShow(folder) {
-			this.clearing(false);
 			this.folder(folder);
+			this.error('');
 		}
 	}
 
@@ -13198,7 +13475,7 @@ body > * {
 
 				// Almost the same as MessageModel.tagOptions
 				keywords: () => {
-					const keywords = [{value:'',label:''}];
+					const keywords = [{value:'',label:i18n('SEARCH/DATE_ALL')}];
 					FolderUserStore.currentFolder().optionalTags().forEach(value => {
 						let lower = value.toLowerCase();
 						keywords.push({
@@ -13214,7 +13491,7 @@ body > * {
 				repliedOptions: () => {
 					translateTrigger();
 					return [
-						{ id: -1, name: '' },
+						{ id: -1, name: i18n('SEARCH/DATE_ALL') },
 						{ id: 1, name: i18n('GLOBAL/YES') },
 						{ id: 0, name: i18n('GLOBAL/NO') }
 					];
@@ -13326,6 +13603,8 @@ body > * {
 				self.repliedValue(1);
 			} else if (params.has('unanswered')) {
 				self.repliedValue(0);
+			} else {
+				self.repliedValue(-1);
 			}
 		}
 	}
@@ -13495,17 +13774,10 @@ body > * {
 					return list;
 				},
 
-				sortText: () => {
-					let mode = FolderUserStore.sortMode(),
-						desc = '' === mode || mode.includes('REVERSE');
-					mode = mode.split(/\s+/);
-					if (mode.includes('FROM')) {
-						 return '@' + (desc ? '⬆' : '⬇');
-					}
-					if (mode.includes('SUBJECT')) {
-						 return '𝐒' + (desc ? '⬆' : '⬇');
-					}
-					return (mode.includes('SIZE') ? '✉' : '📅') + (desc ? '⬇' : '⬆');
+				sortIcon: () => {
+					const mode = FolderUserStore.sortMode() || '';
+					const field = mode.split(' ').pop() || 'DATE';
+					return field.toLowerCase() + (mode === '' || mode.startsWith('REVERSE ') ? '-desc' : '-asc');
 				},
 
 				downloadAsZipAllowed: () => this.attachmentsActions.includes('zip')
@@ -13870,12 +14142,13 @@ body > * {
 		}
 
 		gotoThread(message) {
-			if (message?.threadsLen()) {
-				MessagelistUserStore.pageBeforeThread(MessagelistUserStore.page());
-
-				hasher.setHash(
-					mailBox(FolderUserStore.currentFolderFullNameHash(), 1, MessagelistUserStore.listSearch(), message.uid)
-				);
+			if (message?.threadsLen() > 1) {
+				if (MessagelistUserStore.selectedMessage() === message) {
+					if (MessageUserStore.message() !== message) setMessage(message);
+					oMessageScrollerDom().scrollTop = 0;
+				} else {
+					this.selector.selectMessageItem(message);
+				}
 			}
 		}
 
@@ -14269,6 +14542,147 @@ body > * {
 				));
 		};
 
+	// Keep the mailbox selector on the conversation's representative row. Earlier
+	// messages are independent previews, never members of the main body cache.
+	class Conversation {
+		constructor() {
+			this.i18n = i18n;
+			this.listError = getNotification(Notifications.CantGetMessageList);
+			this.messageError = getNotification(Notifications.CantGetMessage);
+			this.items = ko.observableArray([]);
+			this.showHistory = ko.observable(false);
+			this.visibleItems = ko.computed(() => this.showHistory() ? this.items() : this.items().slice(-3));
+			this.reveal = () => this.showHistory(true);
+			this.busy = ko.observable(false);
+			this.failed = ko.observable(false);
+			this.more = ko.observable(false);
+			this.expanded = ko.observable(false);
+			this.load = () => { this.reveal(); this.loadPage(); };
+			this.toggleAll = async () => {
+				const expand = !this.expanded();
+				this.expanded(expand);
+				if (expand) this.reveal();
+				// Bound simultaneous requests even in large threads.
+				const pending = this.items().slice();
+				const worker = async () => {
+					while (pending.length && this.expanded() === expand && !pending[0].signal.aborted) {
+						await pending.shift().show(expand);
+					}
+				};
+				await Promise.all([worker(), worker()]);
+			};
+		}
+
+		select(message) {
+			this.controller?.abort();
+			this.items([]);
+			this.showHistory(false);
+			this.expanded(false);
+			this.failed(false);
+			this.more(false);
+			this.busy(false);
+			this.root = message;
+			if (message?.threadsLen() > 1) {
+				this.controller = new AbortController();
+				this.offset = 0;
+				this.loadPage();
+			}
+		}
+
+		async request(signal, Action, params) {
+			const request = new AbortController(), cancel = () => request.abort();
+			signal.addEventListener('abort', cancel);
+			const timeout = setTimeout(cancel, 30000);
+			try {
+				const data = await rl.fetchJSON(getURL(), {signal: request.signal}, {Action, ...params});
+				if (data.Action !== Action || !data.Result) {
+					throw Error(Action);
+				}
+				return data.Result;
+			} finally {
+				clearTimeout(timeout);
+				signal.removeEventListener('abort', cancel);
+			}
+		}
+
+		async loadPage() {
+			if (this.busy()) return;
+			const root = this.root, signal = this.controller.signal;
+			this.busy(true);
+			this.failed(false);
+			try {
+				const page = await this.request(signal, 'MessageList', {
+					folder: root.folder, threadUid: root.uid, useThreads: 1,
+					threadAlgorithm: SettingsUserStore.threadAlgorithm(), offset: this.offset, limit: 50
+				});
+				if (signal.aborted) return;
+				const ids = new Set(root.threads().map(Number));
+				ids.delete(+root.uid);
+				const entries = this.items().slice();
+				entries.forEach(entry => ids.delete(+entry.message.uid));
+				for (const json of page['@Collection']) {
+					if (json.folder === root.folder && ids.delete(+json.uid)) {
+						entries.push(this.entry(MessageModel.reviveFromJson(json), signal));
+					}
+				}
+				this.offset += 50;
+				this.more(this.offset < page.totalEmails);
+				if (!entries.length && !this.more()) this.failed(true);
+				this.items(entries.sort((a,b) => a.message.dateTimestamp() - b.message.dateTimestamp()
+					|| a.message.uid - b.message.uid));
+				this.expanded(false);
+			} catch {
+				if (!signal.aborted) this.failed(true);
+			} finally {
+				if (!signal.aborted) this.busy(false);
+			}
+		}
+
+		entry(message, signal) {
+			const opened = ko.observable(false), loading = ko.observable(false),
+				error = ko.observable(false), text = ko.observable(''), ready = ko.observable(false);
+			let fetched = false;
+			const show = async expand => {
+				opened(expand);
+				if (!expand || fetched || loading() || signal.aborted) return;
+				loading(true);
+				error(false);
+				try {
+					const json = await this.request(signal, 'Message', {folder: message.folder, uid: message.uid});
+					if (signal.aborted) return;
+					if (json.folder !== message.folder || json.uid != message.uid || json.hash !== message.hash
+						|| !message.revivePropertiesFromJson(json)) {
+						throw Error('Message');
+					}
+					// Only the primary reader handles remote content, crypto and read timers.
+					if (!message.pgpEncrypted() && !message.smimeEncrypted() && !message.hasVirus) {
+						text(message.plain() || htmlToPlain(message.bodyAsHTML()));
+						ready(true);
+					}
+					fetched = true;
+				} catch {
+					if (!signal.aborted) error(true);
+				} finally {
+					loading(false);
+				}
+			};
+			return {
+				message, signal, opened, loading, text, ready, error, show,
+				date: new Date(message.dateTimestamp() * 1000).toLocaleString(document.documentElement.lang || undefined,
+					{day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'}),
+				toggle: () => show(!opened()),
+				open: () => {
+					if (!signal.aborted && !loading()) {
+						message.threads(this.root.threads().slice());
+						populateMessageBody(message);
+					}
+				},
+				reply: () => !signal.aborted && ready() && showMessageComposer([ComposeType.Reply, message]),
+				forward: () => !signal.aborted && ready() && showMessageComposer([ComposeType.Forward, message])
+			};
+		}
+	}
+
 	class MailMessageView extends AbstractViewRight {
 		constructor() {
 			super();
@@ -14295,7 +14709,7 @@ body > * {
 					createCommand(() => {
 						const message = currentMessage();
 						if (message) {
-							currentMessage(null);
+							if (folderType !== FolderType.Trash) currentMessage(null);
 							rl.app.moveMessagesToFolderType(folderType, message.folder, new Set([message.uid]), bDelete);
 						}
 					}, this.messageVisible),
@@ -14312,7 +14726,6 @@ body > * {
 						} else {
 							const message = currentMessage();
 							if (message) {
-								currentMessage(null);
 								rl.app.moveMessagesToFolderType(FolderType.Trash, message.folder, new Set([message.uid]));
 							}
 						}
@@ -14346,6 +14759,11 @@ body > * {
 			this.isSpamFolder = MessagelistUserStore.isSpamFolder;
 
 			this.message = currentMessage;
+			this.conversation = new Conversation();
+			this.canAddSender = () => AppUserStore.allowContacts() && !!currentMessage()?.from[0]?.email;
+			this.addSender = () => {
+				if (this.canAddSender()) showScreenPopup(ContactsPopupView, [null, currentMessage().from[0]]);
+			};
 			this.messageLoadingThrottle = MessageUserStore.loading;
 			this.messageError = MessageUserStore.error;
 
@@ -14429,6 +14847,7 @@ body > * {
 
 			addSubscribablesTo(this, {
 				message: message => {
+					this.conversation.select(message);
 					if (message) {
 						if (this.viewHash !== message.hash) {
 							this.scrollMessageToTop();
@@ -15281,7 +15700,7 @@ body > * {
 			 'editorDefaultType', 'maxBlockquotesLevel',
 			 // These are in addSettings()
 			 'requestReadReceipt', 'requestDsn', 'requireTLS', 'pgpSign', 'pgpEncrypt',
-			 'viewHTML', 'viewImages', 'viewImagesWhitelist', 'removeColors', 'allowStyles', 'allowDraftAutosave',
+			 'viewHTML', 'viewImages', 'viewImagesWhitelist', 'removeColors', 'allowStyles',
 			 'hideDeleted', 'listInlineAttachments', 'simpleAttachmentsList', 'collapseBlockquotes',
 			 'useCheckboxesInList', 'listGrouped', 'replySameFolder', 'allowSpellcheck',
 			 'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'markdown'
@@ -15330,7 +15749,7 @@ body > * {
 
 			this.addSettings([
 				'requestReadReceipt', 'requestDsn', 'requireTLS', 'pgpSign', 'pgpEncrypt',
-				'ViewHTML', 'ViewImages', 'ViewImagesWhitelist', 'RemoveColors', 'AllowStyles', 'AllowDraftAutosave',
+				'ViewHTML', 'ViewImages', 'ViewImagesWhitelist', 'RemoveColors', 'AllowStyles',
 				'HideDeleted', 'ListInlineAttachments', 'simpleAttachmentsList', 'CollapseBlockquotes',
 				'UseCheckboxesInList', 'listGrouped', 'ReplySameFolder', 'allowSpellcheck',
 				'messageReadAuto', 'showNextMessage', 'messageNewWindow', 'markdown',
@@ -15453,11 +15872,13 @@ body > * {
 			});
 		}
 
-		onBuild(oDom) {
-			oDom.addEventListener('click', event => {
-				const el = event.target.closestWithin('.identities-list .e-action', oDom);
-				el && ko.dataFor(el) && this.editIdentity(ko.dataFor(el));
-			});
+		initials(identity) {
+			return (identity.name() || identity.label() || identity.email()).trim()
+				.split(/\s+/).slice(0, 2).map(word => word.charAt(0)).join('').toUpperCase();
+		}
+
+		deleteLabel(identity) {
+			return i18n('GLOBAL/DELETE') + ' · ' + identity.formattedName();
 		}
 	}
 
@@ -15481,7 +15902,20 @@ body > * {
 				Sieve.updateList();
 			}).catch(e => console.error(e));
 
-			this.hasActive = koComputable(() => this.scripts().filter(script=>script.active()).length);
+			this.filterSaving = ko.observable(false);
+			this.saveOrder = () => this.saveRules(this.activeScript());
+			this.availableScripts = koComputable(() => [
+				{ id: '', name: i18n('GLOBAL/INACTIVE') },
+				...this.scripts().filter(s => s.exists() && (s.body() || s.active())).map(s => ({ id: s.name(), name: s.name() }))
+			]);
+			this.selectedScript = ko.computed({
+				read: () => this.scripts().find(s => s.active() && s.exists())?.name() || '',
+				write: name => {
+					if (!this.filterSaving() && name != null && name !== this.selectedScript()) {
+						window.Sieve.setActiveScript(name);
+					}
+				}
+			});
 			this.activeScript = koComputable(() => this.scripts().find(s => s.allowFilters() && s.active()) || null);
 
 			this.scriptForDeletion = ko.observable(null).askDeleteHelper();
@@ -15508,12 +15942,28 @@ body > * {
 			window.Sieve.deleteScript(script);
 		}
 
-		disableScripts() {
-			window.Sieve.setActiveScript('');
+		saveRules(script) {
+			if (!script || !script.allowFilters() || this.filterSaving()) return;
+			this.filterSaving(true);
+			this.serverError(false);
+			window.Sieve.saveScript(script, (error, message) => {
+				this.filterSaving(false);
+				if (error) {
+					window.Sieve.updateList();
+					this.serverErrorDesc(message || getNotification(error));
+					this.serverError(true);
+				}
+			});
 		}
 
-		enableScript(script) {
-			window.Sieve.setActiveScript(script.name());
+		moveRule(rule, offset) {
+			const script = this.activeScript();
+			if (!script || this.filterSaving()) return;
+			const rows = script.filters().slice(), from = rows.indexOf(rule), to = from + offset;
+			if (from < 0 || !rows[to]) return;
+			rows.splice(to, 0, ...rows.splice(from, 1));
+			script.filters(rows);
+			this.saveRules(script);
 		}
 
 		addFilter() {
@@ -15525,7 +15975,7 @@ body > * {
 				filter,
 				() => {
 					script.filters.push(filter.assignTo());
-					window.Sieve.saveScript(script);
+					this.saveRules(script);
 				}
 			]);
 		}
@@ -15538,7 +15988,7 @@ body > * {
 				cloned,
 				() => {
 					cloned.assignTo(filter);
-					window.Sieve.saveScript(script);
+					this.saveRules(script);
 				},
 				true
 			]);
@@ -15546,28 +15996,9 @@ body > * {
 
 		deleteFilter(filter) {
 			const script = this.activeScript();
-			if (!script) return;
+			if (!script || this.filterSaving() || !script.filters().includes(filter)) return;
 			script.filters.remove(filter);
-			window.Sieve.saveScript(script);
-		}
-
-		toggleFilter(filter) {
-			const script = this.activeScript();
-			if (!script) return;
-			filter.enabled(!filter.enabled());
-			script.body(script.filtersToRaw());
-			window.Sieve.saveScript(script);
-		}
-
-		onBuild(oDom) {
-			oDom.addEventListener('click', event => {
-				let el = event.target.closestWithin('.script-item .script-name', oDom),
-					script = el && ko.dataFor(el);
-				script && !script.allowFilters() && this.editScript(script);
-
-				el = event.target.closestWithin('.filter-item td.e-action', oDom);
-				el && ko.dataFor(el) && this.editFilter(ko.dataFor(el));
-			});
+			this.saveRules(script);
 		}
 
 		onShow() {
@@ -15726,6 +16157,10 @@ body > * {
 		constructor() {
 			super();
 
+			this.keyCount = (server, local) => (this.canGnuPG ? ko.unwrap(server).length : 0)
+				+ (this.canOpenPGP ? ko.unwrap(local).length : 0);
+			this.invalidKey = key => !!(key.expired || key.revoked || key.disabled || key.invalid);
+			this.certificateExpired = cert => cert.validTo_time_t > 0 && cert.validTo_time_t * 1000 <= Date.now();
 			this.keyPassForgetOptions = koComputable(() => {
 				translateTrigger();
 				return [
@@ -15817,6 +16252,14 @@ body > * {
 			this.loading = FolderUserStore.foldersChanging;
 
 			this.folderForDeletion = folderForDeletion;
+			this.folderSearch = ko.observable('');
+			this.searchLabel = i18n('GLOBAL/SEARCH');
+			this.visibilityLabel = i18n('SETTINGS_FOLDERS/HELP_SHOW_HIDE_FOLDER');
+			this.visibility = visible => i18n(visible ? 'WORKSPACE/VISIBLE' : 'WORKSPACE/HIDDEN');
+			this.folderOptions = ko.observable(null);
+			this.toggleOptions = folder => this.folderOptions(this.folderOptions() === folder ? null : folder);
+			this.folderSearch.subscribe(() => this.folderOptions(null));
+			this.folderMatches = folder => folder.fullName.toLocaleLowerCase().includes(this.folderSearch().trim().toLocaleLowerCase());
 
 			SettingsUserStore.hideUnsubscribed.subscribe(value => Remote.saveSetting('HideUnsubscribed', value));
 			SettingsUserStore.unhideKolabFolders.subscribe(value => Remote.saveSetting('UnhideKolabFolders', value));
@@ -16298,12 +16741,8 @@ body > * {
 			}
 
 			if (bDelete) {
-				showScreenPopup(AskPopupView, [
-					i18n('POPUPS_ASK/DESC_WANT_DELETE_MESSAGES'),
-					() => {
-						MessagelistUserStore.moveMessages(sFromFolderFullName, oUids);
-					}
-				]);
+				AskPopupView.deleteMessages(oUids.size, () =>
+					MessagelistUserStore.moveMessages(sFromFolderFullName, oUids));
 			} else if (oMoveFolder) {
 				MessagelistUserStore.moveMessages(sFromFolderFullName, oUids, oMoveFolder.fullName);
 			} else {
@@ -16409,6 +16848,12 @@ body > * {
 
 		showMessageComposer(params = [])
 		{
+			const active = ComposePopupView.__vm;
+			if (active?.modalVisible()) {
+				// A second compose action must never reset an open editor.
+				active.setFocusInPopup();
+				return;
+			}
 			showScreenPopup(ComposePopupView, params);
 		}
 	}

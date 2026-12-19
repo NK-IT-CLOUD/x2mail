@@ -296,6 +296,51 @@ class CardDavAddressBookTest extends TestCase
         self::assertCount(2, $client->putCalls);
     }
 
+    public function testExportPreservesPersonalVcardAndProducesSafeCsvRows(): void
+    {
+        $book = $this->personalBook();
+        $system = $this->systemBook();
+        $client = new FakeCardDavClient();
+        $client->books = [$book, $system];
+        $card = \str_replace('END:VCARD', "CATEGORIES:Team,Sales\r\nNOTE:=1+1\r\nEND:VCARD",
+            $this->vcard('a', 'Anna', ['a@example.org', 'second@example.org']));
+        $client->cardsByBookHref[$book->href] = [new CardRef($book->href.'a.vcf', '"a"', $card)];
+        $client->cardsByBookHref[$system->href] = [new CardRef($system->href.'b.vcf', '"b"',
+            $this->vcard('b', 'Private', ['directory@example.org']))];
+        $driver = $this->driver($client, $this->ctx(), $this->log());
+        self::assertTrue($driver->CanWrite());
+        \ob_start();
+        $ok = $driver->Export('csv');
+        $csv = (string) \ob_get_clean();
+        self::assertTrue($ok);
+        self::assertStringStartsWith('"First Name",', $csv);
+        self::assertStringContainsString("Anna,a@example.org,second@example.org", $csv);
+        self::assertStringContainsString("'=1+1", $csv);
+        self::assertStringNotContainsString('directory@example.org', $csv);
+        \ob_start();
+        $ok = $driver->Export('vcf');
+        $vcf = (string) \ob_get_clean();
+        self::assertTrue($ok);
+        self::assertSame(\trim($card), \trim($vcf));
+        $contact = $driver->GetContacts()[0];
+        self::assertSame(['Team', 'Sales'], $contact->jsonSerialize()['groups']);
+        $contact->importing = true;
+        self::assertFalse($driver->ContactSave($contact));
+        self::assertCount(0, $client->putCalls);
+    }
+
+    public function testNoEmptyExportAndNoExportWithoutPersonalBook(): void
+    {
+        $client = new FakeCardDavClient();
+        $client->books = [$this->personalBook()];
+        foreach ([true, false] as $allowed) {
+            $driver = $this->driver($client, $this->ctx($allowed), $this->log());
+            self::assertSame($allowed, $driver->CanWrite());
+            self::assertFalse($driver->Export('csv'));
+            self::assertFalse($driver->Export('vcf'));
+        }
+    }
+
     public function testSaveExistingUsesIfMatch(): void
     {
         $personal = $this->personalBook();

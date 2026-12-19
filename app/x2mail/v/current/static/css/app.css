@@ -573,7 +573,7 @@ textarea[readonly] {
   opacity: 0.5;
 }
 .btn {
-  border-radius: 3px;
+  border-radius: var(--nc-border-radius-pill, 100px);
   display: inline-block;
   padding: 0 12px;
   line-height: 2em;
@@ -610,7 +610,6 @@ textarea[readonly] {
   padding: 9px 14px;
   font-size: 121%;
   line-height: normal;
-  border-radius: 5px;
 }
 .btn-small {
   padding: 3px 9px;
@@ -655,21 +654,8 @@ textarea[readonly] {
   margin-right: 0;
 }
 .btn-group > * {
-  border-radius: 0;
   position: relative;
   margin-right: 0;
-}
-.btn-group > * + * {
-  margin-left: -1px;
-}
-.btn-group > .btn:first-child {
-  border-top-left-radius: var(--btn-border-radius, 3px);
-  border-bottom-left-radius: var(--btn-border-radius, 3px);
-}
-.btn-group > .btn:last-child,
-.btn-group > .dropdown-toggle {
-  border-top-right-radius: var(--btn-border-radius, 3px);
-  border-bottom-right-radius: var(--btn-border-radius, 3px);
 }
 .btn-group > .btn:hover,
 .btn-group > .btn:focus,
@@ -1217,14 +1203,6 @@ dialog > footer .btn-group .btn + .btn {
   transition: all 0.3s ease-out;
   z-index: 5;
 }
-#V-PopupsAsk .modal-body {
-  font-size: 128%;
-  padding: 3em 15px;
-  text-align: center;
-}
-#V-PopupsAsk button:focus {
-  box-shadow: 0 0 1px inset;
-}
 #V-PopupsLanguages {
   max-width: 710px;
 }
@@ -1332,9 +1310,6 @@ html:not(.x2m-left-panel-disabled) #x2m-left {
 }
 .btn-group.open .btn.btn-transparent.dropdown-toggle {
   color: #BD362F;
-}
-.btn-group > .btn.single {
-  border-radius: var(--input-border-radius, 3px) !important;
 }
 .search-input-wrp {
   position: relative;
@@ -1664,18 +1639,6 @@ html.x2m-left-panel-disabled #x2m-left .hide-on-panel-disabled {
   right: 3px;
   text-indent: 0;
 }
-.b-folders .flag-icon {
-  margin-left: 7px;
-}
-.b-folders .flag-icon::after {
-  content: '☆';
-  opacity: 0.5;
-}
-.b-folders .is-flagged .flag-icon::after {
-  color: orange;
-  content: '★';
-  opacity: 1;
-}
 .b-folders .b-folders-system {
   font-weight: bold;
 }
@@ -1698,8 +1661,7 @@ html.x2m-left-panel-disabled #x2m-left .hide-on-panel-disabled {
   text-overflow: ellipsis;
   width: calc(100% - 48px);
 }
-html.x2m-left-panel-disabled .buttonComposeText,
-html.x2m-left-panel-disabled .buttonContacts {
+html.x2m-left-panel-disabled .buttonComposeText {
   display: none;
 }
 html.x2m-left-panel-disabled #x2m-left .buttonCompose {
@@ -1731,10 +1693,6 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
 #V-PopupsIdentity {
   max-width: 770px;
 }
-#V-PopupsIdentity .tab-content {
-  grid-column-end: 5;
-  padding-top: 20px;
-}
 #V-PopupsIdentity .e-signature-place {
   border: 1px solid #ccc;
   border-radius: var(--input-border-radius, 3px);
@@ -1743,25 +1701,6 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
 #V-PopupsIdentity .textEmail {
   margin-top: 5px;
   font-weight: bold;
-}
-#V-PopupsAdvancedSearch {
-  max-width: 780px;
-}
-#V-PopupsAdvancedSearch label {
-  width: 110px;
-}
-#advancedsearchform > div {
-  display: inline-block;
-  vertical-align: top;
-  margin-right: 1em;
-}
-@media screen and (max-width: 480px) {
-  #advancedsearchform label {
-    width: 100%;
-  }
-  #advancedsearchform label + * {
-    margin-left: 0;
-  }
 }
 .attachmentList {
   margin: 0;
@@ -2097,16 +2036,6 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
   padding: 12px;
   border-bottom: 1px solid #eee;
 }
-.messageList .b-content .listThreadUidDesc {
-  font-size: 114%;
-  padding: 7px 20px 6px 20px;
-  background-color: rgba(128, 128, 128, 0.5);
-  border-bottom: 1px solid #888;
-  color: #fff;
-  cursor: pointer;
-  text-shadow: 0 1px 0 #000;
-  text-align: center;
-}
 .messageList .b-content .fullThreadsParent {
   height: 25px;
   padding: 3px 5px;
@@ -2209,9 +2138,6 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
   background-color: rgba(127, 127, 127, 0.3);
   border-color: #666;
 }
-.messageListItem .threads-len::after {
-  content: ' ›';
-}
 .messageListItem .replyFlag,
 .messageListItem .forwardFlag {
   margin-right: 0.25em;
@@ -2252,31 +2178,6 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
 .messageListItem .flagParent {
   margin: 0 10px 0 5px;
   min-width: 1em;
-}
-.messageListItem .flagParent::after {
-  content: '☆';
-  /*⚐*/
-}
-.messageListItem.msgflag-\\flagged .flagParent::after,
-.messageListItem.hasFlaggedSubMessage .flagParent::after {
-  color: orange;
-  content: '★';
-  /*⚑*/
-}
-.messageListItem:not(.msgflag-\\flagged):not(.hasFlaggedSubMessage) .flagParent:not(:hover)::after {
-  opacity: 0.5;
-}
-.messageListItem .senderParent::before {
-  font-family: x2mail;
-}
-.messageListItem.msgflag-\\answered .senderParent::before {
-  content: '← ';
-}
-.messageListItem.msgflag-\$forwarded .senderParent::before {
-  content: '→ ';
-}
-.messageListItem.msgflag-\\answered.msgflag-\$forwarded .senderParent::before {
-  content: '←→ ';
 }
 .messageListItem.msgflag-\\deleted {
   opacity: 0.7;
@@ -2784,186 +2685,184 @@ html.x2m-fullscreen #V-MailMessageView .top-toolbar {
 html.x2m-fullscreen .messageView {
   border: 0;
 }
-#V-PopupsContacts {
-  height: 100vh;
-  height: 100dvh;
-  max-width: 900px;
-  min-height: 300px;
-  /* Left */
-  /* Right */
+#x2m-app #V-PopupsContacts {
+  --ab-line: var(--nc-color-border, #ddd);
+  --ab-soft: var(--nc-color-background-hover, #f2f5f7);
+  --ab-accent: var(--nc-color-primary-element, #00639a);
+  width: min(1100px, 96vw);
+  height: min(710px, 94dvh);
+  max-width: none;
+  margin: auto;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  font: 15px/1.45 system-ui, sans-serif;
+  text-align: start;
+  overflow-wrap: anywhere;
 }
-/* Address book badge */
-.x2m-contact-book-badge {
-  font-size: 11px;
-  color: var(--color-text-maxcontrast, #767676);
-  padding: 2px 8px 4px;
-  margin: 0;
-  border-bottom: 1px solid var(--border-color, #ededed);
+#V-PopupsContacts * { box-sizing: border-box; min-width: 0; }
+#V-PopupsContacts svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
-#V-PopupsContacts .control-group label.iconsize24 {
-  padding-top: 0;
-  width: 50px;
-  font-size: 130%;
-  line-height: 30px;
-}
-#V-PopupsContacts .modal-body {
+#V-PopupsContacts .ab-tools svg { stroke-width: 4; }
+#V-PopupsContacts .ab-grow { flex: 1; }
+#V-PopupsContacts :is(.ab-top,.ab-foot,.ab-actions,.ab-name,.ab-item,.ab-search) {
   display: flex;
-  height: 100%;
-  padding: 0;
+  align-items: center;
+  gap: 10px;
 }
-#V-PopupsContacts .left {
-  max-width: 30%;
+#V-PopupsContacts :is(.ab-top,.ab-foot) {
+  padding: 10px 18px;
+  flex: none;
+  border-bottom: 1px solid var(--ab-line);
 }
-#V-PopupsContacts .b-list-toolbar {
-  padding: 0;
-  height: 44px;
-  text-align: center;
-  border-bottom: 1px solid var(--border-color, #ddd);
+#V-PopupsContacts strong { font-size: 19px; line-height: 1.25; }
+#V-PopupsContacts .ab-list .ab-actions { margin-bottom: 0; }
+#V-PopupsContacts .ab-brand { display: flex; padding-inline: 5px; }
+#V-PopupsContacts .ab-foot {
+  border: 0;
+  border-top: 1px solid var(--ab-line);
+  justify-content: flex-end;
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
 }
-#V-PopupsContacts .b-list-toolbar .e-search {
-  margin: 7px 0 0;
-  width: calc(100% - 10px);
-}
-#V-PopupsContacts .b-list-footer-toolbar {
-  height: 46px;
-  border-top: 1px solid var(--border-color, #ddd);
-}
-#V-PopupsContacts .b-list-footer-toolbar .footer-pager {
-  padding: 8px 10px 0 0;
-  text-align: var(--right, right);
-}
-#V-PopupsContacts .b-list-content {
-  height: calc(100% - 44px - 46px);
-  overflow: hidden;
-  overflow-y: auto;
-  scroll-behavior: smooth;
-}
-#V-PopupsContacts .b-list-content .listClear {
-  text-align: center;
-  padding: 10px;
-  line-height: 13px;
-  box-shadow: inset 0 -1px 0 #ccc;
-}
-#V-PopupsContacts .b-list-content .listEmptyList,
-#V-PopupsContacts .b-list-content .listEmptyListLoading,
-#V-PopupsContacts .b-list-content .listEmptySearchList {
-  color: #999;
-  text-align: center;
-  padding: 60px 10px;
-  font-size: 171%;
-  line-height: 30px;
-}
-#V-PopupsContacts .e-contact-item {
-  display: flex;
-  height: 36px;
-  max-height: 36px;
-  line-height: 36px;
-  overflow: hidden;
-  cursor: pointer;
-  position: relative;
-  margin: 0;
-  border-left: 4px solid #eee;
-  border-bottom: 1px solid var(--border-color, #ddd) !important;
-}
-#V-PopupsContacts .e-contact-item.focused {
-  border-color: #bbb;
-}
-#V-PopupsContacts .e-contact-item.deleted {
-  max-height: 0;
-  border-color: transparent !important;
-}
-#V-PopupsContacts .e-contact-item .checkboxItem {
-  line-height: 36px;
-  padding: 0 6px 0 4px;
-  font-size: 13px;
-}
-#V-PopupsContacts .e-contact-item .nameParent {
-  font-size: 13px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  width: 100%;
-}
-#V-PopupsContacts .e-contact-item.checked {
-  border-color: #69A8F5;
-}
-#V-PopupsContacts .e-contact-item.checked.focused {
-  border-color: #519af3;
-}
-#V-PopupsContacts .e-contact-item.selected {
-  background-color: rgba(140, 200, 255, 0.3);
-  border-color: #398CF2;
-}
-#V-PopupsContacts .e-contact-item.selected.focused {
-  border-color: #217ef0;
-}
-#V-PopupsContacts .right {
-  width: 100%;
-  border-left: 1px solid var(--border-color, #ddd);
-}
-#V-PopupsContacts .b-view-content-toolbar {
-  border-top: 1px solid var(--border-color, #ddd);
-  padding: 7px;
-  text-align: var(--right, right);
-}
-#V-PopupsContacts .b-view-content-toolbar .dropdown-menu.right-edge {
-  top: auto;
-  bottom: 100%;
-}
-#V-PopupsContacts .b-view-content {
-  height: calc(100% - 46px);
-  margin: 0;
-  overflow: auto;
-}
-#V-PopupsContacts .b-view-content :not(.e-checkbox) > span {
+#x2m-app #V-PopupsContacts button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  min-width: 44px;
   height: auto;
-  line-height: 30px;
-  padding: 0 7px;
-  font-size: 100%;
-  display: none;
+  margin: 0;
+  padding: 6px 14px;
+  border: 0;
+  box-shadow: none;
+  border-radius: var(--nc-border-radius-pill, 100px);
+  color: inherit;
+  background: var(--ab-soft);
+  font: 600 14px/1.35 system-ui, sans-serif;
+  white-space: normal;
+  cursor: pointer;
 }
-#V-PopupsContacts .b-view-content .b-contact-view-desc {
-  text-align: center;
-  font-size: 171%;
-  line-height: 30px;
-  padding-top: 120px;
-  color: #999;
+#x2m-app #V-PopupsContacts button:disabled { opacity: .48; cursor: default; }
+#x2m-app #V-PopupsContacts button:hover { filter: brightness(.92); }
+#x2m-app #V-PopupsContacts :focus-visible { outline: 2px solid var(--ab-accent); outline-offset: -2px; }
+#x2m-app #V-PopupsContacts .ab-primary {
+  background: var(--ab-accent);
+  color: var(--nc-color-primary-element-text, white);
 }
-#V-PopupsContacts .b-view-content .property-line {
-  margin-bottom: 5px;
+#x2m-app #V-PopupsContacts :is(.ab-back,.ab-tools,.ab-close,.ab-item button) {
+  background: transparent;
+  padding: 6px;
 }
-#V-PopupsContacts .b-view-content input:not([type='checkbox']),
-#V-PopupsContacts .b-view-content textarea {
-  width: 70vw;
-  max-width: 400px;
+#x2m-app #V-PopupsContacts :is(.ab-danger,[role="alert"]) { color: var(--nc-color-error-text, #c23838); }
+#V-PopupsContacts .ab-status { padding: 8px 18px; }
+#V-PopupsContacts :is(.ab-layout,.ab-list,.ab-form) {
+  display: flex;
+  min-height: 0;
+  flex: 1;
+  margin: 0;
 }
-#V-PopupsContacts .read-only-sign {
-  display: none;
-  position: absolute;
-  top: 20px;
-  right: 40px;
+#V-PopupsContacts :is(.ab-list,.ab-form) { flex-direction: column; }
+#V-PopupsContacts .ab-list { flex: 0 0 max(340px,35%); border-inline-end: 1px solid var(--ab-line); }
+#V-PopupsContacts .ab-pick .ab-list { flex: 1; border: 0; }
+#V-PopupsContacts .ab-scroll { overflow: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+#V-PopupsContacts .ab-list .ab-actions { padding: 0 12px 12px; gap: 5px; }
+#x2m-app #V-PopupsContacts .ab-list .ab-actions button { padding: 6px 11px; }
+#V-PopupsContacts .ab-search {
+  background: var(--ab-soft);
+  border-radius: 24px;
+  padding-inline: 14px;
+  margin: 14px;
+  flex: none;
 }
-#V-PopupsContacts .read-only span,
-#V-PopupsContacts .read-only .e-read-only-sign {
-  display: inline-block;
+#x2m-app #V-PopupsContacts :is(input,textarea,select) {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-height: 44px;
+  height: auto;
+  margin: 4px 0 12px;
+  background: var(--nc-color-main-background);
+  color: inherit;
+  border: 1px solid var(--ab-line);
+  border-radius: 10px;
+  padding: 9px;
+  font: 16px/1.35 system-ui, sans-serif;
+  box-shadow: none;
 }
-#V-PopupsContacts .read-only input,
-#V-PopupsContacts .read-only textarea {
-  display: none;
+#x2m-app #V-PopupsContacts input.e-search { background: transparent; padding: 6px; border: none; margin: 0; }
+#x2m-app #V-PopupsContacts .e-contact-item {
+  display: flex;
+  width: 100%;
+  padding: 12px 16px;
+  text-align: start;
+  gap: 12px;
+  border-radius: 0;
+  background: transparent;
+  border-inline-start: 4px solid transparent;
 }
-#V-PopupsContacts .tab-content {
-  grid-column-end: 4;
-  padding-top: 20px;
+#x2m-app #V-PopupsContacts .e-contact-item:hover { background: var(--ab-soft); }
+#x2m-app #V-PopupsContacts button[aria-pressed="true"] {
+  background: var(--nc-color-primary-element-light);
+  color: var(--nc-color-primary-element-light-text);
+  border-inline-start-color: var(--ab-accent);
 }
-@media screen and (min-width: 800px) {
-  .hideContactListCheckbox .checkboxItem {
-    visibility: hidden;
-  }
+#V-PopupsContacts .ab-avatar {
+  background-size: cover;
+  background-position: center;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex: none;
+  background-color: #d3ebff;
+  color: #14517c;
+  font-weight: 650;
 }
-@media screen and (max-width: 799px) {
-  #V-PopupsContacts {
+#V-PopupsContacts :nth-child(3n+2) > .ab-avatar { background-color: #d8f3e7; color: #186146; }
+#V-PopupsContacts :nth-child(3n+3) > .ab-avatar { background-color: #eee3fc; color: #62428d; }
+#V-PopupsContacts small { display: block; opacity: .78; font: 400 14px/1.5 system-ui,sans-serif; }
+#V-PopupsContacts .ab-list :is(small,b) { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#V-PopupsContacts .ab-list p, #V-PopupsContacts .ab-placeholder { text-align: center; margin: 32px 12px; }
+#V-PopupsContacts .ab-pane { padding: 32px 40px; }
+#V-PopupsContacts .ab-name { gap: 18px; margin-bottom: 22px; }
+#V-PopupsContacts .ab-name strong { font-size: 24px; }
+#V-PopupsContacts .ab-name .ab-avatar { width: 68px; height: 68px; font-size: 22px; }
+#V-PopupsContacts .ab-actions { flex-wrap: wrap; margin-bottom: 14px; }
+#V-PopupsContacts .ab-item { padding: 10px 0; min-height: 56px; border-top: 1px solid var(--ab-line); white-space: pre-wrap; }
+#V-PopupsContacts .ab-item small { flex: none; }
+#x2m-app #V-PopupsContacts button.ab-link { justify-content: flex-start; text-align: start; overflow-wrap: anywhere; }
+#V-PopupsContacts .ab-page { margin: 0 auto; width: min(100%,650px); padding: 22px; border: none; }
+#V-PopupsContacts .ab-page label { display: block; margin-top: 12px; color: inherit; }
+#V-PopupsContacts summary { padding: 14px 0; cursor: pointer; }
+#V-PopupsContacts hr { margin: 24px 0; border: 0; border-bottom: 1px solid var(--ab-line); }
+@media (max-width: 760px) {
+  #x2m-app #V-PopupsContacts {
     width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
   }
+  #V-PopupsContacts .ab-top { padding: 6px; gap: 2px; }
+  #V-PopupsContacts .ab-top strong { font-size: 17px; }
+  #V-PopupsContacts .ab-list { flex: 1; border: none; }
+  #V-PopupsContacts .ab-pane { padding: 22px 16px; }
+  #V-PopupsContacts .ab-layout:not(.ab-detail) .ab-pane,
+  #V-PopupsContacts .ab-detail .ab-list,
+  #V-PopupsContacts .ab-new span { display: none; }
+  #x2m-app #V-PopupsContacts .ab-top .ab-new { padding: 6px; }
+  #x2m-app #V-PopupsContacts .ab-actions button { padding-inline: 10px; }
+  #V-PopupsContacts .ab-actions { gap: 5px; }
 }
 .mailvelope-icon {
   background: url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAACjElEQVQ4y2XTXWjVdRgH8M/vf457OUVJzc7U5myWmysrFROKjFyUgqasEsNIrFFetC5KYkXMdVP0chne1MVWUBGWnlAKcogLJmiGXciUkaPtHPYSWumo6XbOv4v/afbyXP14+H6/z8vv+Qb/iNijEdFK4p1Yh1sQ4WccJe4h9Ae54t+ccJW88VpSb+NZdZWVmm+muR4xgwVODzM0dQWfEb0Q7L80KxDbmCH6irDO82uCHZvIVJMfT9Tn11Askevlnd7YdOk4xYeCg5PpBBG9R2gB9bXkjrD/GIXLSYlsBetX0NZK/cLgue41pLrxeIhtuZP4R6uyvPoEVdUcOMKH3/tf3FXDx6/x6de89W1MfH+qS2MnxdVynYyeZzDPM1sYHeH2LJMX2XAHjTfSN8zkOO1P8v6hQLQgjRZLarlhLk/vxTW0b6XjKaoqmJomjslUsrqPjn28tIOVi/lh+O4Ii61dQmEs2WnrUobHad3DR4eoruCxPXz+DQ+sSDAD51jbBDdFYKZ0dc4Hl5EvkJ/itiwjBfKXqath4tfyn8ekEmqEIf3nWJBFKRml/3QCzFzH4VPl/Dy+G0jyyxroOwMTafT6aazJxUlefpjXe7gwnbTa2c0v5ff5C2y+l/saSQdODCGcSnVpzJPaJT0ZtG+j9ySDvyeVfpvhSpwInDzL8vnJZb7yAaN/ILSl3nB2vEtTjRP5eyzKsHs7188wMZaQ5wQWVbFpFQ31bN/L6J+wL8i9W77Emd2kb9XxxSMK48HW9WzbwMhYsrDaeZRKfHkYUYzjlHb+x0ytVRTfxC51ldWaF7K0jjkpzuQZmDXTJxRfDA5e+pdAIrI5Il5OaEMLGsqYsp31EI4FB2bt/Bf/WNuibWZY5gAAAABJRU5ErkJggg==') center / contain no-repeat;
@@ -2995,8 +2894,7 @@ html.x2m-fullscreen .messageView {
 #V-PopupsCompose .tabs .tab-content {
   overflow: auto;
 }
-#V-PopupsCompose .textAreaParent,
-#V-PopupsCompose .attachmentAreaParent {
+#V-PopupsCompose .textAreaParent {
   height: 100%;
   min-height: 200px;
   position: relative;
@@ -3011,40 +2909,10 @@ html.x2m-fullscreen .messageView {
 */
 }
 #V-PopupsCompose .attachmentAreaParent {
-  border-top: 1px solid #ccc;
-  overflow-y: auto;
-  padding: 10px;
-}
-#V-PopupsCompose .no-attachments-desc {
-  padding-top: 50px;
-  text-align: center;
-  font-size: 171%;
-  opacity: 0.5;
-  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-#V-PopupsCompose header {
-  background-color: rgba(0, 0, 0, 0.8);
-  color: #fff;
-}
-#V-PopupsCompose header .close,
-#V-PopupsCompose header .minimize-custom {
-  border-color: #eee;
-  float: none;
-  font-size: 171%;
-  opacity: 1;
-  line-height: 28px;
-  margin-left: 0.7em;
-}
-#V-PopupsCompose header .button-save,
-#V-PopupsCompose header .button-delete,
-#V-PopupsCompose header .saved-text {
-  margin-left: 8px;
-}
-#V-PopupsCompose header .button-delete.disabled {
-  visibility: hidden;
-}
-#V-PopupsCompose header .pull-right * {
-  vertical-align: top;
+  max-height: 20dvh;
+  overflow: auto;
+  flex: none;
+  padding: 4px 12px;
 }
 #V-PopupsCompose .b-header {
   padding: 10px;
@@ -3095,14 +2963,6 @@ html.x2m-fullscreen .messageView {
 #V-PopupsCompose .b-attachment-place.dragAndDropOver {
   border-color: var(--main-color, #fff);
   opacity: 1;
-}
-.minimize-custom {
-  border: 0 solid #333;
-  border-bottom-width: 3px;
-  display: inline-block;
-  height: 20px;
-  width: 16px;
-  cursor: pointer;
 }
 .emailaddresses {
   background-color: var(--input-bg-clr, #fff);
@@ -3236,112 +3096,8 @@ html.x2m-fullscreen .messageView {
   display: inline-block;
   padding: 5px 0;
 }
-#V-Settings-Accounts .account-name {
-  display: inline-block;
-  word-break: break-all;
-}
-#V-Settings-Accounts .identity-default {
-  cursor: pointer;
-  color: #ccc;
-}
-#V-Settings-Accounts .identity-name {
-  display: inline-block;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-#V-Settings-Accounts table {
-  margin-top: 1em;
-}
-#V-Settings-Accounts tr {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-#V-Settings-Accounts td + td + td {
-  text-align: var(--right, right);
-}
-#V-Settings-Accounts td:first-child,
-#V-Settings-Accounts td:last-child {
-  width: 1em;
-}
-#V-Settings-Accounts .delete {
-  cursor: pointer;
-  opacity: 0.5;
-}
-#V-Settings-Accounts .identity-default::before {
-  content: '(';
-}
-#V-Settings-Accounts .identity-default::after {
-  content: ')';
-}
-#V-Settings-Security td * {
-  cursor: pointer;
-}
-#V-Settings-Security td + td {
-  width: 1%;
-}
-#V-Settings-Security .key-user {
-  margin: 0 0.5em;
-  overflow-wrap: anywhere;
-}
-#V-Settings-Security .delete-key:not(:hover) {
-  opacity: 0.7;
-}
-#V-Settings-Security iframe {
-  max-width: 991px;
-}
 #V-Settings-Folders .folders-list-error {
   margin: 10px 0;
-}
-#V-Settings-Folders table {
-  margin-top: 1em;
-}
-#V-Settings-Folders td:first-child {
-  cursor: pointer;
-}
-#V-Settings-Folders td + td {
-  white-space: nowrap;
-  width: 1em;
-}
-#V-Settings-Folders .folder-name {
-  word-break: break-all;
-  white-space: pre-wrap;
-}
-#V-Settings-Folders .folder-system-name,
-#V-Settings-Folders .folder-size {
-  margin-left: 0.2em;
-  opacity: 0.6;
-}
-#V-Settings-Folders select {
-  width: auto;
-}
-#V-Settings-Folders tr:not(.selectable) {
-  font-style: italic;
-}
-#V-Settings-Folders tr.system .folder-name {
-  font-weight: bold;
-}
-#V-Settings-Folders tr input {
-  border-width: 1px;
-  margin-bottom: 0;
-}
-#V-Settings-Folders tr .unsubscribed-folder,
-#V-Settings-Folders tr .unchecked-folder {
-  opacity: 0.4;
-}
-#V-Settings-Folders .deep-1 {
-  text-indent: 15px;
-}
-#V-Settings-Folders .deep-2 {
-  text-indent: 30px;
-}
-#V-Settings-Folders .deep-3 {
-  text-indent: 45px;
-}
-#V-Settings-Folders .deep-4 {
-  text-indent: 60px;
-}
-#V-Settings-Folders .deep-5 {
-  text-indent: 75px;
 }
 #V-Settings-Themes figure {
   display: inline-block;
@@ -3369,8 +3125,7 @@ html.x2m-fullscreen .messageView {
   width: auto;
   max-width: 720px;
 }
-#V-PopupsSieveScript .filter-item,
-#V-Settings-Filters .script-item {
+#V-PopupsSieveScript .filter-item {
   white-space: nowrap;
 }
 .filter-item td.drag-wrapper {
@@ -3389,11 +3144,6 @@ html.x2m-fullscreen .messageView {
 }
 .filter-item .filter-sub-name {
   color: #aaa;
-}
-/* Filter rows render as direct rows of the Filters table (flat, like the
-   Folders list), so the standard .table-hover per-row highlight applies. */
-#V-Settings-Filters .filter-item {
-  cursor: pointer;
 }
 #V-PopupsSieveScript textarea {
   height: 300px;
@@ -3570,9 +3320,6 @@ Secondly, we can't rely on MUA's what to do with :empty
   #x2m-left .b-content {
     transition: opacity 0.3s linear;
   }
-  .b-list-content .e-contact-item {
-    transition: max-height 400ms ease;
-  }
   #V-PopupsCompose header.loading {
     background-size: 60px 60px;
     background-image: linear-gradient(135deg, rgba(255, 255, 255, 0.2) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, 0.2) 50%, rgba(255, 255, 255, 0.2) 75%, transparent 75%, transparent);
@@ -3631,11 +3378,6 @@ html[dir="rtl"] {
 [dir="rtl"] #V-PopupsCompose .b-header td:first-child {
   padding: 0 0 0 10px;
 }
-[dir="rtl"] #V-PopupsCompose header .close,
-[dir="rtl"] #V-PopupsCompose header .minimize-custom {
-  margin-left: 0;
-  margin-right: 0.7em;
-}
 [dir="rtl"] .b-folders {
   padding-left: 2px;
   padding-right: unset;
@@ -3644,10 +3386,6 @@ html[dir="rtl"] {
 [dir="rtl"] .b-folders .b-folders-user a[data-unread]:not(.system)::after {
   right: unset;
   left: 3px;
-}
-[dir="rtl"] .b-folders .flag-icon {
-  margin-left: 0;
-  margin-right: 7px;
 }
 [dir="rtl"] .b-folders li a {
   border-left: 0;
@@ -3664,10 +3402,6 @@ html[dir="rtl"] {
 [dir="rtl"] .messageView .message-fixed-button-toolbar {
   right: unset;
   left: 10px;
-}
-[dir="rtl"] #V-PopupsContacts .e-contact-item {
-  border-left: 0;
-  border-right: 6px solid #eee;
 }
 [dir="rtl"] [data-x2mailErrorTip]::before {
   left: 100%;

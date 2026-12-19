@@ -58,9 +58,29 @@ final class CardDavAddressBook implements AddressBookInterface
         return true;
     }
 
+    public function CanWrite(): bool
+    {
+        try {
+            return !$this->isBlocked() && $this->personalBook() !== null;
+        } catch (\Throwable $e) {
+            $this->handleUnexpected($e);
+            return false;
+        }
+    }
+
     public function Export(string $sType = 'vcf'): bool
     {
-        return false;
+        try {
+            $book = $this->isBlocked() ? null : $this->personalBook();
+            if ($book === null) {
+                return false;
+            }
+            $cards = $this->client->index($book);
+            return \X2Mail\Engine\Providers\AddressBook\Utils::exportCards(\array_column($cards, 'vcard'), $sType);
+        } catch (\Throwable $e) {
+            $this->handleUnexpected($e);
+            return false;
+        }
     }
 
     public function ContactSave(Contact $oContact): bool
@@ -90,6 +110,9 @@ final class CardDavAddressBook implements AddressBookInterface
             }
 
             $existing = $this->findCardByUid($book, $uid);
+            if ($existing !== null && $oContact->importing) {
+                return false;
+            }
             if ($oContact->edits !== null) {
                 if ($existing === null) {
                     return false;

@@ -4,6 +4,35 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.11.0] — 2026-12-19
+
+### Added
+- Moving messages to Trash shows a notice with an Undo button.
+- Read a whole conversation inline in the reading pane.
+
+### Changed
+- Browse contacts by group, search as you type and add a sender directly from a message. Contacts show their photos and Nextcloud profile pictures.
+- Move, resize or minimize the composer. Drafts save automatically and the toolbar keeps common formatting actions close at hand.
+- Manage sender profiles, folders, filters and security settings in redesigned views.
+- Review IMAP, SMTP and Sieve settings side by side and confirm domain changes before saving in the setup wizard.
+- Deleting messages permanently, discarding changes and emptying a folder ask for confirmation in one consistent dialog that focuses Cancel.
+- Refreshed advanced search, unified navigation, action and status icons, and consistent button shapes.
+- Contacts and Calendar share one labelled row in the sidebar.
+- Drafts can be edited from every message view, including on phones.
+- Invitations that are already in your calendar are recognized without overwriting the replies of other attendees.
+
+### Fixed
+- Prevented the editor from flickering while typing and restored missing window and encryption icons.
+- Undo and redo in the editor keep every change.
+- Calendar previews now respect the event time zone and the last day of all-day events.
+- Calendar imports check for existing events even when the file name differs. Cancelled events cannot be imported as new appointments.
+- Invalid mail settings no longer change the navigation title or silently replace invalid ports with defaults.
+- The setup wizard checks the settings before saving them and keeps the previous configuration if saving fails.
+- Filters cannot be deleted while they are being saved.
+- The mail menu closes with Escape as soon as it opens, and the admin settings page loads completely on the first visit.
+- A folder under dragged messages is highlighted in the theme colours in light mode.
+- Improved contrast of mail actions and the size of menus.
+
 ## [0.10.0] — 2026-12-17
 
 ### Changed

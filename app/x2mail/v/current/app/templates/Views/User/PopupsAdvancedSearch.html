@@ -1,111 +1,48 @@
 <header>
-	<a href="#" class="close" data-bind="click: close">×</a>
 	<h3 data-i18n="SEARCH/TITLE_ADV"></h3>
+	<button type="button" class="btn search-close" data-bind="click: close" data-i18n="[aria-label]GLOBAL/CLOSE">
+		<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19L19 5"/></svg>
+	</button>
 </header>
-<form id="advancedsearchform" class="modal-body form-horizontal" action="#/" autocomplete="off" spellcheck="false" data-bind="submit: submitForm">
-	<div>
-		<div class="control-group">
-			<label data-i18n="GLOBAL/FROM"></label>
-			<input type="text" autofocus="" autocomplete="off" autocorrect="off" autocapitalize="off"
-				data-bind="value: from">
-		</div>
-		<div class="control-group">
-			<label data-i18n="GLOBAL/TO"></label>
-			<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-				data-bind="value: to">
-		</div>
-		<div class="control-group">
-			<label data-i18n="GLOBAL/SUBJECT"></label>
-			<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-				data-bind="value: subject">
-		</div>
-		<div class="control-group">
-			<label data-i18n="SEARCH/TEXT"></label>
-			<input type="text" autocomplete="off" autocorrect="off" autocapitalize="off"
-				data-bind="value: text">
-		</div>
-		<!-- ko if: showKeywords -->
-		<div class="control-group">
-			<label data-i18n="SEARCH/KEYWORD"></label>
-			<div data-bind="component: {
-				name: 'Select',
-				params: {
-					options: keywords,
-					value: keyword,
-					optionsText: 'label',
-					optionsValue: 'value'
-				}
-			}"></div>
-		</div>
-		<!-- /ko -->
-	</div>
-	<div>
-		<div class="control-group">
-			<label data-i18n="SEARCH/DATE"></label>
-			<div data-bind="component: {
-				name: 'Select',
-				params: {
-					options: selectedDates,
-					value: selectedDateValue,
-					optionsText: 'name',
-					optionsValue: 'id'
-				}
-			}"></div>
-		</div>
-		<div class="control-group">
-			<label data-i18n="SEARCH/REPLIED"></label>
-			<div data-bind="component: {
-				name: 'Select',
-				params: {
-					options: repliedOptions,
-					value: repliedValue,
-					optionsText: 'name',
-					optionsValue: 'id'
-				}
-			}"></div>
-		</div>
-		<!-- ko if: showMultisearch -->
-		<div class="control-group">
-			<label data-i18n="SEARCH/SUBFOLDERS"></label>
-			<div data-bind="component: {
-				name: 'Select',
-				params: {
-					options: selectedTree,
-					value: selectedTreeValue,
-					optionsText: 'name',
-					optionsValue: 'id'
-				}
-			}"></div>
-		</div>
-		<!-- /ko -->
-		<div class="control-group">
-			<label></label>
-			<div>
-				<div data-bind="component: {
-					name: 'Checkbox',
-					params: {
-						label: 'SEARCH/UNSEEN',
-						value: unseen
-					}
-				}"></div>
-				<div data-bind="component: {
-					name: 'Checkbox',
-					params: {
-						label: 'SEARCH/FLAGGED',
-						value: starred
-					}
-				}"></div>
-				<div data-bind="component: {
-					name: 'Checkbox',
-					params: {
-						label: 'SEARCH/HAS_ATTACHMENT',
-						value: hasAttachment
-					}
-				}"></div>
-			</div>
-		</div>
+<form id="advancedsearchform" class="modal-body" action="#/" autocomplete="off" spellcheck="false" data-bind="submit: submitForm">
+	<label><span data-i18n="GLOBAL/FROM"></span>
+		<input type="text" autofocus autocorrect="off" autocapitalize="off" data-bind="textInput: from">
+	</label>
+	<label><span data-i18n="GLOBAL/TO"></span>
+		<input type="text" autocorrect="off" autocapitalize="off" data-bind="textInput: to">
+	</label>
+	<label><span data-i18n="GLOBAL/SUBJECT"></span>
+		<input type="text" autocorrect="off" autocapitalize="off" data-bind="textInput: subject">
+	</label>
+	<label><span data-i18n="SEARCH/TEXT"></span>
+		<input type="text" autocorrect="off" autocapitalize="off" data-bind="textInput: text">
+	</label>
+	<label><span data-i18n="SEARCH/DATE"></span>
+		<select data-bind="options: selectedDates, value: selectedDateValue, optionsText: 'name', optionsValue: 'id'"></select>
+	</label>
+	<label><span data-i18n="SEARCH/REPLIED"></span>
+		<select data-bind="options: repliedOptions, value: repliedValue, optionsText: 'name', optionsValue: 'id'"></select>
+	</label>
+	<!-- ko if: showKeywords -->
+	<label><span data-i18n="SEARCH/KEYWORD"></span>
+		<select data-bind="options: keywords, value: keyword, optionsText: 'label', optionsValue: 'value'"></select>
+	</label>
+	<!-- /ko -->
+	<!-- ko if: showMultisearch -->
+	<label><span data-i18n="SEARCH/SUBFOLDERS"></span>
+		<select data-bind="options: selectedTree, value: selectedTreeValue, optionsText: 'name', optionsValue: 'id'"></select>
+	</label>
+	<!-- /ko -->
+	<div class="search-flags">
+		<label><input type="checkbox" data-bind="checked: unseen"><span data-i18n="SEARCH/UNSEEN"></span></label>
+		<label><input type="checkbox" data-bind="checked: starred"><span data-i18n="SEARCH/FLAGGED"></span></label>
+		<label><input type="checkbox" data-bind="checked: hasAttachment"><span data-i18n="SEARCH/HAS_ATTACHMENT"></span></label>
 	</div>
 </form>
 <footer>
-	<button form="advancedsearchform" class="btn buttonAdvSearch" data-icon="🔎" data-i18n="GLOBAL/SEARCH"></button>
+	<button type="button" class="btn" data-bind="click: close" data-i18n="GLOBAL/CANCEL"></button>
+	<button type="submit" form="advancedsearchform" class="btn btn-success buttonAdvSearch">
+		<svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+		<span data-i18n="GLOBAL/SEARCH"></span>
+	</button>
 </footer>

@@ -1,42 +1,47 @@
 <div class="b-folders g-ui-user-select-none">
 	<div class="b-toolbar btn-toolbar">
-		<a class="btn buttonCompose" data-bind="click: composeClick, css: {'btn-warning': composeInEdit, 'btn-success': !composeInEdit()}" data-i18n="[title]FOLDER_LIST/BUTTON_NEW_MESSAGE">
-			<i class="icon-paper-plane"></i>
+		<a class="btn buttonCompose" data-ui-icon="pen" data-bind="click: composeClick, css: {'btn-warning': composeInEdit, 'btn-success': !composeInEdit()}" data-i18n="[title]FOLDER_LIST/BUTTON_NEW_MESSAGE">
 			<span class="buttonComposeText" data-i18n="FOLDER_LIST/BUTTON_NEW_MESSAGE"></span>
 		</a>
-		<button type="button" data-icon-only class="btn buttonContacts fontastic" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS">📇</button>
+		<button type="button" class="btn buttonContacts" data-ui-icon="book" data-bind="visible: allowContacts, click: contactsClick" data-i18n="[title]GLOBAL/CONTACTS"><span data-i18n="GLOBAL/CONTACTS"></span></button>
 	</div>
 	<div class="b-content">
 		<ul class="b-folders-system" data-bind="foreach: systemFolders">
 			<li>
 				<a data-bind="dropmessages: $data,
-					css: { 'selected': selected, 'selectable': selectable, 'anim-action-class': actionBlink, 'is-flagged': isFlagged },
-					attr: { 'data-icon': icon, 'data-unread': unreadCount, title: localName }">
+					css: { 'selected': selected() && !(isInbox() && isFlagged()), 'selectable': selectable, 'anim-action-class': actionBlink },
+					attr: { 'data-ui-icon': icon, 'aria-current': selected() && !(isInbox() && isFlagged()) ? 'page' : null, 'data-unread': unreadCount, title: localName }">
 					<!-- ko text: localName --><!-- /ko -->
-					<!-- ko if: isInbox -->
-					<span class="flag-icon fontastic"></span>
-					<!-- /ko -->
 				</a>
 			</li>
+			<!-- ko if: isInbox -->
+			<li data-bind="visible: !$parent.moveAction()">
+				<a class="selectable flagged-inbox" data-ui-icon="star" data-i18n="[title]SEARCH/FLAGGED"
+					data-bind="css: { selected: isFlagged }, attr: { 'aria-current': isFlagged() ? 'page' : null }"><span data-i18n="SEARCH/FLAGGED"></span></a>
+			</li>
+			<!-- /ko -->
 		</ul>
 		<hr>
+		<div class="folder-heading">
+			<span data-i18n="SETTINGS_LABELS/FOLDERS"></span>
+			<button type="button" data-icon-only data-ui-icon="plus" class="btn" data-bind="click: createFolder" data-i18n="[title]POPUPS_CREATE_FOLDER/TITLE_CREATE_FOLDER"></button>
+		</div>
 		<div class="search-input-wrp" data-bind="visible: foldersFilterVisible">
 			<input type="search" id="folderSearchInput" data-bind="textInput: foldersFilter" data-i18n="[placeholder]GLOBAL/SEARCH">
 			<a data-bind="click: clearFolderSearch, visible: foldersFilter">✕</a>
 		</div>
 		<div class="e-checkbox" tabindex="0" data-bind="toggle: filterUnseen" data-i18n="[title]SEARCH/UNSEEN">
-			<i role="checkbox" class="fontastic" data-bind="text: filterUnseen() ? '☑' : '☐'"></i>
+			<i role="checkbox" data-bind="attr: { 'aria-checked': filterUnseen() ? 'true' : 'false', 'data-ui-icon': filterUnseen() ? 'check' : 'empty' }"></i>
 			<span data-i18n="SEARCH/UNSEEN"></span>
 		</div>
-		<a class="railFolders show-on-panel-disabled fontastic" tabindex="0" data-bind="click: toggleRailFolders, css: {selected: railFolders}" data-i18n="[title]SETTINGS_LABELS/FOLDERS">📁</a>
+		<a class="railFolders show-on-panel-disabled" data-ui-icon="folder" tabindex="0" data-bind="click: toggleRailFolders, css: {selected: railFolders}" data-i18n="[title]SETTINGS_LABELS/FOLDERS"></a>
 		<ul class="b-folders-user" data-bind="css: {unreadOnly: filterUnseen, railOpen: railFolders}, template: { name: 'MailFolderListItem', foreach: folderListVisible }"></ul>
 		<div class="move-action-content-wrapper" data-bind="visible: moveAction"></div>
 	</div>
 	<div class="b-footer btn-toolbar">
-		<button type="button" data-icon-only class="btn icon-folder-add" data-bind="click: createFolder" data-i18n="[title]POPUPS_CREATE_FOLDER/TITLE_CREATE_FOLDER"></button>
-		<button type="button" data-icon-only class="btn fontastic" data-bind="click: settingsClick" data-i18n="[title]TITLES/SETTINGS">⚙</button>
-		<button type="button" data-icon-only class="btn fontastic" data-bind="click: settingsHelp" data-i18n="[title]GLOBAL/HELP">🛈</button>
-		<button type="button" data-icon-only class="btn fontastic" data-bind="click: logoutClick" data-i18n="[title]GLOBAL/LOGOUT">⏻</button>
-		<button type="button" data-icon-only class="btn fontastic toggleLeft" data-bind="click: toggleLeftPanel, attr: {'aria-expanded': leftPanelDisabled() ? 'false' : 'true'}" data-i18n="[title]SETTINGS_FOLDERS/LEGEND_FOLDERS"></button>
+		<button type="button" data-ui-icon="gear" class="btn" data-bind="click: settingsClick" data-i18n="[title]TITLES/SETTINGS"><span data-i18n="TITLES/SETTINGS"></span></button>
+		<button type="button" data-icon-only data-ui-icon="help" class="btn" data-bind="click: settingsHelp" data-i18n="[title]GLOBAL/HELP"></button>
+		<button type="button" data-icon-only data-ui-icon="logout" class="btn" data-bind="click: logoutClick" data-i18n="[title]GLOBAL/LOGOUT"></button>
+		<button type="button" data-icon-only data-ui-icon="fold" class="btn toggleLeft" data-bind="click: toggleLeftPanel, attr: {'aria-expanded': leftPanelDisabled() ? 'false' : 'true'}" data-i18n="[title]SETTINGS_FOLDERS/LEGEND_FOLDERS"></button>
 	</div>
 </div>

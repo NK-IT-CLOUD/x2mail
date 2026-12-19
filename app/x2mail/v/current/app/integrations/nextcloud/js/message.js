@@ -2,18 +2,68 @@
 //	if (rl.settings.get('Nextcloud'))
 	const templateId = 'MailMessageView';
 
-	// Format ICS datetime (20260327T140000Z or VALUE=DATE:20260327) to locale string
-	const formatICSDate = (raw) => {
+	// Resolve wall time using the offset at the event, not today's offset.
+	const formatICSDate = (raw, exclusiveEnd = false) => {
 		if (!raw) return '';
-		let val = raw.replace(/^[^:]*:/, '').replace(/^VALUE=DATE:?/, '');
-		const m = val.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2})(\d{2})(Z)?)?$/);
-		if (!m) return raw;
-		const dt = m[7]
-			? new Date(Date.UTC(+m[1], m[2]-1, +m[3], +m[4]||0, +m[5]||0, +m[6]||0))
-			: new Date(+m[1], m[2]-1, +m[3], +m[4]||0, +m[5]||0, +m[6]||0);
-		return m[4]
-			? dt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-			: dt.toLocaleDateString(undefined, { dateStyle: 'medium' });
+		const parts = raw.match(/^(.*:)?(\d{4})(\d\d)(\d\d)(?:T(\d\d)(\d\d)(\d\d)(Z)?)?$/);
+		if (!parts) return raw;
+		const [, params, y, m, d, h, min, sec, utc] = parts;
+		if (!h) return new Date(Date.UTC(+y, m-1, d-exclusiveEnd))
+			.toLocaleDateString(undefined, {dateStyle:'medium', timeZone:'UTC'});
+		const zone = params?.match(/(?:^|;)TZID="?([^";:]+)/i)?.[1];
+		const target = Date.UTC(+y, m-1, +d, +h, +min, +sec);
+		let instant = target;
+		if (zone && !utc) {
+			try {
+				const fmt = new Intl.DateTimeFormat('en-GB', {
+					timeZone:zone, year:'numeric', month:'numeric', day:'numeric',
+					hour:'numeric', minute:'numeric', second:'numeric', hourCycle:'h23'
+				});
+				for (let i = 0; i < 4; i++) {
+					const p = Object.fromEntries(fmt.formatToParts(instant).map(v => [v.type, v.value]));
+					const delta = target - Date.UTC(p.year, p.month-1, p.day, p.hour, p.minute, p.second);
+					if (!delta) break;
+					if (i === 3) return raw;
+					instant += delta;
+				}
+			} catch { return raw; }
+		} else if (!utc) {
+			instant = new Date(+y, m-1, +d, +h, +min, +sec).getTime();
+		}
+		return new Date(instant).toLocaleString(undefined, {
+			year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', timeZoneName:'short'
+		});
+	};
+
+	const parseEvent = text => {
+		const lines = text.replace(/\r?\n[ \t]/g, '').split(/\r?\n/);
+		const event = {ATTENDEE:[], rawText:text};
+		const stack = [];
+		let count = 0;
+		for (const line of lines) {
+			const [, key, params, value] = /^([\w-]+)((?:;(?:"[^"]*"|[^":])*)?):(.*)$/.exec(line) || [];
+			if (!key) continue;
+			const name = key.toUpperCase();
+			if (name === 'BEGIN') {
+				stack.push(value.toUpperCase());
+				if (stack.at(-1) === 'VEVENT') count++;
+			} else if (name === 'END') {
+				if (stack.pop() !== value.toUpperCase()) return null;
+			} else if (stack.join('/') === 'VCALENDAR' && name === 'METHOD') {
+				event.METHOD = value.toUpperCase();
+			} else if (stack.join('/') === 'VCALENDAR/VEVENT') {
+				const field = params ? params.slice(1) + ':' + value : value;
+				if (name === 'ATTENDEE') event.ATTENDEE.push(field);
+				else if (['DTSTART','DTEND','ORGANIZER'].includes(name)) event[name] = field;
+				else if (['SUMMARY','LOCATION'].includes(name)) event[name] = value.replace(/\\([,;\\])/g, '$1');
+				else if (['UID','STATUS','SEQUENCE','RECURRENCE-ID'].includes(name)) event[name] = value;
+			}
+		}
+		if (!count || stack.length || !event.UID) return null;
+		event.isCancelled = () => event.METHOD === 'CANCEL' || event.STATUS?.toUpperCase() === 'CANCELLED';
+		event.canImport = count === 1 && !!event.DTSTART && !event['RECURRENCE-ID'] && !event.isCancelled()
+			&& ['PUBLISH','REQUEST',undefined].includes(event.METHOD);
+		return event;
 	};
 
 	// Extract clean email/name from ORGANIZER/ATTENDEE value
@@ -41,12 +91,6 @@
 					<span class="g-ui-link" data-bind="click: saveNextcloud" data-i18n="NEXTCLOUD/SAVE_ATTACHMENTS"></span>
 				</span>`));
 
-				// https://github.com/nextcloud/calendar/issues/4684
-				if (cfg.CalDAV) {
-					attachmentsControls.append(Element.fromHTML(`<span data-bind="visible: nextcloudICS" data-icon="📅">
-						<span class="g-ui-link" data-bind="click: nextcloudSaveICS" data-i18n="NEXTCLOUD/SAVE_ICS"></span>
-					</span>`));
-				}
 			}
 
 			// ICS Event Card — shown prominently above attachments
@@ -81,7 +125,9 @@
 							<span class="x2m-nc-event-card__value" data-bind="text: nextcloudICSAttendees"></span>
 							<!-- /ko -->
 						</div>
-						<div class="x2m-nc-event-card__actions">
+						<p data-bind="visible: nextcloudICS()?.METHOD === 'REQUEST' && nextcloudICS()?.canImport" data-i18n="NEXTCLOUD/EVENT_COPY"></p>
+						<p data-bind="visible: !nextcloudICS()?.canImport && !nextcloudICS()?.isCancelled()" data-i18n="NEXTCLOUD/EVENT_UNSUPPORTED"></p>
+						<div class="x2m-nc-event-card__actions" data-bind="visible: nextcloudICS()?.canImport">
 							<button class="x2m-nc-event-card__save"
 								data-bind="click: nextcloudSaveICS,
 									disable: nextcloudICSSaving() || nextcloudICSSaved() || (nextcloudICS() && nextcloudICS().isCancelled()),
@@ -92,6 +138,7 @@
 										'x2m-nc-event-card__save--exists': nextcloudICSExists()
 									}">
 								<span data-bind="text: nextcloudICSSaving() ? '⏳ ...'
+									: nextcloudICSScheduled() ? '✓ ${i('NEXTCLOUD/EVENT_CARD_PRESENT')}'
 									: nextcloudICSUpdated() ? '✓ ${i('NEXTCLOUD/EVENT_CARD_UPDATED')}'
 									: nextcloudICSSaved() ? '✓ ${i('NEXTCLOUD/EVENT_CARD_SAVED')}'
 									: nextcloudICSExists() ? '🔄 ${i('NEXTCLOUD/EVENT_CARD_UPDATE_CONFIRM')}'
@@ -109,7 +156,7 @@
 
 			if (msgMenu) {
 				msgMenu.append(Element.fromHTML(`<li role="presentation">
-					<a href="#" tabindex="-1" data-icon="📥" data-bind="click: nextcloudSaveMsg" data-i18n="NEXTCLOUD/SAVE_EML"></a>
+					<a href="#" tabindex="-1" data-ui-icon="download" data-bind="click: nextcloudSaveMsg" data-i18n="NEXTCLOUD/SAVE_EML"></a>
 				</li>`));
 			}
 
@@ -166,8 +213,9 @@
 			};
 
 			view.nextcloudICS = ko.observable(null);
-			view.nextcloudICSSaved = ko.observable(false);    // permanently saved (201)
-			view.nextcloudICSUpdated = ko.observable(false);  // just updated (204), resets after 3s
+			view.nextcloudICSScheduled = ko.observable(false);
+			view.nextcloudICSSaved = ko.observable(false);
+			view.nextcloudICSUpdated = ko.observable(false);
 			view.nextcloudICSError = ko.observable(false);    // save failed
 			view.nextcloudICSSaving = ko.observable(false);   // PUT in progress
 			view.nextcloudICSExists = ko.observable(false);   // event exists, waiting for confirm
@@ -178,8 +226,8 @@
 				const ev = view.nextcloudICS();
 				if (!ev) return '';
 				const start = formatICSDate(ev.DTSTART);
-				const end = formatICSDate(ev.DTEND);
-				return end ? start + ' — ' + end : start;
+				const end = formatICSDate(ev.DTEND, true);
+				return end && end !== start ? start + ' — ' + end : start;
 			});
 			view.nextcloudICSOrganizer = ko.computed(() => {
 				const ev = view.nextcloudICS();
@@ -192,62 +240,42 @@
 				return list.map(a => formatCalAddress(a)).join(', ');
 			});
 
-			// Performs the actual CalDAV PUT
-			const doCalendarPut = (href, VEVENT) => {
+			let generation = 0;
+			view.nextcloudSaveICS = async () => {
+				const event = view.nextcloudICS();
+				if (!event?.canImport || view.nextcloudICSSaving() || view.nextcloudICSSaved()) return;
 				view.nextcloudICSSaving(true);
 				view.nextcloudICSError(false);
-				view.nextcloudICSExists(false);
-				rl.nextcloud.calendarPut(href, VEVENT)
-				.then(s => {
-					view.nextcloudICSSaving(false);
-					if (s === 201) {
-						view.nextcloudICSSaved(true);
-					} else if (s === 204) {
-						view.nextcloudICSSaved(true);
-						view.nextcloudICSUpdated(true);
-						setTimeout(() => {
-							view.nextcloudICSSaved(false);
-							view.nextcloudICSUpdated(false);
-						}, 3000);
-					} else {
-						view.nextcloudICSError(true);
-					}
-				});
-			};
-
-			view.nextcloudSaveICS = () => {
-				let VEVENT = view.nextcloudICS();
-				if (!VEVENT || view.nextcloudICSSaving()) return;
-
-				// If already in "exists — confirm update" state, do the PUT
-				if (view.nextcloudICSExists() && view.nextcloudICSCalHref()) {
-					doCalendarPut(view.nextcloudICSCalHref(), VEVENT);
-					return;
-				}
-
-				rl.nextcloud.selectCalendar()
-				.then(href => {
-					if (!href) return;
-					view.nextcloudICSSaving(true);
-					view.nextcloudICSError(false);
-					// HEAD check — does event already exist in this calendar?
-					rl.nextcloud.calendarExists(href, VEVENT.UID)
-					.then(exists => {
-						view.nextcloudICSSaving(false);
-						if (exists) {
-							// Show "exists" state — user must click again to confirm
+				try {
+					let target = view.nextcloudICSCalHref();
+					if (!view.nextcloudICSExists()) {
+						const path = await rl.nextcloud.selectCalendar();
+						if (!path || event !== view.nextcloudICS()) return;
+						target = await rl.nextcloud.calendarTarget(path, event);
+						if (event !== view.nextcloudICS()) return;
+						if (target.etag) {
+							view.nextcloudICSCalHref(target);
 							view.nextcloudICSExists(true);
-							view.nextcloudICSCalHref(href);
-						} else {
-							// New event — save directly
-							doCalendarPut(href, VEVENT);
+							return;
 						}
-					});
-				});
+					}
+					view.nextcloudICSExists(false);
+					const result = target.scheduled ? target : await rl.nextcloud.calendarPut(target, event);
+					if (event !== view.nextcloudICS()) return;
+					view.nextcloudICSScheduled(!!result?.scheduled);
+					view.nextcloudICSUpdated(!!target.etag);
+					view.nextcloudICSSaved(true);
+				} catch {
+					if (event === view.nextcloudICS()) view.nextcloudICSError(true);
+				} finally {
+					if (event === view.nextcloudICS()) view.nextcloudICSSaving(false);
+				}
 			};
 
 			view.message.subscribe(msg => {
+				const request = ++generation;
 				view.nextcloudICS(null);
+				view.nextcloudICSScheduled(false);
 				view.nextcloudICSSaved(false);
 				view.nextcloudICSUpdated(false);
 				view.nextcloudICSError(false);
@@ -255,59 +283,12 @@
 				view.nextcloudICSExists(false);
 				view.nextcloudICSCalHref('');
 				if (msg && cfg.CalDAV) {
-//					let ics = msg.attachments.find(attachment => 'application/ics' == attachment.mimeType);
-					let ics = msg.attachments.find(attachment => 'text/calendar' == attachment.mimeType);
-					if (ics && ics.download) {
-						// fetch it and parse the VEVENT
-						rl.fetch(ics.linkDownload())
-						.then(response => (response.status < 400) ? response.text() : Promise.reject(new Error({ response })))
-						.then(text => {
-							let VEVENT,
-								VALARM,
-								multiple = ['ATTACH','ATTENDEE','CATEGORIES','COMMENT','CONTACT','EXDATE',
-									'EXRULE','RSTATUS','RELATED','RESOURCES','RDATE','RRULE'],
-								lines = text.split(/\r?\n/),
-								i = lines.length;
-							while (i--) {
-								let line = lines[i];
-								if (VEVENT) {
-									while (line.startsWith(' ') && i--) {
-										line = lines[i] + line.slice(1);
-									}
-									if (line.startsWith('END:VALARM')) {
-										VALARM = {};
-										continue;
-									} else if (line.startsWith('BEGIN:VALARM')) {
-										VEVENT.VALARM || (VEVENT.VALARM = []);
-										VEVENT.VALARM.push(VALARM);
-										VALARM = null;
-										continue;
-									} else if (line.startsWith('BEGIN:VEVENT')) {
-										break;
-									}
-									line = line.match(/^([^:;]+)[:;](.+)$/);
-									if (line) {
-										if (VALARM) {
-											VALARM[line[1]] = line[2];
-										} else if (multiple.includes(line[1]) || 'X-' == line[1].slice(0,2)) {
-											VEVENT[line[1]] || (VEVENT[line[1]] = []);
-											VEVENT[line[1]].push(line[2]);
-										} else {
-											VEVENT[line[1]] = line[2];
-										}
-									}
-								} else if (line.startsWith('END:VEVENT')) {
-									VEVENT = {};
-								}
-							}
-							if (VEVENT) {
-								VEVENT.rawText = text;
-								VEVENT.isCancelled = () => VEVENT.STATUS?.includes('CANCELLED');
-								VEVENT.isConfirmed = () => VEVENT.STATUS?.includes('CONFIRMED');
-								VEVENT.shouldReply = () => VEVENT.METHOD?.includes('REPLY');
-								view.nextcloudICS(VEVENT);
-								}
-						});
+					const ics = msg.attachments.find(a => /^(text\/calendar|application\/ics)\b/i.test(a.mimeType)
+						|| /\.ics$/i.test(a.fileName));
+					if (ics?.download) {
+						rl.fetch(ics.linkDownload()).then(r => r.ok ? r.text() : null).then(text => {
+							if (text && request === generation) view.nextcloudICS(parseEvent(text));
+						}).catch(() => { /* Keep the original attachment available. */ });
 					}
 				}
 			});

@@ -237,7 +237,6 @@ Default is "site=same-origin;site=none"')
 				'contacts_autosave'      => array(true),
                 'mail_list_grouped'      => array(false),
                 'mail_use_threads'       => array(false),
-				'allow_draft_autosave'   => array(true),
 				'mail_reply_same_folder' => array(false),
                 'collapse_blockquotes'   => array(true),
                 'allow_spellcheck'       => array(false)

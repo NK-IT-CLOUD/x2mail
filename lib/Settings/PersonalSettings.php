@@ -27,9 +27,11 @@ class PersonalSettings implements ISettings
         $this->engineHelper->loadApp();
         $brandName = \X2Mail\Engine\Api::Config()->Get('webmail', 'title', 'X2Mail');
 
+        $settingsUrl = $this->urlGenerator->linkToRoute('x2mail.page.index') . '#/settings/';
         return new TemplateResponse('x2mail', 'personal_settings', [
             'brandName' => $brandName,
-            'settingsUrl' => $this->urlGenerator->linkToRoute('x2mail.page.index') . '#/settings/accounts',
+            'settingsUrl' => $settingsUrl . 'accounts',
+            'generalUrl' => $settingsUrl . 'general',
         ] + $this->contextChatParameters(), '');
     }
 

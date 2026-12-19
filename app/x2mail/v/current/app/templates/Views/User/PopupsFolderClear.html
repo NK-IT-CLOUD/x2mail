@@ -1,18 +1,15 @@
-<header>
-	<a href="#" class="close" data-bind="click: close">×</a>
-	<h3 data-i18n="POPUPS_CLEAR_FOLDER/TITLE_CLEAR_FOLDER" data-bind="hidden: clearing"></h3>
-	<h3 data-i18n="POPUPS_CLEAR_FOLDER/TITLE_CLEARING_PROCESS" data-bind="visible: clearing"></h3>
-</header>
-<div class="modal-body">
-	<i class="fontastic" style="color:red">⚠</i>
-	&nbsp;
-	<strong data-i18n="[html]POPUPS_CLEAR_FOLDER/DANGER_DESC_WARNING"></strong>
-	<p data-bind="html: dangerDescHtml"></p>
-	<span data-i18n="[html]POPUPS_CLEAR_FOLDER/DANGER_DESC_HTML_2"></span>
+<div class="confirm-body">
+	<span class="confirm-mark" data-ui-icon="trash" aria-hidden="true"></span>
+	<div>
+		<h3 id="clear-title" aria-live="polite">
+			<span data-i18n="POPUPS_CLEAR_FOLDER/TITLE_CLEAR_FOLDER" data-bind="visible: !clearing()"></span>
+			<span data-i18n="POPUPS_CLEAR_FOLDER/TITLE_CLEARING_PROCESS" data-bind="visible: clearing"></span>
+		</h3>
+		<p id="clear-detail" data-bind="html: dangerDescHtml"></p>
+		<p role="alert" data-bind="visible: error, text: error"></p>
+	</div>
 </div>
 <footer>
-	<a class="btn btn-danger" data-bind="command: clearCommand">
-		<i class="fontastic" data-bind="css: {'icon-spinner white': clearing}">🔥</i>
-		<span data-i18n="GLOBAL/CLEAR"></span>
-	</a>
+	<button type="button" class="buttonNo" data-bind="click: tryToClose, disable: clearing" data-i18n="GLOBAL/CANCEL" autofocus></button>
+	<button type="button" class="buttonYes confirm-danger" data-bind="command: clearCommand" data-i18n="POPUPS_CLEAR_FOLDER/EMPTY"></button>
 </footer>

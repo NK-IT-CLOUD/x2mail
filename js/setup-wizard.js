@@ -6,6 +6,26 @@
  * sharing the same mail server.
  */
 
+// Nextcloud renders its settings navigation separately from the form. Reveal the
+// active row when it mounts, before slower settings modules finish loading.
+(() => {
+	const reveal = () => {
+		const link = document.querySelector('.app-navigation__content a[href$="/settings/admin/x2mail"]');
+		if (!link) return false;
+		const box = link.getBoundingClientRect();
+		if (box.width && box.right > 0 && box.left < innerWidth) {
+			link.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+		}
+		return true;
+	};
+	if (reveal() || document.readyState === 'complete') return;
+	const observer = new MutationObserver(() => {
+		if (reveal()) observer.disconnect();
+	});
+	observer.observe(document.getElementById('content') || document.documentElement, { childList: true, subtree: true });
+	window.addEventListener('load', () => observer.disconnect(), { once: true });
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
 	const wizard = document.getElementById('x2mail-wizard');
 	if (!wizard) return;
@@ -13,7 +33,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const el = id => document.getElementById(id);
 	const baseUrl = OC.generateUrl('/apps/x2mail/setup');
 
-	let wizardData = { domains: {}, oidc: {} };
+	let domainNames = JSON.parse(wizard.dataset.domains);
 
 	// ─── Helpers ─────────────────────────────────────────
 
@@ -30,6 +50,20 @@ document.addEventListener('DOMContentLoaded', () => {
 		return d.innerHTML;
 	}
 
+	function confirmDomain(title, detail, action) {
+		const dialog = el('wiz-confirm');
+		if (dialog.open) return false;
+		el('wiz-confirm-title').textContent = title;
+		el('wiz-confirm-detail').textContent = detail;
+		dialog.querySelector('[value=cancel]').textContent = t('core', 'Cancel');
+		dialog.querySelector('[value=accept]').textContent = action;
+		dialog.returnValue = '';
+		return new Promise(resolve => {
+			dialog.addEventListener('close', () => resolve(dialog.returnValue === 'accept'), { once: true });
+			dialog.showModal();
+		});
+	}
+
 	function setStatus(msg, type) {
 		const s = el('wiz-status-msg');
 		s.textContent = msg;
@@ -44,19 +78,24 @@ document.addEventListener('DOMContentLoaded', () => {
 	}
 
 	function getFormValues() {
+		for (const protocol of ['imap', 'smtp', 'sieve']) {
+			const port = el('wiz-' + protocol + '-port');
+			port.required = true;
+			if (!port.reportValidity()) return null;
+		}
 		return {
 			domain: el('wiz-domain').value.trim(),
 			imap_host: el('wiz-imap-host').value.trim(),
-			imap_port: parseInt(el('wiz-imap-port').value) || 143,
+			imap_port: Number(el('wiz-imap-port').value),
 			imap_ssl: el('wiz-imap-ssl').value,
 			oidc_audience: el('wiz-oidc-audience').value.trim(),
 			oidc_scopes: el('wiz-oidc-scopes').value.trim(),
 			smtp_host: el('wiz-smtp-host').value.trim(),
-			smtp_port: parseInt(el('wiz-smtp-port').value) || 587,
+			smtp_port: Number(el('wiz-smtp-port').value),
 			smtp_ssl: el('wiz-smtp-ssl').value,
 			sieve: el('wiz-sieve').checked ? '1' : '0',
 			sieve_host: el('wiz-sieve-host').value.trim(),
-			sieve_port: parseInt(el('wiz-sieve-port').value) || 4190,
+			sieve_port: Number(el('wiz-sieve-port').value),
 			sieve_ssl: el('wiz-sieve-ssl').value,
 			oidc_provider: el('wiz-oidc-provider').value,
 		};
@@ -95,7 +134,8 @@ document.addEventListener('DOMContentLoaded', () => {
 	// ─── Load config ────────────────────────────────────
 
 	function loadConfig() {
-		fetch(baseUrl + '/config', {
+		el('wiz-save-btn').disabled = true;
+		return fetch(baseUrl + '/config', {
 			credentials: 'same-origin',
 			headers: { 'requesttoken': OC.requestToken },
 		})
@@ -104,7 +144,8 @@ document.addEventListener('DOMContentLoaded', () => {
 			return r.json();
 		})
 			.then(data => {
-			wizardData = data;
+			domainNames = Object.keys(data.domains || {});
+			el('wiz-save-btn').disabled = false;
 
 			// Update OIDC provider dropdown
 			if (data.oidc) {
@@ -117,9 +158,8 @@ document.addEventListener('DOMContentLoaded', () => {
 				}
 			}
 
-			const domains = Object.keys(data.domains || {});
-			if (domains.length > 0) {
-				populateForm(domains[0], data.domains[domains[0]]);
+			if (domainNames.length > 0) {
+				populateForm(domainNames[0], data.domains[domainNames[0]]);
 			} else {
 				populateForm('', null);
 				if (data.suggested_domain) {
@@ -155,6 +195,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		e.preventDefault();
 		const results = el('wiz-preflight-results');
 		const vals = getFormValues();
+		if (!vals) return;
 
 		if (!vals.imap_host) {
 			results.style.display = 'block';
@@ -312,6 +353,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		e.preventDefault();
 		const results = el('wiz-testauth-results');
 		const vals = getFormValues();
+		if (!vals) return;
 
 		if (!vals.imap_host) {
 			results.style.display = 'block';
@@ -413,13 +455,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
 	// ─── Save ───────────────────────────────────────────
 
-	el('wiz-save-btn').addEventListener('click', e => {
+	el('wiz-save-btn').addEventListener('click', async e => {
 		e.preventDefault();
 		const vals = getFormValues();
+		if (!vals) return;
 
 		if (!vals.domain) { setStatus(t('x2mail', 'Domain is required'), 'err'); return; }
 		if (!vals.imap_host) { setStatus(t('x2mail', 'IMAP host is required'), 'err'); return; }
 
+		const replaced = domainNames.filter(name => name !== vals.domain);
+		if (replaced.length && !await confirmDomain(
+			t('x2mail', 'Replace existing mail domains?'), replaced.join(', ') + ' → ' + vals.domain, t('x2mail', 'Save Configuration')
+		)) return;
+		el('wiz-save-btn').disabled = true;
 		setStatus(t('x2mail', 'Saving...'), '');
 
 		fetch(baseUrl + '/save', {
@@ -438,22 +486,26 @@ document.addEventListener('DOMContentLoaded', () => {
 						? (data.message || t('x2mail', 'Saved')) + ' ' + t('x2mail', 'Some previous domains could not be removed automatically.')
 						: (data.message || t('x2mail', 'Saved'));
 					setStatus(message, 'ok');
-					loadConfig();
+					return loadConfig();
 				} else {
+					el('wiz-save-btn').disabled = false;
 					setStatus(data.message || t('x2mail', 'Save failed'), 'err');
 				}
 		})
 		.catch(err => {
+			el('wiz-save-btn').disabled = false;
 			setStatus('Error: ' + err.message, 'err');
 		});
 	});
 
 	// ─── Delete ─────────────────────────────────────────
 
-	el('wiz-delete-btn').addEventListener('click', e => {
+	el('wiz-delete-btn').addEventListener('click', async e => {
 		e.preventDefault();
 		const domain = el('wiz-domain').value.trim();
-		if (!domain || !confirm(t('x2mail', 'Delete domain "{domain}"?').replace('{domain}', domain))) {
+		if (!domain || !await confirmDomain(
+			t('x2mail', 'Delete domain "{domain}"?').replace('{domain}', () => domain), '', t('x2mail', 'Delete Domain')
+		)) {
 			return;
 		}
 
@@ -485,7 +537,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	// ─── Init ───────────────────────────────────────────
 
 	el('wiz-sieve').addEventListener('change', updateSieveFieldState);
-	loadConfig();
+	updateSieveFieldState();
 });
 
 function collectAllgemeinSettingsBody() {
@@ -515,6 +567,7 @@ function collectAdvancedSettingsBody() {
 	const status = document.getElementById('x2m-allgemein-status');
 	btn.addEventListener('click', async function () {
 		status.className = 'x2m-status';
+		btn.disabled = true;
 		status.textContent = '…';
 		try {
 			const resp = await fetch(OC.generateUrl('/apps/x2mail/setup') + '/admin-settings', {
@@ -537,6 +590,8 @@ function collectAdvancedSettingsBody() {
 		} catch (e) {
 			status.className = 'x2m-status err';
 			status.textContent = '✗ ' + e.message;
+		} finally {
+			btn.disabled = false;
 		}
 	});
 }());
@@ -549,6 +604,7 @@ function collectAdvancedSettingsBody() {
 	const status = document.getElementById('x2m-advanced-status');
 	btn.addEventListener('click', async function () {
 		status.className = 'x2m-status';
+		btn.disabled = true;
 		status.textContent = '…';
 		try {
 			const resp = await fetch(OC.generateUrl('/apps/x2mail/setup') + '/admin-settings', {
@@ -571,6 +627,8 @@ function collectAdvancedSettingsBody() {
 		} catch (e) {
 			status.className = 'x2m-status err';
 			status.textContent = '✗ ' + e.message;
+		} finally {
+			btn.disabled = false;
 		}
 	});
 }());

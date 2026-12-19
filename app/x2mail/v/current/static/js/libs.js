@@ -1071,13 +1071,6 @@ shortcuts.on();
 						setTimeout(() => toggleBtn.addEventListener('click',clickHandler), 1);
 					}
 				},
-				toggleEvents = () => {
-					const action = (toggleBtn.open ? 'add' : 'remove') + 'EventListener';
-					doc[action]('click',dismissHandler);
-					doc[action]('keydown',preventScroll);
-					doc[action]('keyup',keyHandler);
-					doc[action]('focus',dismissHandler);
-				},
 				dismissHandler = e => {
 					const eventTarget = e.target;
 					if ((!menu.contains(eventTarget) && !toggleBtn.contains(eventTarget)) || e.type !== 'focus') {
@@ -1111,17 +1104,26 @@ shortcuts.on();
 				};
 			self.show = () => {
 				menu = parent.querySelector('.dropdown-menu');
-				menuItems = [...menu.querySelectorAll('A')].filter(item => 'none' != item.parentNode.style.display);
+				menuItems = [...menu.querySelectorAll('a, button[role=menuitem]')].filter(item => 'none' != item.parentNode.style.display);
 				!('tabindex' in menu) && menu.setAttribute('tabindex', '0');
 				open(true);
+				// Accept Escape as soon as the menu is visible. Only defer dismissal
+				// until the opening click has finished bubbling.
+				doc.addEventListener('keydown', preventScroll);
+				doc.addEventListener('keyup', keyHandler);
 				setTimeout(() => {
-					setFocus( menu.getElementsByTagName('INPUT')[0] || toggleBtn );
-					toggleEvents();
-				},1);
+					if (!toggleBtn.open) return;
+					setFocus(menu.getElementsByTagName('INPUT')[0] || toggleBtn);
+					doc.addEventListener('click', dismissHandler);
+					doc.addEventListener('focus', dismissHandler);
+				}, 1);
 			};
 			self.hide = () => {
 				open(false);
-				toggleEvents();
+				doc.removeEventListener('keydown', preventScroll);
+				doc.removeEventListener('keyup', keyHandler);
+				doc.removeEventListener('click', dismissHandler);
+				doc.removeEventListener('focus', dismissHandler);
 				setFocus(toggleBtn);
 			};
 			self.toggle = () => toggleBtn.open ? self.hide() : self.show();
@@ -6187,27 +6189,6 @@ class SquireUI
 					}
 				},
 				font: {
-					fontFamily: {
-						select: {
-							'sans-serif': {
-								Arial: "'Nimbus Sans L', 'Liberation sans', 'Arial Unicode MS', Arial, Helvetica, Garuda, Utkal, FreeSans, sans-serif",
-								Tahoma: "'Luxi Sans', Tahoma, Loma, Geneva, Meera, sans-serif",
-								Trebuchet: "'DejaVu Sans Condensed', Trebuchet, 'Trebuchet MS', sans-serif",
-								Lucida: "'Lucida Sans Unicode', 'Lucida Sans', 'DejaVu Sans', 'Bitstream Vera Sans', 'DejaVu LGC Sans', sans-serif",
-								Verdana: "'DejaVu Sans', Verdana, Geneva, 'Bitstream Vera Sans', 'DejaVu LGC Sans', sans-serif"
-							},
-							monospace: {
-								Courier: "'Liberation Mono', 'Courier New', FreeMono, Courier, monospace",
-								Lucida: "'DejaVu Sans Mono', 'DejaVu LGC Sans Mono', 'Bitstream Vera Sans Mono', 'Lucida Console', Monaco, monospace"
-							},
-							sans: {
-								Times: "'Nimbus Roman No9 L', 'Times New Roman', Times, FreeSerif, serif",
-								Palatino: "'Bitstream Charter', 'Palatino Linotype', Palatino, Palladio, 'URW Palladio L', 'Book Antiqua', Times, serif",
-								Georgia: "'URW Palladio L', Georgia, Times, serif"
-							}
-						},
-						cmd: s => squire.setStyle({ fontFamily: s.value })
-					},
 					fontSize: {
 						select: [[i18n('EDITOR/FONTSIZE'),''],'11px','13px','16px','20px','24px','30px'],
 						defaultValueIndex: 0,
@@ -6230,23 +6211,13 @@ class SquireUI
 // 						}
 // 					}
 				},
-				dir: {
-					dir_ltr: {
-						html: '⁋',
-						cmd: () => squire.setTextDirection('ltr')
-					},
-					dir_rtl: {
-						html: '¶',
-						cmd: () => squire.setTextDirection('rtl')
-					}
-				},
 				colors: {
 					textColor: {
 						html: 'A<sub>▾</sub>',
 						cmd: doClr('color')
 					},
 					backgroundColor: {
-						html: '🎨', /* ▧ */
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 15 13 5l7 7-7 7H7zM7 3l7 7M3 15h14M21 18v2"/></svg>',
 						cmd: doClr('backgroundColor')
 					},
 				},
@@ -6274,35 +6245,23 @@ class SquireUI
 						cmd: () => this.doAction('strikethrough'),
 						key: 'Shift + 7',
 						matches: 'S'
-					},
-					sub: {
-						html: 'Xₙ',
-						cmd: () => this.doAction('subscript'),
-						key: 'Shift + 5',
-						matches: 'SUB'
-					},
-					sup: {
-						html: 'Xⁿ',
-						cmd: () => this.doAction('superscript'),
-						key: 'Shift + 6',
-						matches: 'SUP'
 					}
 				},
 				block: {
 					ol: {
-						html: '#',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h1v5M3 14h3l-3 6h3M10 6h11M10 12h11M10 18h11"/></svg>',
 						cmd: () => this.doList('OL'),
 						key: 'Shift + 8',
 						matches: 'OL'
 					},
 					ul: {
-						html: '⋮',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h1m5 0h12M3 12h1m5 0h12M3 18h1m5 0h12"/></svg>',
 						cmd: () => this.doList('UL'),
 						key: 'Shift + 9',
 						matches: 'UL'
 					},
 					quote: {
-						html: '"',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 13h6V6H4v7c0 3 1 4 4 5m6-5h6V6h-6v7c0 3 1 4 4 5"/></svg>',
 						cmd: () => {
 							let parent = squire.getSelectionClosest('UL,OL,BLOCKQUOTE')?.nodeName;
 							('BLOCKQUOTE' == parent) ? squire.decreaseQuoteLevel() : squire.increaseQuoteLevel();
@@ -6322,7 +6281,7 @@ class SquireUI
 				},
 				targets: {
 					link: {
-						html: '🔗',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 15l6-6M10 7l2-2a5 5 0 0 1 7 7l-2 2M14 17l-2 2a5 5 0 0 1-7-7l2-2"/></svg>',
 						cmd: () => {
 							let node = squire.getSelectionClosest('A'),
 								url = prompt("Link", node?.href || "https://");
@@ -6333,7 +6292,7 @@ class SquireUI
 						matches: 'A'
 					},
 					imageUrl: {
-						html: '🖼️',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 8h1"/></svg>',
 						cmd: () => {
 							let node = squire.getSelectionClosest('IMG'),
 								src = prompt("Image", node?.src || "https://");
@@ -6342,7 +6301,7 @@ class SquireUI
 						matches: 'IMG'
 					},
 					imageUpload: {
-						html: '📂️',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 19h18V9H3zM3 9V5h7l3 4"/></svg>',
 						cmd: () => browseImage.click(),
 						matches: 'IMG'
 					}
@@ -6354,27 +6313,20 @@ class SquireUI
 */
 				changes: {
 					undo: {
-						html: '↶',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M9 5l-6 6 6 6M3 11h11q7 0 7 8"/></svg>',
 						cmd: () => squire.undo(),
 						key: 'Z'
 					},
 					redo: {
-						html: '↷',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l6 6-6 6M21 11H10q-7 0-7 8"/></svg>',
 						cmd: () => squire.redo(),
 						key: 'Y'
-					},
-					source: {
-						html: '👁',
-						cmd: btn => {
-							this.setMode('source' == this.mode ? 'wysiwyg' : 'source');
-							btn.classList.toggle('active', 'source' == this.mode);
-						}
 					}
 				},
 
 				clear: {
 					removeStyle: {
-						html: '⎚',
+						html: '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 5h16M12 5v14m-4 0h7M16 14l6 6m0-6-6 6"/></svg>',
 						cmd: () => squire.setStyle()
 					}
 				}
@@ -6482,7 +6434,7 @@ class SquireUI
 					input.title = ctrlKey + cfg.key;
 				}
 				input.dataset.action = action;
-				input.tabIndex = -1;
+				if (input.title) input.setAttribute('aria-label', input.title);
 				cfg.input = input;
 				toolgroup.append(input);
 			}
@@ -6496,6 +6448,13 @@ class SquireUI
 		more.setAttribute('aria-label', i18n('GLOBAL/MORE'));
 		more.setAttribute('aria-expanded', 'false');
 		more.onclick = () => more.setAttribute('aria-expanded', toolbar.classList.toggle('expanded'));
+		toolbar.addEventListener('keydown', event => {
+			if (event.key === 'Escape' && toolbar.classList.contains('expanded')) {
+				event.stopPropagation();
+				more.click();
+				more.focus();
+			}
+		});
 		toolbar.append(more);
 
 		this.modeSelect = actions.mode.plain.input;
@@ -6552,66 +6511,6 @@ class SquireUI
 
 		container.append(toolbar, wysiwyg, plain);
 
-		/**
-		 * @param {string} fontName
-		 * @return {string}
-		 */
-		const normalizeFontName = (fontName) => fontName.trim().replace(/(^["']*|["']*$)/g, '').trim().toLowerCase();
-
-		/** @type {string[]} - lower cased array of available font families*/
-		const fontFamiliesLowerCase = Object.values(actions.font.fontFamily.input.options).map(option => option.value.toLowerCase());
-
-		/**
-		 * A theme might have CSS like div.squire-wysiwyg[contenteditable="true"] {
-		 * font-family: 'Times New Roman', Times, serif; }
-		 * so let's find the best match squire.getRoot()'s font
-		 * it will also help to properly handle generic font names like 'sans-serif'
-		 * @type {number}
-		 */
-		let defaultFontFamilyIndex = 0;
-		const squireRootFonts = getComputedStyle(squire.getRoot()).fontFamily.split(',').map(normalizeFontName);
-		fontFamiliesLowerCase.some((family, index) => {
-			const matchFound = family.split(',').some(availableFontName => {
-				const normalizedFontName = normalizeFontName(availableFontName);
-				return squireRootFonts.some(squireFontName => squireFontName === normalizedFontName);
-			});
-			if (matchFound) {
-				defaultFontFamilyIndex = index;
-			}
-			return matchFound;
-		});
-
-		/**
-		 * Instead of comparing whole 'font-family' strings,
-		 * we are going to look for individual font names, because we might be
-		 * editing a Draft started in another email client for example
-		 *
-		 * @type {Object.<string,number>}
-		 */
-		const fontNamesMap = {};
-		/**
-		 * @param {string} fontFamily
-		 * @param {number} index
-		 */
-		const processFontFamilyString = (fontFamily, index) => {
-			fontFamily.split(',').forEach(fontName => {
-				const key = normalizeFontName(fontName);
-				if (fontNamesMap[key] === undefined) {
-					fontNamesMap[key] = index;
-				}
-			});
-		};
-		// first deal with the default font family
-		processFontFamilyString(fontFamiliesLowerCase[defaultFontFamilyIndex], defaultFontFamilyIndex);
-		// and now with the rest of the font families
-		fontFamiliesLowerCase.forEach((fontFamily, index) => {
-			if (index !== defaultFontFamilyIndex) {
-				processFontFamilyString(fontFamily, index);
-			}
-		});
-
-		// -----
-
 		squire.addEventListener('pathChange', () => {
 
 			const squireRoot = squire.getRoot();
@@ -6632,37 +6531,14 @@ class SquireUI
 			});
 
 			if (elm) {
-				// try to find font-family and/or font-size and set "select" elements' values
-
 				let sizeSelectedIndex = actions.font.fontSize.defaultValueIndex;
-				let familySelectedIndex = defaultFontFamilyIndex;
-
-				let familyFound = false;
-				let sizeFound = false;
-				do {
-					if (!familyFound && elm.style.fontFamily) {
-						familyFound = true;
-						familySelectedIndex = -1; // show empty select if we don't know the font
-						const fontNames = elm.style.fontFamily.split(',');
-						for (let i = 0; i < fontNames.length; i++) {
-							const index = fontNamesMap[normalizeFontName(fontNames[i])];
-							if (index !== undefined) {
-								familySelectedIndex = index;
-								break;
-							}
-						}
-					}
-
-					if (!sizeFound && elm.style.fontSize) {
-						sizeFound = true;
-						// -1 is ok because it will just show a black <select>
+				while (elm && elm !== squireRoot) {
+					if (elm.style.fontSize) {
 						sizeSelectedIndex = actions.font.fontSize.select.indexOf(elm.style.fontSize);
+						break;
 					}
-
 					elm = elm.parentElement;
-				} while ((!familyFound || !sizeFound) && elm && elm !== squireRoot);
-
-				actions.font.fontFamily.input.selectedIndex = familySelectedIndex;
+				}
 				actions.font.fontSize.input.selectedIndex = sizeSelectedIndex;
 			}
 		});

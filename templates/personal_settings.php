@@ -1,22 +1,27 @@
+<?php \OCP\Util::addStyle('x2mail', 'personal-settings'); ?>
+<div class="x2m-preferences">
 <div class="section">
-    <h2><?php echo \htmlspecialchars($_['brandName']) . ' ' . $l->t('Settings'); ?></h2>
-    <p style="margin-bottom: 12px">
-        <a href="<?php p($_['settingsUrl']); ?>"
-           style="display:inline-flex;align-items:center;gap:6px;
-                  padding:8px 16px;border-radius:100px;
-                  background:var(--color-primary-element,#0077C7);
-                  color:#fff;text-decoration:none;font-weight:500;">
-            ✉ <?php echo $l->t('Identities & Signatures'); ?>
-        </a>
-    </p>
-    <p style="color: var(--color-text-maxcontrast, #888); font-size: 13px;">
-        <?php echo $l->t('Manage sender addresses, display names, reply-to and signatures.'); ?>
-    </p>
+    <h2><?php p($_['brandName'] . ' ' . $l->t('Settings')); ?></h2>
+    <a class="x2m-profile-link" href="<?php p($_['settingsUrl']); ?>">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 7 0 0 1 16 0"/></svg>
+        <span>
+            <strong><?php p($l->t('Identities & Signatures')); ?></strong>
+            <small><?php p($l->t('Manage sender addresses, display names, reply-to and signatures.')); ?></small>
+        </span>
+        <span aria-hidden="true">›</span>
+    </a>
+    <a class="x2m-profile-link" href="<?php p($_['generalUrl']); ?>">
+        <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10M7 4h4v4H7zM13 10h4v4h-4zM7 16h4v4H7z"/>
+        </svg>
+        <strong><?php p($l->t('General')); ?></strong>
+        <span aria-hidden="true">›</span>
+    </a>
 </div>
 <?php if ($_['contextChatOffered']) { ?>
 <div class="section" data-x2m-context-chat="user" data-saved="<?php p($l->t('Saved')); ?>">
     <h2><?php p($l->t('Assistant search (Context Chat)')); ?></h2>
-    <p style="color: var(--color-text-maxcontrast, #888); font-size: 13px; max-width: 700px;">
+    <p>
         <?php p($l->t('The Nextcloud Assistant can find and use your mails and their text and office attachments.')); ?>
         <?php p($l->t('Mails are added while you have the mail app open.')); ?>
         <?php p($l->t('Encrypted mails, spam, trash and drafts are left out.')); ?>
@@ -46,3 +51,4 @@
     </p>
 </div>
 <?php } ?>
+</div>

@@ -28,6 +28,7 @@ CSS_FILES := app/x2mail/v/current/static/css/app.css \
              app/x2mail/v/current/themes/x2mail/styles.css \
              app/x2mail/v/current/app/integrations/nextcloud/style.css \
              css/embed.css \
+             css/personal-settings.css \
              css/setup-wizard.css
 
 WEBMAIL_STAGE := build/webmail

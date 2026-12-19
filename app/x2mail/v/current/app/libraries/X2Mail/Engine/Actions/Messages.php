@@ -597,7 +597,10 @@ trait Messages
 
 		try
 		{
-			$this->ImapClient()->MessageMove($sFromFolder, $sToFolder, $oUids);
+			$validity = $this->GetActionParam('uidValidity', null);
+			$destination = $this->ImapClient()->MessageMove(
+				$sFromFolder, $sToFolder, $oUids, null === $validity ? null : (int) $validity
+			);
 		}
 		catch (\Throwable $oException)
 		{
@@ -606,7 +609,8 @@ trait Messages
 
 		$sHash = $this->MailClient()->FolderHash($sFromFolder);
 
-		return $this->DefaultResponse($sHash ? array($sFromFolder, $sHash) : array($sFromFolder));
+		return $this->DefaultResponse($sHash ? [$sFromFolder, $sHash] : [$sFromFolder],
+			$destination ? ['destination' => $destination] : []);
 	}
 
 	/**

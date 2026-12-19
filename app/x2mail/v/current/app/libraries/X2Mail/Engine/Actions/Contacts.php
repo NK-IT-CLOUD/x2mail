@@ -59,6 +59,7 @@ trait Contacts
 			'Limit' => $iLimit,
 			'Count' => $iResultCount,
 			'Search' => $sSearch,
+			'Writable' => $oAbp->CanWrite(),
 			'List' => $mResult
 		));
 	}
@@ -132,10 +133,16 @@ trait Contacts
 					\rewind($mData);
 					if (false !== $sFileStart) {
 						$sFileStart = \trim($sFileStart);
-						if (false !== \strpos($sFileStart, 'BEGIN:VCARD')) {
-							$mResponse = $this->importContactsFromVcfFile($oAccount, $mData);
-						} else if (false !== \strpos($sFileStart, ',') || false !== \strpos($sFileStart, ';')) {
-							$mResponse = $this->importContactsFromCsvFile($oAccount, $mData, $sFileStart);
+						$isVcf = \str_contains($sFileStart, 'BEGIN:VCARD');
+						$delimiter = \substr_count($sFileStart, ',') >= \substr_count($sFileStart, ';') ? ',' : ';';
+						if ($isVcf || \str_contains($sFileStart, $delimiter)) {
+							$provider = $this->AddressBookProvider($oAccount);
+							if ($provider->CanWrite()) {
+								$contacts = $isVcf
+									? \X2Mail\Engine\Providers\AddressBook\Utils::VcfStreamToContacts($mData)
+									: \X2Mail\Engine\Providers\AddressBook\Utils::CsvStreamToContacts($mData, $delimiter);
+								$mResponse = $this->processContactFile($contacts, $provider, ($_POST['preview'] ?? '') === '1');
+							}
 						}
 					}
 				}
@@ -192,49 +199,22 @@ trait Contacts
 			$oAddressBookProvider->Export('csv') : false;
 	}
 
-	private function importContactsFromVcfFile(\X2Mail\Engine\Model\Account $oAccount, /*resource*/ $rFile): int
+	private function processContactFile(iterable $contacts, \X2Mail\Engine\Providers\AddressBook $provider, bool $preview): array|int
 	{
-		$iCount = 0;
-		$oAddressBookProvider = $this->AddressBookProvider($oAccount);
-		if (\is_resource($rFile) && $oAddressBookProvider && $oAddressBookProvider->IsActive()) {
-			try
-			{
-				$this->logWrite('Import contacts from vcf');
-				foreach (\X2Mail\Engine\Providers\AddressBook\Utils::VcfStreamToContacts($rFile) as $oContact) {
-					if ($oAddressBookProvider->ContactSave($oContact)) {
-						++$iCount;
-					}
+		$count = 0;
+		try {
+			if ($preview) {
+				return \X2Mail\Engine\Providers\AddressBook\Utils::previewContacts($contacts);
+			}
+			foreach ($contacts as $contact) {
+				$contact->importing = true;
+				if ($provider->ContactSave($contact)) {
+					++$count;
 				}
 			}
-			catch (\Throwable $oExc)
-			{
-				$this->logException($oExc);
-			}
+		} catch (\Throwable $e) {
+			$this->logException($e);
 		}
-		return $iCount;
+		return $count;
 	}
-
-	private function importContactsFromCsvFile(\X2Mail\Engine\Model\Account $oAccount, /*resource*/ $rFile, string $sFileStart): int
-	{
-		$iCount = 0;
-		$oAddressBookProvider = $this->AddressBookProvider($oAccount);
-		if (\is_resource($rFile) && $oAddressBookProvider && $oAddressBookProvider->IsActive()) {
-			try
-			{
-				$this->logWrite('Import contacts from csv');
-				$sDelimiter = ((int)\strpos($sFileStart, ',') > (int)\strpos($sFileStart, ';')) ? ',' : ';';
-				foreach (\X2Mail\Engine\Providers\AddressBook\Utils::CsvStreamToContacts($rFile, $sDelimiter) as $oContact) {
-					if ($oAddressBookProvider->ContactSave($oContact)) {
-						++$iCount;
-					}
-				}
-			}
-			catch (\Throwable $oExc)
-			{
-				$this->logException($oExc);
-			}
-		}
-		return $iCount;
-	}
-
 }

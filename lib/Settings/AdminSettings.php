@@ -4,11 +4,14 @@ namespace OCA\X2Mail\Settings;
 
 use OCA\X2Mail\ContextChat\IndexService;
 use OCA\X2Mail\ContextChat\Settings as ContextChatSettings;
+use OCA\X2Mail\Service\DomainConfigService;
+use OCA\X2Mail\Service\SetupWizardConfig;
 use OCA\X2Mail\Util\EngineHelper;
 use OCA\X2Mail\Util\NavigationTitle;
 use OCP\App\IAppManager;
 use OCP\AppFramework\Http\TemplateResponse;
 use OCP\IAppConfig;
+use OCP\IUserSession;
 use OCP\Settings\ISettings;
 
 class AdminSettings implements ISettings
@@ -19,6 +22,8 @@ class AdminSettings implements ISettings
         private EngineHelper $engineHelper,
         private IndexService $indexService,
         private ContextChatSettings $contextChatSettings,
+        private DomainConfigService $domainService,
+        private IUserSession $userSession,
     ) {
     }
 
@@ -26,7 +31,12 @@ class AdminSettings implements ISettings
     {
         $this->engineHelper->loadApp();
 
-        $parameters = [];
+        $parameters['wizard'] = SetupWizardConfig::read(
+            $this->domainService,
+            $this->appConfig,
+            $this->appManager,
+            $this->userSession,
+        );
         $parameters['x2mail-debug-log'] = $this->appConfig->getValueString('x2mail', 'debug_log', '0') === '1';
         $oConfig = \X2Mail\Engine\Api::Config();
 
@@ -42,11 +52,8 @@ class AdminSettings implements ISettings
                 '/',
                 \rtrim($webPath, '/') . '/app/'
             );
-            $oConfig->Set('webmail', 'app_path', $app_path);
-            $oConfig->Set('webmail', 'theme', 'x2mail');
-            $oConfig->Save();
         }
-        $parameters['x2mail-app-path'] = $oConfig->Get('webmail', 'app_path', false);
+        $parameters['x2mail-app-path'] = $app_path;
         $parameters['x2mail-nc-lang'] = !$oConfig->Get('webmail', 'allow_languages_on_settings', true);
         $parameters['x2mail-version'] = $this->appManager->getAppVersion('x2mail');
 

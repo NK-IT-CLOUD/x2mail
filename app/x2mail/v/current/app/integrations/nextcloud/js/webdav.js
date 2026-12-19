@@ -365,7 +365,7 @@ class NextcloudCalendarsPopupView extends rl.hostPopupView {
 		button.style.marginLeft = '5px';
 		button.href = href.replace(pathRegex, '').replace(/\/$/, '');
 		button.textContent = displayName;
-		button.style.color = '#1968DF';
+		button.style.color = 'var(--color-main-text, inherit)';
 
 		li.appendChild(span);
 		li.appendChild(button);
@@ -394,7 +394,7 @@ class NextcloudCalendarsPopupView extends rl.hostPopupView {
 				if (getDavElementByTagName(e, 'resourcetype').getElementsByTagNameNS(nsCalDAV, 'calendar').length) {
 					// Skip read-only calendars (Deck-generated etc.)
 					const privSet = getDavElementByTagName(e, 'current-user-privilege-set');
-					if (privSet && !getDavElementsByTagName(privSet, 'write').length) {
+					if (!privSet || !getDavElementsByTagName(privSet, 'write').length) {
 						continue;
 					}
 
@@ -418,8 +418,9 @@ class NextcloudCalendarsPopupView extends rl.hostPopupView {
 					this.createCalendarListItem(calendarData, this.tree);
 				}
 			}
+			if (!this.tree.childElementCount) this.tree.textContent = rl.i18n('NEXTCLOUD/NO_CALENDAR');
 		})
-		.catch(err => console.error(err));
+		.catch(() => { this.tree.textContent = rl.i18n('NEXTCLOUD/CALENDAR_ERROR'); });
 	}
 
 	onHide() {
@@ -437,7 +438,7 @@ close() {}
 
 rl.nextcloud = {
 	// Route of another Nextcloud app, undefined while that app is not enabled
-	appUrl: app => OC().appswebroots?.[app] && generateUrl('/apps/' + app),
+	appUrl: app => OC()?.appswebroots?.[app] && generateUrl('/apps/' + app),
 
 	selectCalendar: () =>
 		new Promise(resolve => {
@@ -446,35 +447,59 @@ rl.nextcloud = {
 			]);
 		}),
 
-	calendarExists: (path, uid) =>
-		davFetch('calendars', path + '/' + uid + '.ics', { method: 'HEAD' })
-		.then(r => r.status === 200)
-		.catch(() => false),
-
-	calendarPut: (path, event) => {
-		const icsBody = event.rawText
-			.replace('METHOD:', 'X-METHOD:')
-			// https://github.com/nextcloud/calendar/issues/4684
-			.replace('ATTENDEE:', 'X-ATTENDEE:')
-			.replace('ORGANIZER:', 'X-ORGANIZER:')
-			.replace(/RSVP=TRUE/g, 'RSVP=FALSE')
-			.replace(/\r?\n/g, '\r\n');
-		const headers = { 'Content-Type': 'text/calendar' };
-		return davFetch('calendars', path + '/' + event.UID + '.ics', {
-			method: 'PUT',
-			headers,
-			body: icsBody
-		})
-		.then(response => {
-			if (response.status !== 201 && response.status !== 204) {
-				response.text().then(t => console.warn('Calendar save HTTP ' + response.status, t));
-			}
-			return response.status;
-		})
-		.catch(e => {
-			console.warn('Calendar save failed', e);
-			return 0;
+	// A resource name is not necessarily the UID. Never treat a failed query as a miss.
+	calendarTarget: async (path, event) => {
+		if (!/^\/[^/\\?#]+$/.test(path) || !event.canImport) throw Error('Invalid calendar');
+		const uid = event.UID.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+		const response = await davFetch('calendars', path + '/', {
+			method:'REPORT', headers:{Depth:'1', 'Content-Type':'application/xml; charset=utf-8'},
+			body:'<c:calendar-query xmlns:d="DAV:" xmlns:c="' + nsCalDAV + '">'
+				+ '<d:prop><d:getetag/><c:calendar-data/></d:prop><c:filter><c:comp-filter name="VCALENDAR">'
+				+ '<c:comp-filter name="VEVENT"><c:prop-filter name="UID"><c:text-match collation="i;octet">'
+				+ uid + '</c:text-match></c:prop-filter></c:comp-filter></c:comp-filter></c:filter></c:calendar-query>'
 		});
+		if (response.status !== 207) throw Error('Calendar query failed');
+		const root = xmlParser.parseFromString(await response.text(), 'application/xml').documentElement;
+		if (root.namespaceURI !== nsDAV || root.localName !== 'multistatus') throw Error('Bad DAV response');
+		const rows = getDavElementsByTagName(root, 'response');
+		for (const row of rows) {
+			const data = getElementsByTagName(row, nsCalDAV, 'calendar-data')[0]?.textContent;
+			const etag = getDavElementByTagName(row, 'getetag')?.textContent.trim();
+			const href = getDavElementByTagName(row, 'href')?.textContent;
+			if (!data || !href || !/^"[^"]+"$/.test(etag)) throw Error('Incomplete DAV response');
+			const stored = data.replace(/\r?\n[ \t]/g, '');
+			const ids = [...stored.matchAll(/^UID(?:;[^:\r\n]*)?:(.+)$/gim)];
+			if (!ids.length) throw Error('Missing UID');
+			if (!ids.some(match => match[1] === event.UID)) continue;
+			const resource = href.replace(pathRegex, '');
+			const name = decodeURIComponent(resource.slice(path.length + 1));
+			// Never replace a scheduled event with a copy stripped of attendee replies.
+			if (/^(ATTENDEE|ORGANIZER)[;:]/im.test(stored)) return {scheduled:true};
+			const sequence = stored.match(/^SEQUENCE:(.+)$/im)?.[1] || '0';
+			if (!resource.startsWith(path + '/') || !name || /[/\\?#]/.test(name) || /^\.\.?$/.test(name)
+				|| ids.length !== 1 || /^RECURRENCE-ID[;:]/im.test(stored)
+				|| !(Number(event.SEQUENCE || 0) >= Number(sequence))) throw Error('Unsafe event replacement');
+			return {resource, etag};
+		}
+		const id = Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+		return {path, resource:path + '/' + id + '.ics'};
+	},
+
+	calendarPut: async ({path, resource, etag}, event) => {
+		if (!resource) throw Error('Missing calendar resource');
+		const body = event.rawText.replace(/\r?\n[ \t]/g, '')
+			.replace(/^(METHOD|ATTENDEE|ORGANIZER)(?=[:;])/gim, 'X-$1')
+			.replace(/\r?\n/g, '\r\n');
+		const headers = {'Content-Type':'text/calendar; charset=utf-8'};
+		if (etag) headers['If-Match'] = etag;
+		else headers['If-None-Match'] = '*';
+		const result = await davFetch('calendars', resource, {method:'PUT', headers, body});
+		// Calendar delivery may finish between REPORT and the conditional create.
+		if (!etag && path && result.status === 409) {
+			const current = await rl.nextcloud.calendarTarget(path, event);
+			if (current.scheduled) return current;
+		}
+		if (![201,204].includes(result.status)) throw Error('Calendar write failed');
 	},
 
 	selectFolder: () =>

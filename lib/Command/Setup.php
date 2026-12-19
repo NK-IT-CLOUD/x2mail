@@ -134,8 +134,26 @@ class Setup extends Command
                 return 1;
             }
         }
-        if ($sievePort < 1 || $sievePort > 65535) {
-            $output->writeln('<error>Invalid --sieve-port. Must be between 1 and 65535.</error>');
+        foreach (['imap-port', 'smtp-port', 'sieve-port'] as $name) {
+            $raw = (string) $input->getOption($name);
+            if (!\ctype_digit($raw) || (int) $raw < 1 || (int) $raw > 65535) {
+                $output->writeln("<error>Invalid --{$name}. Must be between 1 and 65535.</error>");
+                return 1;
+            }
+        }
+        foreach ([$domain, $imapHost, $smtpHost, $sieveHost] as $host) {
+            if (!\preg_match('/\A[a-zA-Z0-9.\-]+\z/', $host) || $host === '.' || $host === '..') {
+                $output->writeln('<error>Invalid domain or mail host</error>');
+                return 1;
+            }
+        }
+        $audience = (string) $input->getOption('oidc-audience');
+        $scopes = \trim((string) $input->getOption('oidc-scopes'));
+        if (
+            !\preg_match('/\A[A-Za-z0-9._:\/\-]{0,255}\z/', $audience)
+            || !\preg_match('/\A[A-Za-z0-9._:\/\- ]{0,255}\z/', $scopes)
+        ) {
+            $output->writeln('<error>Invalid token exchange audience or scopes</error>');
             return 1;
         }
 
@@ -237,18 +255,6 @@ class Setup extends Command
             return 1;
         }
 
-        $oidcInfo = $oidcProvider;
-        $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0', lazy: true);
-        if ($storeToken !== '1') {
-            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
-            $oidcInfo .= ', store_login_token=1 (set)';
-        } else {
-            $oidcInfo .= ', store_login_token=1';
-        }
-        $output->writeln("  <info>✓ OIDC  {$oidcInfo}</info>");
-
-        $output->writeln('');
-
         // Checks only count errors when they run, so a skipped run never gets here with errors.
         if ($errors > 0) {
             $output->writeln("<error>{$errors} check(s) failed. Fix issues above or use --skip-checks.</error>");
@@ -274,8 +280,65 @@ class Setup extends Command
             $sieveSsl,
             $sieve,
         );
+        $previous = $this->domainService->snapshotDomain($domain);
         $this->domainService->writeDomainConfig($domain, $domainConfig);
         $output->writeln("  Domain config: <comment>{$domain}</comment>");
+        // Engine config (app_path, default_domain)
+        $appDir = \dirname(\dirname(__DIR__)) . '/app';
+        if (\is_dir($appDir)) {
+            try {
+                $this->engineHelper->loadApp();
+                $oConfig = \X2Mail\Engine\Api::Config();
+                $webPath = $this->appManager->getAppWebPath(self::APP_ID);
+                $appPath = \preg_replace(
+                    '#(?<!:)/+#',
+                    '/',
+                    \rtrim($webPath, '/') . '/app/'
+                );
+                // Only set domain + app_path — all other defaults handled by InstallStep
+                $oConfig->Set('webmail', 'app_path', $appPath);
+                $oConfig->Set('login', 'default_domain', $domain);
+                if (!$oConfig->Save()) {
+                    throw new \RuntimeException('the config file could not be saved');
+                }
+                $output->writeln("  Engine app_path: <comment>{$appPath}</comment>");
+            } catch (\Throwable $e) {
+                $this->domainService->restoreDomain($domain, $previous);
+                $output->writeln('  <error>✗ Engine config could not be written: ' . $e->getMessage() . '</error>');
+                return 1;
+            }
+        }
+
+        $oidcInfo = $oidcProvider;
+        $storeToken = $this->appConfig->getValueString('user_oidc', 'store_login_token', '0', lazy: true);
+        if ($storeToken !== '1') {
+            $this->appConfig->setValueString('user_oidc', 'store_login_token', '1', lazy: true);
+            $oidcInfo .= ', store_login_token=1 (set)';
+        } else {
+            $oidcInfo .= ', store_login_token=1';
+        }
+        $output->writeln("  <info>✓ OIDC  {$oidcInfo}</info>");
+
+        $output->writeln('');
+
+        // NC app config
+        $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $oidcProvider);
+        $oidcAudience = $input->getOption('oidc-audience');
+        if (\is_string($oidcAudience) && $oidcAudience !== '') {
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', $oidcAudience);
+            $output->writeln('  Token exchange audience: <comment>' . $oidcAudience . '</comment>');
+        } else {
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', '');
+        }
+        $oidcScopes = $input->getOption('oidc-scopes');
+        $oidcScopes = \is_string($oidcScopes) ? \trim($oidcScopes) : '';
+        if ($oidcScopes !== '') {
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', $oidcScopes);
+            $output->writeln('  Token exchange scopes: <comment>' . $oidcScopes . '</comment>');
+        } else {
+            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', '');
+        }
+
         $removedDomains = [];
         $cleanupWarnings = [];
         foreach ($this->domainService->listDomains() as $existing) {
@@ -303,49 +366,6 @@ class Setup extends Command
                 '  <comment>Some previous domains could not be removed: '
                 . \implode(', ', $cleanupWarnings) . '</comment>'
             );
-        }
-
-        // NC app config
-        $this->appConfig->setValueString(self::APP_ID, self::OIDC_PROVIDER_KEY, $oidcProvider);
-        $oidcAudience = $input->getOption('oidc-audience');
-        if (\is_string($oidcAudience) && $oidcAudience !== '') {
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', $oidcAudience);
-            $output->writeln('  Token exchange audience: <comment>' . $oidcAudience . '</comment>');
-        } else {
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-audience', '');
-        }
-        $oidcScopes = $input->getOption('oidc-scopes');
-        $oidcScopes = \is_string($oidcScopes) ? \trim($oidcScopes) : '';
-        if ($oidcScopes !== '') {
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', $oidcScopes);
-            $output->writeln('  Token exchange scopes: <comment>' . $oidcScopes . '</comment>');
-        } else {
-            $this->appConfig->setValueString(self::APP_ID, 'oidc-exchange-scopes', '');
-        }
-
-        // Engine config (app_path, default_domain)
-        $appDir = \dirname(\dirname(__DIR__)) . '/app';
-        if (\is_dir($appDir)) {
-            try {
-                $this->engineHelper->loadApp();
-                $oConfig = \X2Mail\Engine\Api::Config();
-                $webPath = $this->appManager->getAppWebPath(self::APP_ID);
-                $appPath = \preg_replace(
-                    '#(?<!:)/+#',
-                    '/',
-                    \rtrim($webPath, '/') . '/app/'
-                );
-                // Only set domain + app_path — all other defaults handled by InstallStep
-                $oConfig->Set('webmail', 'app_path', $appPath);
-                $oConfig->Set('login', 'default_domain', $domain);
-                if (!$oConfig->Save()) {
-                    throw new \RuntimeException('the config file could not be saved');
-                }
-                $output->writeln("  Engine app_path: <comment>{$appPath}</comment>");
-            } catch (\Throwable $e) {
-                $output->writeln('  <error>✗ Engine config could not be written: ' . $e->getMessage() . '</error>');
-                return 1;
-            }
         }
 
         // ═══════════════════════════════════════════

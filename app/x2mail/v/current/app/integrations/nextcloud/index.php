@@ -268,7 +268,10 @@ final class NextcloudIntegration extends \X2Mail\Engine\HostIntegration
 		} elseif (\is_file($base . '.ini')) {
 			$data = @\parse_ini_file($base . '.ini', true);
 		}
-		$value = $data['plugin']['calendar'] ?? false;
+		$value = $data['plugin']['calendar'] ?? null;
+		if ($value === null) {
+			return \OCP\Server::get(\OCP\App\IAppManager::class)->isEnabledForUser('calendar');
+		}
 		return \filter_var(\is_array($value) ? ($value[0] ?? false) : $value, FILTER_VALIDATE_BOOLEAN);
 	}
 }

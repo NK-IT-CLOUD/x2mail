@@ -10,6 +10,8 @@ interface AddressBookInterface
 
 	public function Sync() : bool;
 
+	public function CanWrite() : bool;
+
 	public function Export(string $sType = 'vcf') : bool;
 
 	public function ContactSave(Classes\Contact $oContact) : bool;
