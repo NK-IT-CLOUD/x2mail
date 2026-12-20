@@ -67,6 +67,11 @@ class Status extends Command
                         $sieve .= ' ' . ($server['host'] ?? '?') . ':' . ($server['port'] ?? '?') . " ({$mode})";
                     }
                     $output->writeln("    Sieve: {$sieve}");
+                    $authservId = (string) ($config['IMAP']['authserv_id'] ?? '');
+                    if ($authservId === '') {
+                        $authservId = '(not set, the topmost header decides)';
+                    }
+                    $output->writeln("    Mail server ID: {$authservId}");
                 } else {
                     $output->writeln("  {$domain} (config unreadable)");
                 }

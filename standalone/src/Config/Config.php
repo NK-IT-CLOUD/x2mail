@@ -78,6 +78,7 @@ final class Config
             $m->int('imap_port', 993, 1, 65535),
             $m->int('smtp_port', 587, 1, 65535),
             $m->int('sieve_port', 4190, 1, 65535),
+            self::authservIds($m->stringList('authserv_ids', []), $m->key('authserv_ids')),
         );
 
         $session = $root->optionalSection('session');
@@ -129,6 +130,23 @@ final class Config
         $root->assertComplete();
 
         return new self($baseUrl, $dataDir, $oidc, $mail, $rules, $loginRequires, $dav, $theme);
+    }
+
+    /**
+     * @param list<string> $ids
+     */
+    private static function authservIds(array $ids, string $key): string
+    {
+        foreach ($ids as $id) {
+            if (\preg_match('/\A[A-Za-z0-9._\-]+\z/', $id) !== 1) {
+                throw new ConfigException($key . ': must be a list of server IDs such as "mx.example.com"');
+            }
+        }
+        $joined = \strtolower(\implode(',', $ids));
+        if (\strlen($joined) > 255) {
+            throw new ConfigException($key . ': too long, at most 255 characters in all');
+        }
+        return $joined;
     }
 
     private static function readSecret(string $file, string $key): string

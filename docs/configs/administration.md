@@ -21,6 +21,7 @@
 | `--sieve-host` | same as IMAP | ManageSieve hostname |
 | `--sieve-port` | `4190` | ManageSieve port |
 | `--sieve-ssl` | `none` | `none`, `ssl`, `tls`/`starttls` |
+| `--authserv-id` | (empty) | ID of your mail server in `Authentication-Results` headers, several separated by commas (optional, see [SPF, DKIM and DMARC results](#spf-dkim-and-dmarc-results)) |
 | `--skip-checks` | off | Skip connectivity preflight |
 
 IMAP, SMTP and ManageSieve always use OAUTHBEARER or XOAUTH2. The engine ignores legacy
@@ -29,14 +30,34 @@ SASL lists and SMTP authentication switches in existing domain files.
 Set `ssl` or `starttls` for every mail server that is not on the same host. X2Mail refuses to
 send the access token to another host over a connection that is not encrypted.
 
+### SPF, DKIM and DMARC results
+
+X2Mail shows the results that your mail server wrote into the `Authentication-Results` header
+of a message. The header starts with the ID of the server that wrote it (authserv-id), for
+example `Authentication-Results: mx.example.com; dkim=pass ...`.
+
+Set this ID as **Mail server ID for SPF, DKIM and DMARC** in the setup wizard or with
+`--authserv-id mx.example.com`. X2Mail then reads only headers with this ID. A header that
+a sender added under another ID never counts, and a message without a header of your server
+shows no result. If several servers accept mail for you, list all their IDs.
+
+Without the setting X2Mail trusts the ID of the topmost header. This is safe only when your
+mail server adds its header to every message.
+
+In both cases every mail server that accepts mail for you must remove incoming
+`Authentication-Results` headers that claim one of these IDs (RFC 8601, section 5).
+
+`occ x2mail:setup` without `--authserv-id` keeps the ID of the existing domain profile.
+`--authserv-id ""` removes it.
+
 ### Check status
 
 ```bash
 occ x2mail:status
 ```
 
-This prints the domain profile, the TLS mode of each protocol, the OIDC provider and the state
-of the token store.
+This prints the domain profile, the TLS mode of each protocol, the mail server ID, the OIDC
+provider and the state of the token store.
 
 ## SSO token flow
 

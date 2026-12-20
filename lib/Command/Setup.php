@@ -79,6 +79,15 @@ class Setup extends Command
                 'Optional: space-separated extra scopes requested during token exchange '
                 . '(only if your IdP requires them).'
             )
+            ->addOption(
+                'authserv-id',
+                null,
+                InputOption::VALUE_REQUIRED,
+                'Optional: ID of your mail server in Authentication-Results headers (authserv-id), '
+                . 'several separated by commas. When set, only SPF, DKIM and DMARC results under '
+                . 'this ID count. Empty: the topmost header decides. Without the option the '
+                . 'ID of the existing domain profile is kept.'
+            )
             ->addOption('sieve', null, InputOption::VALUE_NONE, 'Enable Sieve filtering support')
             ->addOption(
                 'sieve-host',
@@ -154,6 +163,16 @@ class Setup extends Command
             || !\preg_match('/\A[A-Za-z0-9._:\/\- ]{0,255}\z/', $scopes)
         ) {
             $output->writeln('<error>Invalid token exchange audience or scopes</error>');
+            return 1;
+        }
+        try {
+            $authservOption = $input->getOption('authserv-id');
+            $authservIds = $this->domainService->resolveAuthservIds(
+                $domain,
+                $authservOption === null ? null : (string) $authservOption,
+            );
+        } catch (\InvalidArgumentException $e) {
+            $output->writeln('<error>Invalid mail server ID. Set --authserv-id to comma-separated host names.</error>');
             return 1;
         }
 
@@ -279,6 +298,7 @@ class Setup extends Command
             $sievePort,
             $sieveSsl,
             $sieve,
+            $authservIds,
         );
         $previous = $this->domainService->snapshotDomain($domain);
         $this->domainService->writeDomainConfig($domain, $domainConfig);

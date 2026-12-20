@@ -48,7 +48,6 @@ enum Header: string
 
 	case RECEIVED_SPF = 'Received-SPF';
 	case AUTHENTICATION_RESULTS = 'Authentication-Results';
-	case X_DKIM_AUTHENTICATION_RESULTS = 'X-DKIM-Authentication-Results';
 
 	case DKIM_SIGNATURE = 'DKIM-Signature';
 	case DOMAINKEY_SIGNATURE = 'DomainKey-Signature';

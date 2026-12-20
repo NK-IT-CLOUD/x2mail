@@ -36,6 +36,7 @@ final class SetupWizardConfig
                 'imap_ssl' => DomainConfigService::sslToString($raw['IMAP']['type'] ?? 0),
                 'oidc_audience' => $appConfig->getValueString('x2mail', 'oidc-exchange-audience', ''),
                 'oidc_scopes' => $appConfig->getValueString('x2mail', 'oidc-exchange-scopes', ''),
+                'authserv_id' => $raw['IMAP']['authserv_id'] ?? '',
                 'smtp_host' => $raw['SMTP']['host'] ?? '',
                 'smtp_port' => $raw['SMTP']['port'] ?? 587,
                 'smtp_ssl' => DomainConfigService::sslToString($raw['SMTP']['type'] ?? 0),

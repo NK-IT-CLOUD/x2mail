@@ -94,6 +94,13 @@ $securityOptions = static function (string $protocol) use ($cfg): void {
         <label for="wiz-oidc-scopes"><?php echo($l->t('Token Exchange Scopes (optional)')); ?></label>
         <input type="text" id="wiz-oidc-scopes" value="<?php p($cfg['oidc_scopes'] ?? ''); ?>"
             placeholder="<?php echo($l->t('space-separated, only if your IdP requires extra scopes')); ?>">
+
+        <label for="wiz-authserv-id"><?php echo($l->t('Mail server ID for SPF, DKIM and DMARC (optional)')); ?></label>
+        <input type="text" id="wiz-authserv-id" value="<?php p($cfg['authserv_id'] ?? ''); ?>"
+            placeholder="<?php echo($l->t('authserv-id of your mail server, for example mx.example.com')); ?>"
+            title="<?php
+                p($l->t('Only Authentication-Results headers with this ID count. Empty: the topmost one decides.'));
+            ?>">
     </div>
 
     <h2 style="margin-top:1.5em"><?php echo($l->t('Connectivity & SSO')); ?></h2>

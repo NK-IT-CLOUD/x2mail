@@ -12294,6 +12294,9 @@ body > * {
 					if (sCustomSubject && !this.subject()) {
 						this.subject(sCustomSubject);
 					}
+					// A minimized draft keeps its content, so initOnShow() is skipped.
+					// Without this the dialog leaves the focus on the Send button.
+					this.setFocusInPopup();
 				}
 			} else {
 				this.initOnShow(options);
@@ -12536,7 +12539,7 @@ body > * {
 		}
 
 		setFocusInPopup() {
-			setTimeout(() => {
+			const focus = () => setTimeout(() => {
 				if (!this.to()) {
 					this.to.focused(true);
 				} else if (!this.subject()) {
@@ -12545,6 +12548,9 @@ body > * {
 					this.oEditor?.focus();
 				}
 			}, 100);
+			// The editor takes the focus when its mode is set. On the first open that setup
+			// is still queued and can run late, so the cursor is placed after it.
+			this.oEditor ? this.oEditor.onReady(focus) : focus();
 		}
 
 		doClose() {

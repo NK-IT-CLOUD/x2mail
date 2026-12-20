@@ -183,16 +183,17 @@ class HeaderCollection extends \X2Mail\Mail\Base\Collection
 	 * spf=pass (ORIGINATING: domain of "x2mail@domain.tld" designates 0.0.0.0 as permitted sender) smtp.mailfrom="x2mail@domain.tld";
 	 * dmarc=fail reason="SPF not aligned (relaxed), DKIM not aligned (relaxed)" header.from=domain.tld (policy=none)
 	 */
-	public function AuthStatuses() : array
+	public function AuthStatuses(string $sAuthservIds = '') : array
 	{
 		$aResult = [
 			'dkim' => [],
 			'dmarc' => [],
 			'spf' => []
 		];
+		// Only Authentication-Results is read. X-DKIM-Authentication-Results carries
+		// no authserv-id, so nothing ties it to the receiving server.
 		$aHeaders = $this->ValuesByName(Enumerations\Header::AUTHENTICATION_RESULTS->value);
-		$bHasAuthResults = !!\count($aHeaders);
-		if ($bHasAuthResults) {
+		if ($aHeaders) {
 			// A sender can add this header itself, so a result counts only when the
 			// server that wrote it handled the message: the receiving server adds its
 			// header on top, so its authserv-id is the one of the topmost header.
@@ -201,8 +202,13 @@ class HeaderCollection extends \X2Mail\Mail\Base\Collection
 				$sId = \preg_replace('/\\([^)]*\\)/', ' ', \explode(';', $sValue, 2)[0]);
 				return \strtolower(\trim(\preg_replace('/\\s+\\d+$/', '', \trim($sId)), " \t\""));
 			};
-			$sLocalId = $fAuthservId($aHeaders[0]);
-			$aHeaders = \array_filter($aHeaders, static fn (string $sValue) : bool => $fAuthservId($sValue) === $sLocalId);
+			// With the IDs of the own mail server configured, only these count: a
+			// server that adds no header of its own leaves the sender's one on top.
+			// A setting without any ID in it, such as ",", matches no header.
+			$aLocalIds = '' === \trim($sAuthservIds)
+				? [$fAuthservId($aHeaders[0])]
+				: \array_filter(\array_map('trim', \explode(',', \strtolower($sAuthservIds))), 'strlen');
+			$aHeaders = \array_filter($aHeaders, static fn (string $sValue) : bool => \in_array($fAuthservId($sValue), $aLocalIds, true));
 			$aHeaders = \implode(';', $aHeaders);
 			$aHeaders = \preg_replace('/[\\r\\n\\t\\s]+/', ' ', $aHeaders);
 			$aHeaders = \str_replace('-bit key;', '-bit key,', $aHeaders);
@@ -221,22 +227,6 @@ class HeaderCollection extends \X2Mail\Mail\Base\Collection
 					if ('dkim' !== $sType || isset($aHeader[1])) {
 						$aResult[$sType][] = array(\strtolower($aStatus[2]), $aHeader[1] ?? '', \trim($sLine));
 					}
-				}
-			}
-		}
-		if (!$bHasAuthResults) {
-			// X-DKIM-Authentication-Results: signer="hostinger.com" status="pass"
-			// It carries no authserv-id, so nothing ties it to the receiving server:
-			// only the topmost is read, and only without any Authentication-Results.
-			$aHeaders = \array_slice($this->ValuesByName(Enumerations\Header::X_DKIM_AUTHENTICATION_RESULTS->value), 0, 1);
-			foreach ($aHeaders as $sHeaderValue) {
-				$aStatus = array();
-				$aHeader = array();
-				$sHeaderValue = \preg_replace('/[\\r\\n\\t\\s]+/', ' ', $sHeaderValue);
-				if (\preg_match('/status[\\s]?=[\\s]?"([a-zA-Z0-9]+)"/i', $sHeaderValue, $aStatus) && !empty($aStatus[1])
-				 && \preg_match('/signer[\\s]?=[\\s]?"([^";]+)"/i', $sHeaderValue, $aHeader) && !empty($aHeader[1])
-				) {
-					$aResult['dkim'][] = array($aStatus[1], \trim($aHeader[1]), $sHeaderValue);
 				}
 			}
 		}

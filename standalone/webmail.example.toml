@@ -18,6 +18,7 @@ host = "mail.example.com"                      # one host for all users; the mai
 # imap_port = 993    (implicit TLS)
 # smtp_port = 587    (STARTTLS)
 # sieve_port = 4190  (STARTTLS)
+# authserv_ids = ["mx.example.com"]            # ID of your mail server in Authentication-Results; only its SPF, DKIM and DMARC results count
 
 # [session]
 # backend = "files"                            # only "files" in this version

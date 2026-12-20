@@ -232,7 +232,8 @@ class SetupController extends Controller
         string $sieve_host = '',
         int $sieve_port = 4190,
         string $sieve_ssl = 'none',
-        string $oidc_provider = 'user_oidc'
+        string $oidc_provider = 'user_oidc',
+        ?string $authserv_id = null
     ): JSONResponse {
         $domain = \trim($domain);
         $imapHost = \trim($imap_host);
@@ -297,6 +298,12 @@ class SetupController extends Controller
         if ($scopesInvalid) {
             return new JSONResponse(['status' => 'error', 'message' => 'Invalid token exchange scopes'], 400);
         }
+        try {
+            // A request without the field keeps the ID of the profile; an empty field removes it.
+            $authservIds = $this->domainService->resolveAuthservIds($domain, $authserv_id);
+        } catch (\InvalidArgumentException $e) {
+            return new JSONResponse(['status' => 'error', 'message' => $e->getMessage()], 400);
+        }
 
         try {
             $userOidcInstalled = $this->appManager->isEnabledForUser('user_oidc');
@@ -316,6 +323,7 @@ class SetupController extends Controller
                 $sievePort,
                 $sieveSsl,
                 $sieve,
+                $authservIds,
             );
             $previous = $this->domainService->snapshotDomain($domain);
             $this->domainService->writeDomainConfig($domain, $domainConfig);

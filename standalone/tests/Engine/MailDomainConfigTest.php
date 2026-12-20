@@ -15,6 +15,11 @@ class MailDomainConfigTest extends TestCase
         $c = MailDomainConfig::build(new MailSettings('mail.example.org', 993, 587, 4190));
 
         self::assertSame(['mail.example.org', 993, 1], [$c['IMAP']['host'], $c['IMAP']['port'], $c['IMAP']['type']]);
+        self::assertSame('', $c['IMAP']['authserv_id']);
+        self::assertSame(
+            'mx.example.org',
+            MailDomainConfig::build(new MailSettings('mail.example.org', 993, 587, 4190, 'mx.example.org'))['IMAP']['authserv_id']
+        );
         self::assertSame(['mail.example.org', 587, 2], [$c['SMTP']['host'], $c['SMTP']['port'], $c['SMTP']['type']]);
         self::assertSame(['mail.example.org', 4190, 2, true], [$c['Sieve']['host'], $c['Sieve']['port'], $c['Sieve']['type'], $c['Sieve']['enabled']]);
         foreach (['IMAP', 'SMTP', 'Sieve'] as $p) {

@@ -281,4 +281,22 @@ class ConfigTest extends TestCase
         $d['mail']['imap_port'] = 70000;
         $this->expectError($d, 'mail.imap_port');
     }
+
+    public function testAuthservIdsDefaultEmptyAndJoinedLowercase(): void
+    {
+        self::assertSame('', Config::fromArray($this->valid())->mail->authservIds);
+
+        $d = $this->valid();
+        $d['mail']['authserv_ids'] = ['MX1.example.org', 'mx2.example.org'];
+        self::assertSame('mx1.example.org,mx2.example.org', Config::fromArray($d)->mail->authservIds);
+    }
+
+    public function testAuthservIdsRejectAnythingButHostLikeNames(): void
+    {
+        foreach ([['mx.example.org; dkim=pass'], ['a,b'], 'mx.example.org'] as $bad) {
+            $d = $this->valid();
+            $d['mail']['authserv_ids'] = $bad;
+            $this->expectError($d, 'mail.authserv_ids');
+        }
+    }
 }

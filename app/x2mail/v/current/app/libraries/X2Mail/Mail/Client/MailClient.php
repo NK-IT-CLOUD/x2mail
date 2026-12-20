@@ -73,7 +73,6 @@ class MailClient
 			MimeHeader::DISPOSITION_NOTIFICATION_TO->value,
 			MimeHeader::X_CONFIRM_READING_TO->value,
 			MimeHeader::AUTHENTICATION_RESULTS->value,
-			MimeHeader::X_DKIM_AUTHENTICATION_RESULTS->value,
 			MimeHeader::LIST_UNSUBSCRIBE->value,
 			// https://autocrypt.org/level1.html#the-autocrypt-header
 			MimeHeader::AUTOCRYPT->value
@@ -167,7 +166,7 @@ class MailClient
 		$aFetchResponse = $this->oImapClient->Fetch($aFetchItems, $iIndex, $bIndexIsUid);
 
 		return \count($aFetchResponse)
-			? Message::fromFetchResponse($sFolderName, $aFetchResponse[0], $oBodyStructure)
+			? Message::fromFetchResponse($sFolderName, $aFetchResponse[0], $oBodyStructure, $this->oImapClient->Settings->authserv_id)
 			: null;
 	}
 
@@ -596,7 +595,7 @@ class MailClient
 				$id = $oRange->UID
 					? $oFetchResponse->GetFetchValue(FetchType::UID->value)
 					: $oFetchResponse->oImapResponse->ResponseList[1];
-				$oMessage = Message::fromFetchResponse($oMessageCollection->FolderName, $oFetchResponse);
+				$oMessage = Message::fromFetchResponse($oMessageCollection->FolderName, $oFetchResponse, null, $this->oImapClient->Settings->authserv_id);
 				if ($oMessage) {
 					if ($aAllThreads) {
 						$iUid = $oMessage->Uid;

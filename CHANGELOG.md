@@ -4,6 +4,17 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.11.3] — 2026-12-20
+
+### Added
+- Mail server ID for SPF, DKIM and DMARC: set the ID that your mail server writes into its `Authentication-Results` header (setup wizard, `occ x2mail:setup --authserv-id`, `authserv_ids` in the standalone configuration). X2Mail then shows only results under this ID. Without the setting the topmost header decides as before.
+
+### Fixed
+- New message: the cursor is in the To field when the composer opens, so you can type the address at once. It stayed on the Send button when a minimized composer was opened again, and on slower computers it jumped into the text the first time the composer opened after the page had loaded.
+
+### Security
+- The DKIM result of a message is no longer taken from an `X-DKIM-Authentication-Results` header, which a sender can add itself. Only `Authentication-Results` headers are read.
+
 ## [0.11.2] — 2026-12-19
 
 ### Changed

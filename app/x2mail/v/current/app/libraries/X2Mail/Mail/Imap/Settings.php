@@ -34,6 +34,10 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 
 	public string
 		$search_filter = '',
+		// authserv-ids of the own mail server, comma separated. Only
+		// Authentication-Results headers with one of them count; empty: the
+		// ID of the topmost header.
+		$authserv_id = '',
 		$spam_headers = 'rspamd,spamassassin,bogofilter',
 		$virus_headers = 'rspamd,clamav';
 
@@ -74,6 +78,7 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 		// String options
 		$options = [
 			'search_filter',
+			'authserv_id',
 			'spam_headers',
 			'virus_headers',
 		];
@@ -137,6 +142,7 @@ class Settings extends \X2Mail\Mail\Net\ConnectSettings
 				'message_all_headers' => $this->message_all_headers,
 				'message_list_limit' => $this->message_list_limit,
 				'search_filter' => $this->search_filter,
+				'authserv_id' => $this->authserv_id,
 				'spam_headers' => $this->spam_headers,
 				'virus_headers' => $this->virus_headers,
 //				'thread_limit' => $this->thread_limit

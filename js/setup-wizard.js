@@ -98,6 +98,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			sieve_port: Number(el('wiz-sieve-port').value),
 			sieve_ssl: el('wiz-sieve-ssl').value,
 			oidc_provider: el('wiz-oidc-provider').value,
+			authserv_id: el('wiz-authserv-id').value.trim(),
 		};
 	}
 
@@ -109,6 +110,7 @@ document.addEventListener('DOMContentLoaded', () => {
 		el('wiz-imap-port').value = cfg?.imap_port || 143;
 		el('wiz-oidc-audience').value = cfg?.oidc_audience || '';
 		el('wiz-oidc-scopes').value = cfg?.oidc_scopes || '';
+		el('wiz-authserv-id').value = cfg?.authserv_id || '';
 		el('wiz-imap-ssl').value = normSsl(cfg?.imap_ssl);
 		el('wiz-smtp-host').value = cfg?.smtp_host || '';
 		el('wiz-smtp-port').value = cfg?.smtp_port || 587;

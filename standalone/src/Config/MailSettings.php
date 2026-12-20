@@ -12,6 +12,8 @@ final class MailSettings
         public readonly int $imapPort,
         public readonly int $smtpPort,
         public readonly int $sievePort,
+        /** authserv-ids of the mail server, comma separated; empty: the topmost Authentication-Results header decides. */
+        public readonly string $authservIds = '',
     ) {
     }
 }

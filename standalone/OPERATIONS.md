@@ -82,6 +82,7 @@ Config file: TOML, path from `X2W_CONFIG` (default `/etc/x2mail-webmail/webmail.
 | `imap_port` | integer | `993` | 1–65535. |
 | `smtp_port` | integer | `587` | 1–65535. |
 | `sieve_port` | integer | `4190` | 1–65535. |
+| `authserv_ids` | list of strings | `[]` | The IDs your mail server writes at the start of its `Authentication-Results` header (authserv-id), for example `["mx.example.com"]`. When set, only SPF, DKIM and DMARC results under one of these IDs are shown. Empty: the ID of the topmost header counts, which is the sender's own header if your mail server adds none. Every mail server that accepts mail for you must remove incoming `Authentication-Results` headers that claim one of these IDs (RFC 8601, section 5). |
 
 ### `[session]`
 

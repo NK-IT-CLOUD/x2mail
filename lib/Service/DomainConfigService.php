@@ -50,6 +50,43 @@ class DomainConfigService
     }
 
     /**
+     * The mail server IDs (authserv-id) whose Authentication-Results headers count:
+     * host-like names, comma separated. Empty means the topmost header decides.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public static function normalizeAuthservIds(string $raw): string
+    {
+        $raw = \strtolower(\trim($raw));
+        if ($raw === '') {
+            return '';
+        }
+        $ids = \implode(',', \array_map('trim', \explode(',', $raw)));
+        if (\strlen($ids) > 255 || !\preg_match('/\A[a-z0-9._\-]+(?:,[a-z0-9._\-]+)*\z/', $ids)) {
+            throw new \InvalidArgumentException('Invalid mail server ID');
+        }
+        return $ids;
+    }
+
+    /**
+     * The value for a setup that does not name the mail server ID: the one the domain
+     * profile already has. Only an explicit empty value removes it.
+     *
+     * @throws \InvalidArgumentException
+     */
+    public function resolveAuthservIds(string $domain, ?string $requested): string
+    {
+        if ($requested !== null) {
+            return self::normalizeAuthservIds($requested);
+        }
+        $existing = $this->readDomainConfig($domain)['IMAP']['authserv_id'] ?? '';
+        if (!\is_string($existing)) {
+            throw new \InvalidArgumentException('Invalid mail server ID');
+        }
+        return self::normalizeAuthservIds($existing);
+    }
+
+    /**
      * Map engine numeric SSL value to human-readable string.
      */
     public static function sslToString(int $ssl): string
@@ -235,6 +272,7 @@ class DomainConfigService
         int $sievePort,
         string $sieveSsl,
         bool $sieve,
+        string $authservIds = '',
     ): array {
         $imapType = self::sslToInt($imapSsl);
         $smtpType = self::sslToInt($smtpSsl);
@@ -254,6 +292,7 @@ class DomainConfigService
                 'message_all_headers' => false,
                 'message_list_limit' => 10000,
                 'search_filter' => '',
+                'authserv_id' => $authservIds,
                 'spam_headers' => 'rspamd,spamassassin,bogofilter',
                 'virus_headers' => 'rspamd,clamav',
                 'disabled_capabilities' => [],

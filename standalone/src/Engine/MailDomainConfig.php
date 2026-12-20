@@ -42,6 +42,7 @@ final class MailDomainConfig
                 'message_all_headers' => false,
                 'message_list_limit' => 10000,
                 'search_filter' => '',
+                'authserv_id' => $mail->authservIds,
                 'spam_headers' => 'rspamd,spamassassin,bogofilter',
                 'virus_headers' => 'rspamd,clamav',
                 'disabled_capabilities' => [],

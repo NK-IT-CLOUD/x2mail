@@ -37,9 +37,12 @@ We aim to respond within 48 hours. For critical issues we aim to release a fix w
 - Attachments open in the browser only as images, PDF, audio, video or plain text;
   everything else is downloaded
 - S/MIME certificates are trusted only after the user imports or trusts them explicitly
-- DKIM, SPF and DMARC results are read only from `Authentication-Results` headers with the
-  server ID of the topmost one, which the receiving server adds. Results that a sender
-  added under another ID are ignored
+- DKIM, SPF and DMARC results are read only from `Authentication-Results` headers of the
+  receiving mail server: those with the configured mail server ID, or without this setting
+  those with the ID of the topmost header. Results that a sender added under another ID are
+  ignored, and `X-DKIM-Authentication-Results` is never used. Every receiving mail server
+  must remove incoming headers that claim one of these IDs (RFC 8601, section 5). Without
+  the setting it must also add its own header to every message
 - The mail engine encrypts its session cookie and stored PGP private keys with
   XChaCha20-Poly1305 only
 - The mail domain and the mail hosts accept host name characters only

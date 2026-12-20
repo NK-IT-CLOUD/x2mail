@@ -139,7 +139,7 @@ class Message implements \JsonSerializable
 		$this->aThreadUnseenUIDs = $aUnseenUIDs;
 	}
 
-	public static function fromFetchResponse(string $sFolder, \X2Mail\Mail\Imap\FetchResponse $oFetchResponse, ?\X2Mail\Mail\Imap\BodyStructure $oBodyStructure = null) : self
+	public static function fromFetchResponse(string $sFolder, \X2Mail\Mail\Imap\FetchResponse $oFetchResponse, ?\X2Mail\Mail\Imap\BodyStructure $oBodyStructure = null, string $sAuthservIds = '') : self
 	{
 		$oMessage = new self;
 
@@ -291,7 +291,7 @@ class Message implements \JsonSerializable
 				}
 			}
 
-			$aAuth = $oHeaders->AuthStatuses();
+			$aAuth = $oHeaders->AuthStatuses($sAuthservIds);
 			$oMessage->SPF = $aAuth['spf'];
 			$oMessage->DKIM = $aAuth['dkim'];
 			$oMessage->DMARC = $aAuth['dmarc'];
