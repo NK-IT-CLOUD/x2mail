@@ -6,6 +6,7 @@ namespace X2Mail\Standalone\Tests\Dav;
 
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
+use X2Mail\Engine\Providers\AddressBook;
 use X2Mail\Engine\Providers\AddressBook\Classes\Contact;
 use X2Mail\Standalone\Dav\AddressBookRef;
 use X2Mail\Standalone\Dav\CardDavAddressBook;
@@ -20,6 +21,11 @@ class CardDavAddressBookTest extends TestCase
 
     /** @var list<string> */
     private array $logLines = [];
+
+    public static function setUpBeforeClass(): void
+    {
+        require_once \dirname(__DIR__, 3) . '/app/x2mail/v/current/app/libraries/X2Mail/Engine/idn.php';
+    }
 
     private function log(): Log
     {
@@ -339,6 +345,50 @@ class CardDavAddressBookTest extends TestCase
             self::assertFalse($driver->Export('csv'));
             self::assertFalse($driver->Export('vcf'));
         }
+    }
+
+    public function testInternationalDomainsAreReadableInTheClientAndAsciiInTheCard(): void
+    {
+        $book = $this->personalBook();
+        $client = new FakeCardDavClient();
+        $client->books = [$book];
+        $raw = $this->vcard('idn', 'Ida', ['ida@xn--mller-kva.example', 'x@example.org', 'x@xn--a']);
+        $client->cardsByBookHref[$book->href] = [new CardRef($book->href . 'idn.vcf', '"e"', $raw)];
+        $provider = new AddressBook($this->driver($client, $this->ctx(), $this->log()));
+
+        $contact = $provider->GetContacts(0, 20, 'ida@Müller.example')[0];
+        self::assertSame('ida@xn--mller-kva.example', $client->searchCalls[0]['text']);
+        $json = \json_decode((string) \json_encode($contact), true);
+        $emails = \array_column(\array_filter($json['jCard'][1], static fn (array $p): bool => $p[0] === 'email'), 3);
+        self::assertSame(['ida@müller.example', 'x@example.org', 'x@xn--a'], $emails);
+        self::assertSame('ida@xn--mller-kva.example', (string) $contact->vCard?->EMAIL);
+        self::assertSame(['ida@müller.example', 'Ida'], $provider->GetSuggestions('ida')[0]);
+
+        $edit = new Contact();
+        $edit->IdContactStr = 'idn';
+        $edit->revision = $contact->revision;
+        $edit->edits = ['email' => [1 => 'neu@Straße.example']];
+        self::assertTrue($provider->ContactSave($edit));
+        $saved = $client->putCalls[0]['vcard'];
+        self::assertStringContainsString("EMAIL:ida@xn--mller-kva.example\r\n", $saved);
+        self::assertStringContainsString("EMAIL:neu@xn--strae-oqa.example\r\n", $saved);
+
+        $new = new Contact();
+        $new->setVCard(new \Sabre\VObject\Component\VCard(['VERSION' => '4.0', 'UID' => 'new', 'FN' => 'Neu', 'EMAIL' => 'a@töest.example']));
+        self::assertTrue($provider->ContactSave($new));
+        self::assertStringContainsString("EMAIL:a@xn--test-5qa.example\r\n", $client->putCalls[1]['vcard']);
+    }
+
+    public function testSearchAlsoFindsCardsThatStoreAReadableDomain(): void
+    {
+        $client = new FakeCardDavClient();
+        $client->books = [$this->personalBook()];
+        $provider = new AddressBook($this->driver($client, $this->ctx(), $this->log()));
+        self::assertSame([], $provider->GetContacts(0, 20, 'a@müller.example'));
+        self::assertSame(['a@xn--mller-kva.example', 'a@müller.example'], \array_column($client->searchCalls, 'text'));
+        $client->searchCalls = [];
+        $provider->GetContacts(0, 20, 'müller');
+        self::assertSame(['müller'], \array_column($client->searchCalls, 'text'));
     }
 
     public function testSaveExistingUsesIfMatch(): void

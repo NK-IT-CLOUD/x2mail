@@ -67,7 +67,11 @@ final class FakeCardDavClient implements CardDavApi
         return $this->cardsByBookHref[$book->href] ?? [];
     }
 
-    /** Serves the same cards as search(); a real server may return only UID in address-data. */
+    public function all(AddressBookRef $book): array
+    {
+        return $this->cardsByBookHref[$book->href] ?? [];
+    }
+
     public function index(AddressBookRef $book): array
     {
         $this->indexCalls[] = $book;
@@ -77,7 +81,14 @@ final class FakeCardDavClient implements CardDavApi
         if ($this->searchException !== null) {
             throw $this->searchException;
         }
-        return $this->cardsByBookHref[$book->href] ?? [];
+        return \array_map(self::uidOnly(...), $this->cardsByBookHref[$book->href] ?? []);
+    }
+
+    /** Nextcloud honours the UID-only address-data and strips every other property but FN. */
+    private static function uidOnly(CardRef $card): CardRef
+    {
+        \preg_match_all('/^(?:BEGIN|VERSION|UID|FN|END)[;:].*(?:\R[ \t].*)*/m', $card->vcard, $lines);
+        return new CardRef($card->href, $card->etag, \implode("\r\n", $lines[0]) . "\r\n");
     }
 
     public function get(string $href): ?CardRef

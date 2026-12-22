@@ -3813,6 +3813,7 @@
 			this.url = '';
 			this.mimeIndex = '';
 			this.estimatedSize = 0;
+			this.isEmbedded = false;
 
 			addObservablesTo(this, {
 				isInline: false,
@@ -6447,9 +6448,10 @@ body > * {
 	};
 
 	// The first files by name for the message list, the rest as a count.
-	// Signature and public key of a signed mail are no files to look for.
+	// Signature and public key of a signed mail are no files to look for, nor are pictures inside
+	// the text. isLinked() is unknown until the mail is opened and would then change the row.
 	const attachmentChipsOf = attachments => {
-		const files = attachments.filter(item => !item.isLinked()
+		const files = attachments.filter(item => !item.isEmbedded
 				&& !['application/pgp-signature', 'application/pgp-keys'].includes(item.mimeType)),
 			chips = files.slice(0, 2).map(item => ({ name: item.fileName, icon: item.iconClass(), title: item.fileName }));
 		2 < files.length && chips.push({
@@ -10688,8 +10690,9 @@ body > * {
 				});
 
 				props = jCard.getOne('x-crypto');
-				contact.signpref(props?.params.signpref || 'Ask');
-				contact.encryptpref(props?.params.encryptpref || 'Ask');
+				// A jCard parameter is a list when the vCard was converted, as CardDAV servers do.
+				contact.signpref([props?.params.signpref].flat()[0] || 'Ask');
+				contact.encryptpref([props?.params.encryptpref].flat()[0] || 'Ask');
 	//			contact.encryptpref(props?.params.allowed || 'PGP/INLINE,PGP/MIME,S/MIME,S/MIMEOpaque');
 
 				contact.sourceJson = json;

@@ -127,6 +127,12 @@ final class CardDavClient implements CardDavApi
     }
 
     /** @return list<CardRef> */
+    public function all(AddressBookRef $book): array
+    {
+        return $this->addressbookQuery($book, '<card:address-data/>', '');
+    }
+
+    /** @return list<CardRef> */
     public function index(AddressBookRef $book): array
     {
         return $this->addressbookQuery($book, '<card:address-data><card:prop name="UID"/></card:address-data>', '');

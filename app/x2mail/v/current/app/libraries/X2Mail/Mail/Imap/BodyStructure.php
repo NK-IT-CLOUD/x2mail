@@ -35,6 +35,8 @@ class BodyStructure implements \JsonSerializable
 
 	private int $iSize = 0;
 
+	private bool $bRelated = false;
+
 	/**
 	 * \X2Mail\Mail\Imap\BodyStructure[]
 	 */
@@ -114,6 +116,17 @@ class BodyStructure implements \JsonSerializable
 	public function isInline() : bool
 	{
 		return 'inline' === $this->sDisposition || \strlen($this->sContentID);
+	}
+
+	/**
+	 * A picture that belongs into the text, like a logo. Known without reading the text.
+	 */
+	public function isEmbedded() : bool
+	{
+		return \str_starts_with($this->sContentType, 'image/')
+			&& ($this->bRelated
+				? \strlen($this->sContentID . $this->sLocation)
+				: \strlen($this->sContentID) && 'inline' === $this->sDisposition);
 	}
 
 	public function isText() : bool
@@ -520,6 +533,11 @@ class BodyStructure implements \JsonSerializable
 		$oStructure->iSize = $iSize;
 		$oStructure->sPartID = $sPartID;
 		$oStructure->aSubParts = $aSubParts;
+		if ('multipart/related' === $oStructure->sContentType) {
+			foreach ($aSubParts as $oPart) {
+				$oPart->bRelated = true;
+			}
+		}
 
 		if ($iExtraItemPos < \count($aBodyStructure)) {
 			if (\is_array($aBodyStructure[$iExtraItemPos])) {
@@ -567,7 +585,8 @@ class BodyStructure implements \JsonSerializable
 			'estimatedSize' => $this->EstimatedSize(),
 			'cId' => $this->sContentID,
 			'contentLocation' => $this->sLocation,
-			'isInline' => $this->isInline()
+			'isInline' => $this->isInline(),
+			'isEmbedded' => $this->isEmbedded()
 		);
 	}
 }

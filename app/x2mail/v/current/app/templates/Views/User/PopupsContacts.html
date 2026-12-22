@@ -109,7 +109,7 @@
 	<fieldset class="ab-page ab-scroll" data-bind="disable: $root.pending">
 		<label><span data-bind="text: $root.t('FIRST')"></span><input data-bind="textInput: givenName"></label>
 		<label><span data-bind="text: $root.t('LAST')"></span><input data-bind="textInput: surName"></label>
-		<div data-bind="foreach: email"><label><span data-bind="text: $root.t('MAIL')"></span><input type="email" data-bind="textInput: value"></label></div>
+		<div data-bind="foreach: email"><label><span data-bind="text: $root.t('MAIL')"></span><!-- Not type="email": Chromium rejects Unicode domains there. Its trimming is done here instead. --><input type="text" inputmode="email" autocapitalize="off" spellcheck="false" pattern="[^@\s,;]+@[^@\s.,;]+(\.[^@\s.,;]+)*" data-bind="textInput: value, event: {input: (vm, e) => {const el = e.target, text = el.value.trim(); if (text !== el.value) {el.value = text; el.dispatchEvent(new Event('input'))}}}"></label></div>
 		<button type="button" data-bind="click: addEmail, text: '+ ' + $root.t('MAIL')"></button>
 		<div data-bind="foreach: tel"><label><span data-bind="text: $root.t('TEL')"></span><input type="tel" data-bind="textInput: value"></label></div>
 		<button type="button" data-bind="click: addTel, text: '+ ' + $root.t('TEL')"></button>

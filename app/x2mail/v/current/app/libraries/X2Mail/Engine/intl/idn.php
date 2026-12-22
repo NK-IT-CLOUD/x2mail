@@ -283,7 +283,7 @@ final class Idn
 
 		$options = [
 			'CheckBidi' => false,
-			'Transitional_Processing' => true
+			'Transitional_Processing' => false
 		];
 
 		// Step 1. Map each code point in the domain name string

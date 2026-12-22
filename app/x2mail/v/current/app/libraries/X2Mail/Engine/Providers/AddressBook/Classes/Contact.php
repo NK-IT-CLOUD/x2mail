@@ -37,6 +37,20 @@ class Contact implements \JsonSerializable
 		$this->Changed = \time();
 	}
 
+	/** Cards keep international domains as ASCII (xn--…). */
+	public function storeAsciiDomains() : void
+	{
+		foreach ($this->vCard?->select('EMAIL') ?? [] as $email) {
+			$email->setValue(\X2Mail\Engine\IDN::emailToAscii((string) $email));
+		}
+		if (\is_array($this->edits['email'] ?? null)) {
+			$this->edits['email'] = \array_map(
+				static fn($email) => \is_string($email) ? \X2Mail\Engine\IDN::emailToAscii($email) : $email,
+				$this->edits['email']
+			);
+		}
+	}
+
 	function __get($k)
 	{
 		if ('vCard' === $k) {
@@ -98,6 +112,11 @@ class Contact implements \JsonSerializable
 				}
 			}
 		}
+		// The client shows international domains in Unicode, the card keeps them as stored.
+		$vCard = $this->vCard ? clone $this->vCard : null;
+		foreach ($vCard?->select('EMAIL') ?? [] as $email) {
+			$email->setValue(\X2Mail\Engine\IDN::emailToUtf8((string) $email));
+		}
 		$data = array(
 			'groups' => \array_values(\array_unique($groups)),
 			'formattedName' => (string) $this->vCard?->FN,
@@ -107,7 +126,7 @@ class Contact implements \JsonSerializable
 			'cardUid' => $this->IdContactStr,
 			'cardUri' => $this->uri,
 			'revision' => $this->revision,
-			'jCard' => $this->vCard
+			'jCard' => $vCard
 		);
 		if ($this->AddressBookName) {
 			$data['addressBookName'] = $this->AddressBookName;

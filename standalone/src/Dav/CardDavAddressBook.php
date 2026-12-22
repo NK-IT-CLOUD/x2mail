@@ -75,7 +75,7 @@ final class CardDavAddressBook implements AddressBookInterface
             if ($book === null) {
                 return false;
             }
-            $cards = $this->client->index($book);
+            $cards = $this->client->all($book);
             return \X2Mail\Engine\Providers\AddressBook\Utils::exportCards(\array_column($cards, 'vcard'), $sType);
         } catch (\Throwable $e) {
             $this->handleUnexpected($e);
@@ -117,7 +117,12 @@ final class CardDavAddressBook implements AddressBookInterface
                 if ($existing === null) {
                     return false;
                 }
-                $vcardData = \X2Mail\Engine\Providers\AddressBook\CardEdit::apply($existing->vcard, $oContact);
+                // index() cards carry the UID only; the edit needs the whole card.
+                $full = $this->client->get($existing->href);
+                if ($full === null) {
+                    return false;
+                }
+                $vcardData = \X2Mail\Engine\Providers\AddressBook\CardEdit::apply($full->vcard, $oContact);
             } else {
                 $vcardData = $vcard->serialize();
             }

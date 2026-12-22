@@ -2,6 +2,12 @@
 
 namespace X2Mail\Engine\Providers;
 
+use X2Mail\Engine\IDN;
+
+/**
+ * Cards store international domains as ASCII (xn--…), the client shows and
+ * sends them in Unicode. Searches and saves are converted here for every host.
+ */
 class AddressBook extends AbstractProvider
 {
 	/**
@@ -42,7 +48,11 @@ class AddressBook extends AbstractProvider
 
 	public function ContactSave(AddressBook\Classes\Contact $oContact) : bool
 	{
-		return $this->IsActive() ? $this->oDriver->ContactSave($oContact) : false;
+		if (!$this->IsActive()) {
+			return false;
+		}
+		$oContact->storeAsciiDomains();
+		return $this->oDriver->ContactSave($oContact);
 	}
 
 	public function DeleteContacts(array $aContactIds) : bool
@@ -57,12 +67,18 @@ class AddressBook extends AbstractProvider
 
 	public function GetContacts(int $iOffset = 0, int $iLimit = 20, string $sSearch = '', int &$iResultCount = 0) : array
 	{
-		return $this->IsActive() ? $this->oDriver->GetContacts(
-			\max(0, $iOffset),
-			0 < $iLimit ? $iLimit : 20,
-			\trim($sSearch),
-			$iResultCount
-		) : array();
+		if (!$this->IsActive()) {
+			return array();
+		}
+		$iOffset = \max(0, $iOffset);
+		$iLimit = 0 < $iLimit ? $iLimit : 20;
+		$sSearch = \trim($sSearch);
+		$sAscii = IDN::emailToAscii($sSearch);
+		$aResult = $this->oDriver->GetContacts($iOffset, $iLimit, $sAscii, $iResultCount);
+		// Other clients may have stored the domain in Unicode.
+		return $iResultCount || $sAscii === $sSearch
+			? $aResult
+			: $this->oDriver->GetContacts($iOffset, $iLimit, $sSearch, $iResultCount);
 	}
 
 	public function GetContactByEmail(string $sEmail) : ?AddressBook\Classes\Contact
@@ -80,7 +96,18 @@ class AddressBook extends AbstractProvider
 	 */
 	public function GetSuggestions(string $sSearch, int $iLimit = 20) : array
 	{
-		return $this->IsActive() ? $this->oDriver->GetSuggestions($sSearch, $iLimit) : array();
+		if (!$this->IsActive()) {
+			return array();
+		}
+		$sAscii = IDN::emailToAscii($sSearch);
+		$aResult = $this->oDriver->GetSuggestions($sAscii, $iLimit);
+		if (!$aResult && $sAscii !== $sSearch) {
+			$aResult = $this->oDriver->GetSuggestions($sSearch, $iLimit);
+		}
+		foreach ($aResult as &$aItem) {
+			$aItem[0] = IDN::emailToUtf8($aItem[0]);
+		}
+		return $aResult;
 	}
 
 	public function IncFrec(array $aEmails, bool $bCreateAuto = true) : bool

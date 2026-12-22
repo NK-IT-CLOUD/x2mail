@@ -49,7 +49,10 @@ abstract class IDN
 		if ('' === $domain) {
 			return $domain;
 		}
-		$converted = $toAscii ? \idn_to_ascii($domain) : \idn_to_utf8($domain);
+		// Without the options ICU before 76 turns "ß" into "ss", which is a different domain.
+		$converted = $toAscii
+			? \idn_to_ascii($domain, \IDNA_NONTRANSITIONAL_TO_ASCII, \INTL_IDNA_VARIANT_UTS46)
+			: \idn_to_utf8($domain, \IDNA_NONTRANSITIONAL_TO_UNICODE, \INTL_IDNA_VARIANT_UTS46);
 		if (false === $converted) {
 			$converted = $domain;
 		}

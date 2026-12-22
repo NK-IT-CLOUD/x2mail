@@ -1925,6 +1925,8 @@ html.x2m-left-panel-disabled #x2m-left .buttonCompose {
   white-space: nowrap;
 }
 .messageList {
+  /* Keep the z-index of the selected row inside the list, below menus and panels. */
+  isolation: isolate;
   height: calc(100% - 60px);
   background-color: var(--panel-bg-clr, #fff);
   border: 1px solid var(--border-color, #aaa);

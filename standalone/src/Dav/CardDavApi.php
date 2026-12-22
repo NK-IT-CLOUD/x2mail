@@ -17,6 +17,13 @@ interface CardDavApi
     public function search(AddressBookRef $book, string $text, int $limit): array;
 
     /**
+     * Every complete card of a book, uncapped.
+     *
+     * @return list<CardRef>
+     */
+    public function all(AddressBookRef $book): array;
+
+    /**
      * Every card of a book with its etag, uncapped. address-data asks for
      * UID only; a server may still return the full vCard.
      *

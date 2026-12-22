@@ -4,6 +4,17 @@ All notable changes to X2Mail will be documented in this file.
 
 Format: [Semantic Versioning](https://semver.org/) — MAJOR.MINOR.PATCH
 
+## [0.11.4] — 2026-12-22
+
+### Fixed
+- Mail list: the selected message no longer covers the open “More” and “Sort” menus or the folder panel.
+- Mail list: pictures inside the text, such as the logo of a calendar invitation, are no longer listed as files. They disappeared when the mail was opened, and the row changed its height.
+- Address book and recipient suggestions show international domains in readable form (`müller.example` instead of `xn--mller-kva.example`). Contacts still store the technical form, and searching for the readable address finds them.
+- Addresses at domains with “ß” are no longer changed to a different domain. `straße.example` became `strasse.example` on servers with ICU older than version 76 or without the PHP `intl` extension.
+- Standalone webmail: opening a contact that was created in X2Mail shows all its details and marks it in the list. The view stopped halfway before.
+- Standalone webmail: changes to an existing contact are saved again. Every edit was rejected as outdated.
+- Standalone webmail: the contact export contains all fields. It contained only the names.
+
 ## [0.11.3] — 2026-12-20
 
 ### Added
